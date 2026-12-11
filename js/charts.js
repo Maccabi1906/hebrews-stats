@@ -65,27 +65,18 @@
   }
 
   /** Horizontal stacked bars, goals then assists, one row per player. */
+  /* Goals + assists per player as HTML rows, so the bars stretch to any screen width without scrolling. */
   function goalsAssistsChart(squad) {
     const rows = [...squad].sort((a, b) => b.goals + b.assists - (a.goals + a.assists));
-    const W = 720, rowH = 34, labelW = 150, padR = 56;
-    const H = rows.length * rowH + 8;
     const max = Math.max(1, ...rows.map((r) => r.goals + r.assists));
-    const span = W - labelW - padR;
-    const body = rows.map((r, i) => {
-      const y = i * rowH + 6;
-      const gw = (r.goals / max) * span;
-      const aw = (r.assists / max) * span;
-      const xRight = W - labelW;
+    const body = rows.map((r) => {
       const tip = `${r.proName}: ${fmt(r.goals)} שערים, ${fmt(r.assists)} בישולים ב-${fmt(r.games)} משחקים`;
-      return `<g class="mark" data-tip="${esc(tip)}" tabindex="0">
-        <rect class="hit" x="0" y="${y - 3}" width="${W}" height="${rowH}"/>
-        <text class="row-label" x="${W}" y="${y + 17}">${esc(r.proName)}</text>
-        <rect class="bar-goals" x="${xRight - gw}" y="${y + 4}" width="${Math.max(gw - 1, 0)}" height="18" rx="2"/>
-        <rect class="bar-assists" x="${xRight - gw - aw}" y="${y + 4}" width="${Math.max(aw - 1, 0)}" height="18" rx="3"/>
-        <text class="val val-end" x="${xRight - gw - aw - 8}" y="${y + 18}">${fmt(r.goals + r.assists)}</text>
-      </g>`;
+      return `<li class="ga-row mark" data-tip="${esc(tip)}" tabindex="0">
+        <span class="ga-name"><bdi>${esc(r.proName)}</bdi></span>
+        <span class="ga-track"><span class="ga-g" style="inline-size:${(r.goals / max) * 100}%"></span><span class="ga-a" style="inline-size:${(r.assists / max) * 100}%"></span><b class="ga-val">${fmt(r.goals + r.assists)}</b></span>
+      </li>`;
     }).join('');
-    return svg(W, H, body, 'שערים ובישולים לכל שחקן');
+    return `<ol class="ga-list" aria-label="שערים ובישולים לכל שחקן">${body}</ol>`;
   }
 
   /** Small rating sparkline, oldest on the right. */

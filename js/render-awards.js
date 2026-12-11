@@ -30,13 +30,24 @@
   }
 
   function winnerCard(kind, period, squad, summary) {
-    if (!period || !period.winner) {
-      return `<article class="aw-card aw-empty"><h3>${kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע'}</h3><p>עוד אין משחקים בתקופה הזו.</p></article>`;
+    const title = kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע';
+    if (!period) {
+      return `<article class="aw-card aw-empty"><h3>${title}</h3><p>עוד אין משחקים בתקופה הזו.</p></article>`;
+    }
+    if (!period.winner) {
+      const why = period.reason === 'few-matches'
+        ? `שיחקנו ${fmt(period.matches)} משחקים. מצטיין יומי נבחר רק ביום עם ${fmt(period.minMatches)} משחקים ומעלה.`
+        : `אף שחקן לא שיחק בכל ${fmt(period.matches)} המשחקים, ומצטיין יומי חייב לשחק בכולם.`;
+      return `<article class="aw-card aw-empty"><h3>${title}</h3><p><b>לא היה מצטיין</b> ב-${esc(dayLabel(period.key))}.</p><p class="aw-small">${why}</p></article>`;
     }
     const w = period.winner;
     const e = w.efficiency;
     const line = summary?.players?.find((p) => p.name === w.name);
     const when = kind === 'day' ? dayLabel(period.key) : weekLabel(period.key);
+    const score = kind === 'week' ? w.weighted : w.index;
+    const rule = kind === 'day'
+      ? `שיחק בכל ${fmt(period.matches)} המשחקים של היום, ${fmt(w.wins)} ניצחונות.`
+      : `${fmt(w.games)} מתוך ${fmt(period.matches)} משחקי השבוע, ${fmt(w.wins)} ניצחונות. המדד משוקלל לפי כמות המשחקים: ממוצע ${dec(w.index)} למשחק, ומי ששיחק מעט נמשך לכיוון הממוצע של הקבוצה (${dec(period.teamAvg)}).`;
     return `<article class="aw-card aw-${kind}">
       <header>
         <h3>${kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע'}</h3>
@@ -44,7 +55,7 @@
       </header>
       <div class="aw-main">
         <div class="aw-name">${playerBtn(squad, w.name)}</div>
-        <div class="aw-score" data-tip="מדד ביצוע ממוצע למשחק"><b>${dec(w.index)}</b><span>מדד ביצוע</span></div>
+        <div class="aw-score" data-tip="${kind === 'week' ? 'מדד ביצוע משוקלל לפי כמות המשחקים' : 'מדד ביצוע ממוצע למשחק'}"><b>${dec(score)}</b><span>${kind === 'week' ? 'מדד משוקלל' : 'מדד ביצוע'}</span></div>
       </div>
       <dl class="aw-facts">
         <div><dt>שערים ובישולים</dt><dd>${fmt(w.totals.goals)} ש׳, ${fmt(w.totals.assists)} ב׳</dd></div>
@@ -54,16 +65,18 @@
       </dl>
       ${partsBar(w.parts)}
       ${line ? `<p class="aw-quote">${esc(line.strength)}</p>` : ''}
-      <p class="aw-small">${fmt(w.games)} משחקים, ${fmt(w.wins)} ניצחונות. כדי להיבחר צריך לשחק לפחות ${fmt(period.minGames)} מהמשחקים.</p>
+      <p class="aw-small">${rule}</p>
     </article>`;
   }
 
   function rankingTable(period, squad) {
-    const head = ['שחקן', 'משחקים', 'מדד', ...PERF_GROUPS.map((g) => g.label), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
+    const isWeek = period.rule === 'week';
+    const head = ['שחקן', 'משחקים', 'מדד', ...(isWeek ? ['מדד משוקלל'] : []), ...PERF_GROUPS.map((g) => g.label), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
     const rows = period.rows.map((r, i) => `<tr class="${r === period.winner ? 'is-top' : ''}" data-name="${esc(r.name)}">
       <th scope="row"><span class="aw-rank-n">${fmt(i + 1)}</span>${playerBtn(squad, r.name)}</th>
       <td>${fmt(r.games)}</td>
-      <td><b>${dec(r.index)}</b></td>
+      <td>${isWeek ? dec(r.index) : `<b>${dec(r.index)}</b>`}</td>
+      ${isWeek ? `<td><b>${dec(r.weighted)}</b></td>` : ''}
       ${PERF_GROUPS.map((g) => `<td class="${r.parts[g.key] < 0 ? 'neg' : ''}"><bdi>${signed(r.parts[g.key])}</bdi></td>`).join('')}
       <td>${pctText(r.efficiency.shotConversion)}</td>
       <td>${pctText(r.efficiency.passAccuracy)}</td>
@@ -97,7 +110,7 @@
   }
 
   function hallOfFame(awards, squad) {
-    const item = (p, label) => (p.winner ? `<li><span>${esc(label)}</span>${playerBtn(squad, p.winner.name)}<b>${dec(p.winner.index)}</b></li>` : '');
+    const item = (p, label) => (p.winner ? `<li><span>${esc(label)}</span>${playerBtn(squad, p.winner.name)}<b>${dec(p.rule === 'week' ? p.winner.weighted : p.winner.index)}</b></li>` : '');
     return `<div class="aw-hall">
       <div><h4>מצטייני היום</h4><ol>${awards.days.slice(0, 14).map((d) => item(d, dayLabel(d.key))).join('')}</ol></div>
       <div><h4>מצטייני השבוע</h4><ol>${awards.weeks.slice(0, 10).map((w) => item(w, weekLabel(w.key))).join('')}</ol></div>
@@ -114,6 +127,9 @@
       <summary>איך מחושב מדד הביצוע</summary>
       <p>כל פעולה שנספרה במשחק שווה נקודות, והמדד הוא הסכום למשחק (בתקופה: ממוצע למשחק). הציון של EA לא נכנס לחישוב.
       יום משחקים נגמר ב-06:00, כך שסשן שנמשך אחרי חצות נספר ליום שבו התחיל. שבוע מתחיל ביום ראשון.</p>
+      <p><b>מצטיין היום:</b> נבחר רק ביום עם 6 משחקים ומעלה, ורק מבין מי ששיחק בכל משחקי היום. אחרת אין מצטיין.
+      <b>מצטיין השבוע:</b> על כל משחקי השבוע, לפי מדד משוקלל: סכום המדדים של השחקן ועוד 5 משחקים בממוצע של הקבוצה, חלקי מספר המשחקים שלו ועוד 5. כך מי ששיחק מעט לא זוכה בזכות משחק אחד טוב, ומי ששיחק הרבה נמדד בעיקר לפי עצמו.
+      <b>כל 10 משחקים:</b> צריך לשחק לפחות בחצי מהמשחקים.</p>
       <div class="aw-weights">${byGroup}
         <div><h4>תוצאה ושער נקי</h4><ul>
           <li><span>ניצחון</span><b><bdi>${signed(b.WIN_BONUS)}</bdi></b></li><li><span>תיקו</span><b><bdi>${signed(b.DRAW_BONUS)}</bdi></b></li>

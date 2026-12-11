@@ -34,7 +34,9 @@
   const GK_CONCEDED = -1;
   /* Sessions run past midnight, so a "day" ends at 06:00 Israel time. */
   const DAY_CUTOFF_HOURS = 6;
-  const MIN_SHARE_OF_DAY = 0.5; /* to be day's standout, play at least half the club's matches that day */
+  const MIN_SHARE_OF_BLOCK = 0.5; /* block of 10: play at least half its matches to be its standout */
+  const DAY_MIN_MATCHES = 6;       /* a day has a standout only with more than 5 matches, and only for a player who played all */
+  const WEEK_PRIOR_GAMES = 5;      /* week: every player starts with 5 "team-average" matches, so few games can't win on luck */
 
   const round1 = (n) => Math.round(n * 10) / 10;
   /*
@@ -119,12 +121,33 @@
     }).sort((a, b) => b.index - a.index || b.games - a.games);
   }
 
-  function standout(matches) {
+  /**
+   * The standout of a set of matches, by rule:
+   *   day   - only when the day had more than 5 matches, and only among players who played every one of them;
+   *   week  - every match of the week, ranked by a weighted index: (sum of match indexes + 5 x team average)
+   *           / (matches played + 5), so a player with few matches is pulled toward the team average;
+   *   block - at least half the matches.
+   * winner is null when nobody qualifies; reason says why.
+   */
+  function standout(matches, rule = 'block') {
     if (!matches.length) return null;
-    const rows = playerPeriod(matches);
-    const minGames = Math.max(1, Math.ceil(matches.length * MIN_SHARE_OF_DAY));
-    const eligible = rows.filter((r) => r.games >= minGames);
-    return { winner: eligible[0] || rows[0] || null, rows, matches: matches.length, minGames };
+    const base = playerPeriod(matches);
+    const n = matches.length;
+    if (rule === 'week') {
+      const games = base.reduce((s, r) => s + r.games, 0);
+      const teamAvg = games ? base.reduce((s, r) => s + r.index * r.games, 0) / games : 0;
+      const rows = base.map((r) => ({
+        ...r, weighted: round1((r.index * r.games + WEEK_PRIOR_GAMES * teamAvg) / (r.games + WEEK_PRIOR_GAMES)),
+      })).sort((a, b) => b.weighted - a.weighted || b.games - a.games);
+      return { winner: rows[0] || null, rows, matches: n, rule, teamAvg: round1(teamAvg), priorGames: WEEK_PRIOR_GAMES };
+    }
+    if (rule === 'day') {
+      if (n < DAY_MIN_MATCHES) return { winner: null, reason: 'few-matches', rows: base, matches: n, rule, minMatches: DAY_MIN_MATCHES };
+      const winner = base.find((r) => r.games === n) || null;
+      return { winner, reason: winner ? null : 'nobody-played-all', rows: base, matches: n, rule, minMatches: DAY_MIN_MATCHES };
+    }
+    const minGames = Math.max(1, Math.ceil(n * MIN_SHARE_OF_BLOCK));
+    return { winner: base.find((r) => r.games >= minGames) || null, rows: base, matches: n, rule, minGames };
   }
 
   /** Standouts for every gaming day and every week in the stored history, newest first. */
@@ -135,8 +158,8 @@
     }, {});
     const days = group((m) => gamingDay(m.timestamp));
     const weeks = group((m) => weekStart(gamingDay(m.timestamp)));
-    const toList = (obj) => Object.keys(obj).sort().reverse().map((key) => ({ key, ...standout(obj[key]) }));
-    return { days: toList(days), weeks: toList(weeks) };
+    const toList = (obj, rule) => Object.keys(obj).sort().reverse().map((key) => ({ key, ...standout(obj[key], rule) }));
+    return { days: toList(days, 'day'), weeks: toList(weeks, 'week') };
   }
 
   const BLOCK_SIZE = 10;

@@ -319,6 +319,15 @@ a.pill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .chart .row-label { font-size: 13px; fill: var(--ink); text-anchor: start; font-family: var(--font-body); }
 .bar-goals { fill: var(--royal); }
 .bar-assists { fill: #e8c400; }
+.ga-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ga-row { display: grid; grid-template-columns: minmax(5.5rem, 9rem) minmax(0, 1fr); align-items: center; gap: .6rem; cursor: default; }
+.ga-name { font-size: var(--step--1); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-track { display: flex; align-items: center; gap: 2px; min-inline-size: 0; }
+.ga-g, .ga-a { display: block; block-size: 18px; min-inline-size: 0; }
+.ga-g { background: var(--royal); }
+.ga-a { background: #e8c400; border-radius: 3px 0 0 3px; }
+.ga-val { margin-inline-start: .4rem; font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ga-row:hover .ga-name, .ga-row:focus-visible .ga-name { color: var(--royal); }
 .legend { display: flex; gap: 1.25rem; font-size: var(--step--1); color: var(--ink-2); margin-bottom: .5rem; }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-inline-end: .4rem; vertical-align: -1px; }
 .sw-goals { background: var(--royal); }
@@ -663,7 +672,7 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
   .box { animation: none; }
 }
 @media (forced-colors: active) {
-  .rb-seg, .bar-gf, .bar-ga, .bar-goals, .bar-assists { forced-color-adjust: none; }
+  .rb-seg, .bar-gf, .bar-ga, .bar-goals, .bar-assists, .ga-g, .ga-a { forced-color-adjust: none; }
 }
 
 .wdl { display: inline-flex; gap: .7em; font-variant-numeric: tabular-nums; direction: rtl; }
