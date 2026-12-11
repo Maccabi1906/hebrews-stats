@@ -4,11 +4,14 @@
  *   coach      Claude Sonnet  reads the fact sheet and writes conclusions, praise, critique and next week's goals
  * Output: weeks[<Sunday>] in data/summaries.json + data/summaries.js.
  *
- * Usage: node scripts/weekly-summary.mjs [--week YYYY-MM-DD] [--force] [--dry-run] [--scheduled] [--ignore-cap]
+ * Usage: node scripts/weekly-summary.mjs [--week YYYY-MM-DD] [--force] [--coach-only] [--dry-run] [--scheduled] [--ignore-cap]
+ *   --coach-only  rewrite the report from the saved fact sheet (data/weekly-sheets/), without calling the collector again
  *   --scheduled   from the cron: only runs on Thursday 18:xx Israel time (the cron fires at two UTC hours to cover summer time)
  *   --ignore-cap  run even if the weekly token cap is used up (a manual run you asked for)
  */
-import { loadModel, loadMatches } from './load-model.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadModel, loadMatches, root } from './load-model.mjs';
 import { payload } from './summary-prompts.mjs';
 import { FactsSchema, COLLECTOR_SYSTEM, WeeklyReportSchema, COACH_SYSTEM, compactMatch, numbersIn } from './weekly-prompts.mjs';
 import { MODELS, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
@@ -92,14 +95,23 @@ async function main() {
     return;
   }
 
-  /* Agent 1: Haiku collects. */
-  const collected = await callClaude(client, { ...COLLECTOR, system: COLLECTOR_SYSTEM, schema: FactsSchema, prompt: `נתוני ${label}:\n${rawText}` });
-  store = addUsage(store, usageWeek, collected.usage);
-  const { sheet, dropped } = checkFacts(collected.data, rawText);
-  const names = new Set(period.rows.map((r) => r.name));
-  const missing = [...names].filter((n) => !sheet.players.some((p) => p.name === n));
-  console.log(`Collector: ${sheet.team.length} team facts, ${sheet.players.reduce((s, p) => s + p.facts.length, 0)} player facts, ${dropped} dropped (numbers not in the data)${missing.length ? `, missing players: ${missing.join(', ')}` : ''}`);
-  if (missing.length) throw new Error('The collector left out a player; not writing the report.');
+  /* Agent 1: Haiku collects (or the saved sheet is reused with --coach-only). */
+  const sheetFile = path.join(root, 'data/weekly-sheets', `${key}.json`);
+  let sheet;
+  if (flag('--coach-only') && fs.existsSync(sheetFile)) {
+    sheet = JSON.parse(fs.readFileSync(sheetFile, 'utf8'));
+    console.log(`Collector skipped: using the saved fact sheet for ${key}`);
+  } else {
+    const collected = await callClaude(client, { ...COLLECTOR, system: COLLECTOR_SYSTEM, schema: FactsSchema, prompt: `נתוני ${label}:\n${rawText}` });
+    store = addUsage(store, usageWeek, collected.usage);
+    const checked = checkFacts(collected.data, rawText);
+    sheet = checked.sheet;
+    const missing = [...new Set(period.rows.map((r) => r.name))].filter((n) => !sheet.players.some((p) => p.name === n));
+    console.log(`Collector: ${sheet.team.length} team facts, ${sheet.players.reduce((s, p) => s + p.facts.length, 0)} player facts, ${checked.dropped} dropped (numbers not in the data)${missing.length ? `, missing players: ${missing.join(', ')}` : ''}`);
+    if (missing.length) throw new Error('The collector left out a player; not writing the report.');
+    fs.mkdirSync(path.dirname(sheetFile), { recursive: true });
+    fs.writeFileSync(sheetFile, `${JSON.stringify(sheet, null, 2)}\n`);
+  }
 
   /* Agent 2: Sonnet, the coach, writes from the fact sheet. */
   const teamAvg = payload(period, label)['ממוצע הקבוצה במדד הביצוע (נקודות למשחק)'];
