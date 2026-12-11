@@ -871,8 +871,8 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 
 /* ---------- 3D section icons ---------- */
 .section-head h2 { display: inline-flex; align-items: center; gap: .55rem; }
-.ic3d { inline-size: 3rem; block-size: 3rem; flex: none; filter: drop-shadow(0 6px 6px rgb(15 37 87 / .22)); }
-@media (max-width: 760px) { .ic3d { inline-size: 2.5rem; block-size: 2.5rem; } }
+.ic3d { inline-size: 3.4rem; block-size: 3.4rem; flex: none; object-fit: contain; filter: drop-shadow(0 8px 10px rgb(15 37 87 / .25)); }
+@media (max-width: 760px) { .ic3d { inline-size: 2.7rem; block-size: 2.7rem; } }
 
 /* ---------- hero: the generated 3D ball, floating and turning slowly ---------- */
 .hero-ball-wrap {
@@ -900,3 +900,20 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
   .hero-ball-wrap { inline-size: 128px; inset-block-start: -.6rem; inset-inline-end: -2rem; transform: translate3d(0, var(--hb-scroll, 0px), 0); opacity: .55; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-ball { animation: none; } }
+
+/* ---------- menu with 3D icons, current section, and a phone menu that steps aside while reading ---------- */
+.nav a { gap: .4rem; transition: color .2s, border-color .2s; }
+.nav-ic { inline-size: 26px; block-size: 26px; object-fit: contain; flex: none; transition: transform .25s var(--ease-out, ease-out); filter: drop-shadow(0 2px 3px rgb(15 37 87 / .25)); }
+.nav a:hover .nav-ic, .nav a.is-active .nav-ic { transform: translateY(-2px) scale(1.12); }
+.nav a.is-active { color: var(--navy); border-bottom-color: var(--gold); font-weight: 700; }
+.nav { transition: transform .28s ease; }
+.nav.nav-hidden { transform: translateY(-100%); }
+@media (max-width: 760px) {
+  .nav a { flex-direction: column; gap: .15rem; padding: .4rem .2rem .35rem; font-size: .76rem; }
+  .nav-ic { inline-size: 24px; block-size: 24px; }
+  .hero { background-image: linear-gradient(180deg, rgb(15 37 87 / .55) 0%, rgb(15 37 87 / .82) 60%, rgb(15 37 87 / .92) 100%), url("assets/hero-bg-tall.webp"); background-position: center top; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav, .nav-ic, .nav a { transition: none; }
+  .nav a:hover .nav-ic, .nav a.is-active .nav-ic { transform: none; }
+}
