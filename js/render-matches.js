@@ -82,7 +82,7 @@
     if (!s) return '';
     const list = (cls, title, items) => (items?.length
       ? `<div class="ms-points ${cls}"><h6>${title}</h6><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
-    return `<section class="ms" aria-label="סיכום המשחק">
+    return `<section class="ms" aria-label="סיכום המאמן למשחק">
       <h4 class="ms-head">${esc(s.headline)}</h4>
       <p class="ms-why">${esc(s.why)}</p>
       ${s.factors?.length ? `<table class="ms-factors"><thead><tr><th scope="col">מה הכריע</th><th scope="col">אנחנו</th><th scope="col">היריבה</th></tr></thead>
@@ -93,7 +93,7 @@
         ${list('ms-plus', 'טוב', p.positives)}
         ${list('ms-minus', 'ביקורת', p.critique)}
       </article>`).join('')}</div>
-      <p class="ms-note">נכתב על ידי Claude (${esc(s.model)}) מתוך נתוני המשחק בלבד.</p>
+      <p class="ms-note">סיכום המאמן. נכתב על ידי Claude (${esc(s.model)}) מתוך נתוני המשחק בלבד.</p>
     </section>`;
   }
 

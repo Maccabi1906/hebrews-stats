@@ -105,7 +105,7 @@
         ${pointList('aw-minus', 'ביקורת', p.critique ?? (p.improve ? [p.improve] : []))}
         ${pointList('aw-focus', 'להמשיך להתמקד', p.focus ?? [])}
       </article>`).join('')}</div>
-      <p class="aw-small">נכתב על ידי Claude (${esc(summary.model)}) מתוך הנתונים בלבד.</p>
+      <p class="aw-small">סיכום המאמן. נכתב על ידי Claude (${esc(summary.model)}) מתוך הנתונים בלבד.</p>
     </div>`;
   }
 
