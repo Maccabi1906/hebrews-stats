@@ -4,7 +4,7 @@
  *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
-import { SYSTEM, GLOSSARY, STYLE, FINISHING, EMPHASIS, TOTALS_HE } from './summary-prompts.mjs';
+import { SYSTEM, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, TOTALS_HE } from './summary-prompts.mjs';
 
 /* ---------- agent 1: the collector ---------- */
 
@@ -42,6 +42,7 @@ ${GLOSSARY}
 - כדורי עומק, בישולים ובישולים שניים הם נתונים חשובים מאוד לשבוע: חובה לכלול אותם לכל שחקן. ב-EA אין נתון "מסירת מפתח", הכי קרוב הוא בישולים ובישולים שניים.
 - שער הוא תמיד בעיטה למסגרת. אם נתון סותר את עצמו, כתוב אותו תחת caveats ואל תכלול אותו כעובדה.
 - שחקן עם מעט משחקים: לציין ב-caveats.
+- אל תכלול כרטיסים צהובים או אדומים ועבירות כעובדות: הם לא חשובים למאמן.
 - לא קוראים לשחקן שוער אם העמדה שלו אינה שוער.
 - הכל בעברית, בלי מילים באנגלית חוץ משמות שחקנים וקבוצות.
 - שחקן אחד לכל שחקן בנתונים, באותו סדר.`;
@@ -86,6 +87,7 @@ export const COACH_SYSTEM = `${COACH_VOICE}זה הדוח השבועי שלך, מ
 ${STYLE}
 ${FINISHING}
 ${EMPHASIS}
+${JUDGEMENT}
 ${GLOSSARY}
 ${RULES}
 - דוח שבועי: קודם התכלס של הקבוצה, אחר כך כל משחק במשפט אחד, ואחר כך כל שחקן.
@@ -108,6 +110,7 @@ export function compactMatch(m, performanceIndex, toRating) {
   const resultHe = { W: 'ניצחון', D: 'תיקו', L: 'הפסד' }[m.result];
   return {
     'יריבה': m.opponent.name,
+    'סוג משחק': TYPE_HE[m.type] || m.type,
     'תוצאה': `${m.gf}-${m.ga}`,
     'סיום': resultHe,
     'אנחנו': pick(m.ourTotals, KEEP),
@@ -116,6 +119,7 @@ export function compactMatch(m, performanceIndex, toRating) {
   };
 }
 
+const TYPE_HE = { league: 'ליגה', playoff: 'פלייאוף', friendly: 'ידידות' };
 const round1 = (n) => Math.round(n * 10) / 10;
 const sum = (list, key) => list.reduce((t, m) => t + (m[key] || 0), 0);
 /* Stats checked for an unusual match, [team-totals key, Hebrew label]. Our side only; goals against is checked too. */

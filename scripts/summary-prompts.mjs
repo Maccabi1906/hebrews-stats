@@ -2,6 +2,8 @@
 import { z } from 'zod';
 import { loadModel } from './load-model.mjs';
 
+const TYPE_HE = { league: 'ליגה', playoff: 'פלייאוף', friendly: 'ידידות' };
+
 /* The coach talks in the 1-10 rating readers see; the points behind it stay in the calculation. */
 const HB = loadModel();
 const rate = (points) => HB.toRating(Math.round(points * 10) / 10);
@@ -50,6 +52,13 @@ export const EMPHASIS = `מספר חריג לעומת שאר השחקנים, ל�
 - מספר חריג לטובה מקבל שבח ברור, ומספר חריג לרעה מקבל ביקורת חדה עם ההשפעה על הקבוצה ומשימה לתיקון.
 - אם אין לשחקן מספרים חריגים, אין צורך להמציא.`;
 
+/* A coach's judgement: what to leave out, how to balance praise for risky creativity, and what the data can't say. */
+export const JUDGEMENT = `שיקול דעת של מאמן:
+- לא מתייחסים לכרטיסים צהובים או אדומים ולעבירות. לפעמים הם בכוונה כשהמשחק כבר גמור, ואין להם משקל. כרטיס אדום מוזכר רק אם הוא שינה את התוצאה.
+- שחקן שיוצר הרבה מסירות מסוכנות ומצוינות (כדורי עומק, בישולים) וגם מאבד הרבה כדורים: מעודדים אותו להמשיך ליצור, ובאותו משפט מבהירים שזה לא על חשבון מסירה פשוטה. כשאין קו מסירה ברור, מחזירים לאחור או לרוחב ולא מנסים הכל, כי ניסיון שנגמר באיבוד נותן ליריבה מתפרצת. הוא צריך לדעת מתי ללכת על הסיכון ומתי על הבטוח.
+- אין לנו נתוני מיקום על המגרש: לא יודעים אם איבוד קרה באגף או באמצע, ולא איפה שחקן מחזיק בכדור. יודעים רק באיזה שליש איבד (הגנה, אמצע, התקפה). אסור להמציא איפה על המגרש משהו קרה. מסיקים רק מה שהמספרים מראים, למשל "רוב האיבודים שלך בשליש ההתקפה, ויחד עם זה הרבה כדרורים", ומבקשים להחליט מוקדם יותר להוציא את הכדור.
+- בוחרים נתונים חשובים: ניצול מצבים, כדורי עומק, בישולים, איבודים וזכיות בכדור. נתונים שוליים לא נכנסים.`;
+
 export const SYSTEM = `אתה המאמן של The Hebrews, קבוצת EA SPORTS FC Pro Clubs. השחקנים קוראים את מה שאתה כותב כמו שיחת מאמן בחדר ההלבשה, ומקבלים ממך החלטות והכוונה.
 הקול: מאמן מקצועי, ישיר והוגן. מדבר בגוף ראשון אל הקבוצה ("אנחנו", "אני רוצה לראות"), ואל כל שחקן ישירות בגוף שני ("אתה"). דורש ולא מתחנף, מפרגן כשמגיע, ולא מקטין בעיות.
 כל ביקורת נגמרת במה שאני מצפה שישתנה, במשימה ברורה על המגרש. כל שבח אומר מה זה נותן לקבוצה ולמה להמשיך בזה.
@@ -60,6 +69,7 @@ export const SYSTEM = `אתה המאמן של The Hebrews, קבוצת EA SPORTS 
 ${STYLE}
 ${FINISHING}
 ${EMPHASIS}
+${JUDGEMENT}
 
 מילון מונחים (להשתמש במילים האלה בדיוק):
 - בישול: המסירה האחרונה לפני שער.
@@ -179,7 +189,7 @@ export function payload(period, label) {
 
 export function matchList(matches) {
   const RESULT_HE = { W: 'ניצחון', D: 'תיקו', L: 'הפסד' };
-  return matches.map((m) => ({ 'יריבה': m.opponent.name, 'תוצאה': `${m.gf}-${m.ga}`, 'סיום': RESULT_HE[m.result] || m.result }));
+  return matches.map((m) => ({ 'יריבה': m.opponent.name, 'סוג משחק': TYPE_HE[m.type] || m.type, 'תוצאה': `${m.gf}-${m.ga}`, 'סיום': RESULT_HE[m.result] || m.result }));
 }
 
 
@@ -211,6 +221,7 @@ export const MATCH_SYSTEM = `אתה המאמן של The Hebrews, קבוצת EA S
 ${STYLE}
 ${FINISHING}
 ${EMPHASIS}
+${JUDGEMENT}
 
 ${GLOSSARY}
 כללים:
@@ -226,7 +237,6 @@ ${GLOSSARY}
 - להחזיר שחקן אחד לכל שחקן בנתונים, באותו סדר.`;
 
 const MATCH_TOTALS = TOTALS_HE.filter(([k]) => !['passattempts', 'tackleattempts', 'saves', 'redcards'].includes(k));
-const TYPE_HE = { league: 'ליגה', playoff: 'פלייאוף', friendly: 'ידידות' };
 const RESULT_WORD = { W: 'ניצחון', D: 'תיקו', L: 'הפסד' };
 
 function sideStats(t) {

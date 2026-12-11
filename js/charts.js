@@ -100,19 +100,6 @@
   }
 
   /** Radar on 0..1 values. axes: [{label, value, display}] */
-  function radar(axes, label) {
-    const S = 180, c = S / 2, R = 62;
-    const angle = (i) => (Math.PI * 2 * i) / axes.length - Math.PI / 2;
-    const pt = (i, v) => [c + Math.cos(angle(i)) * R * v, c + Math.sin(angle(i)) * R * v];
-    const rings = [0.5, 1].map((v) => `<polygon class="radar-ring" points="${axes.map((_, i) => pt(i, v).join(',')).join(' ')}"/>`).join('');
-    const spokes = axes.map((_, i) => `<line class="radar-spoke" x1="${c}" y1="${c}" x2="${pt(i, 1)[0]}" y2="${pt(i, 1)[1]}"/>`).join('');
-    const shape = `<polygon class="radar-shape" points="${axes.map((a, i) => pt(i, Math.max(0.04, a.value)).join(',')).join(' ')}"/>`;
-    const labels = axes.map((a, i) => {
-      const [x, y] = pt(i, 1.32);
-      return `<text class="radar-label" x="${x}" y="${y}">${esc(a.label)}</text>`;
-    }).join('');
-    return `<svg class="radar" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" role="img" aria-label="${esc(label)}">${rings}${spokes}${shape}${labels}</svg>`;
-  }
 
   /** Single W/D/L bar with a 2px gap between segments. */
   function recordBar(w, d, l) {
@@ -123,5 +110,5 @@
       ${seg('rb-w', w, 'ניצחונות')}${seg('rb-d', d, 'תיקו')}${seg('rb-l', l, 'הפסדים')}</div>`;
   }
 
-  window.HB = Object.assign(window.HB, { goalsChart, goalsAssistsChart, sparkline, radar, recordBar });
+  window.HB = Object.assign(window.HB, { goalsChart, goalsAssistsChart, sparkline, recordBar });
 })();

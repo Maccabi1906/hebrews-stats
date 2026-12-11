@@ -15,6 +15,10 @@ on:
       match:
         description: "Match id to summarize. Empty = every match still missing."
         required: false
+      redo:
+        description: "Rewrite every existing block and match summary (kept as they are if the run fails)"
+        type: boolean
+        default: false
       ignore_cap:
         description: "Run even if the weekly token cap is used up"
         type: boolean
@@ -60,12 +64,14 @@ jobs:
           WEEKLY_TOKEN_CAP: "570000"
           FORCE: ${{ inputs.force }}
           IGNORE_CAP: ${{ inputs.ignore_cap }}
+          REDO: ${{ inputs.redo }}
         run: |
           args=()
           [ -n "$BLOCK" ] && args+=(--block "$BLOCK")
           [ -n "$MATCH" ] && args+=(--match "$MATCH")
           [ "$FORCE" = "true" ] && args+=(--force)
           [ "$IGNORE_CAP" = "true" ] && args+=(--ignore-cap)
+          [ "$REDO" = "true" ] && args+=(--redo)
           node scripts/summary.mjs "${args[@]}"
 
       - name: Commit and republish

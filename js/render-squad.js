@@ -5,58 +5,147 @@
 
   const MIN_GAMES = 20;
 
-  function radarAxes(p, squad) {
-    const eligible = squad.filter((s) => s.games >= MIN_GAMES);
-    const pool = eligible.length ? eligible : squad;
-    const maxOf = (fn) => Math.max(0.0001, ...pool.map(fn));
-    const gpg = (s) => s.goals / Math.max(1, s.games);
-    const apg = (s) => s.assists / Math.max(1, s.games);
-    const mpg = (s) => s.motm / Math.max(1, s.games);
-    return [
-      { label: 'שערים', value: gpg(p) / maxOf(gpg) },
-      { label: 'בישולים', value: apg(p) / maxOf(apg) },
-      { label: 'מסירות', value: p.passPct / 100 },
-      { label: 'תיקולים', value: p.tacklePct / 100 },
-      { label: 'בעיטות', value: p.shotPct / 100 },
-      { label: 'MOTM', value: mpg(p) / maxOf(mpg) },
-    ].map((a) => ({ ...a, value: Math.min(1, a.value) }));
+  /* ---------- player cards: three views of the same player ----------
+   * career   EA's own numbers for the club career (what the game shows).
+   * league   our numbers from the saved league matches.
+   * playoff  the same, from the saved playoff matches.
+   * "הדירוג שלנו" (our 1-10 rating) is always a separate block, so it is never mistaken for an EA number.
+   */
+  const SCOPES = [['career', 'קריירה במועדון'], ['league', 'ליגה'], ['playoff', 'פלייאוף']];
+  const SCOPE_NOTE = {
+    career: 'נתוני EA לכל הקריירה במועדון, כמו שהם במשחק.',
+    league: 'הנתונים שלנו מהמשחקים השמורים בליגה בלבד.',
+    playoff: 'הנתונים שלנו מהמשחקים השמורים בפלייאוף בלבד.',
+  };
+  const ratio = (a, b) => (b ? a / b : null);
+  const ratingText = (points) => window.HB.toRating(points).toLocaleString('he-IL', { minimumFractionDigits: 1 });
+
+  /* The bars: [label, value for a player, digits, unit, lower is better]. Career reads EA's fields, the others our own totals. */
+  const CAREER_BARS = [
+    ['שערים למשחק', (p) => ratio(p.goals, p.games), 2, ''],
+    ['בישולים למשחק', (p) => ratio(p.assists, p.games), 2, ''],
+    ['שחקן המשחק', (p) => ratio(p.motm * 100, p.games), 0, '%'],
+    ['דיוק מסירות', (p) => p.passPct, 0, '%'],
+    ['הצלחת תיקולים', (p) => p.tacklePct, 0, '%'],
+    ['דיוק בעיטות', (p) => p.shotPct, 0, '%'],
+  ];
+  const MATCH_BARS = [
+    ['שערים למשחק', (r) => ratio(r.totals.goals, r.games), 2, ''],
+    ['בישולים למשחק', (r) => ratio(r.totals.assists, r.games), 2, ''],
+    ['כדורי עומק למשחק', (r) => ratio(r.totals.throughBalls, r.games), 1, ''],
+    ['ניצול מצבים', (r) => r.efficiency.shotConversion, 0, '%'],
+    ['דיוק מסירות', (r) => r.efficiency.passAccuracy, 0, '%'],
+    ['איבודים למשחק', (r) => r.efficiency.lossesPerMatch, 1, '', true],
+  ];
+
+  /** Rows of "a player against the squad": his value, the squad average, and a bar from zero to the squad's best. */
+  function compareBars(bars, player, pool) {
+    return `<ul class="cmp">${bars.map(([label, get, digits, unit, lower]) => {
+      const mine = get(player);
+      const values = pool.map(get).filter((v) => v !== null && v !== undefined);
+      if (mine === null || mine === undefined || !values.length) return '';
+      const avg = values.reduce((t, v) => t + v, 0) / values.length;
+      const top = unit === '%' ? 100 : Math.max(...values, mine, 0.0001); /* percentages read against 100, rates against the squad's best */
+      const better = lower ? mine <= avg : mine >= avg;
+      const fmtv = (v) => `${v.toLocaleString('he-IL', { minimumFractionDigits: digits, maximumFractionDigits: digits })}${unit}`;
+      return `<li class="cmp-row ${better ? 'cmp-good' : 'cmp-bad'}">
+        <span class="cmp-label">${label}</span>
+        <span class="cmp-track" role="img" aria-label="${label}: ${fmtv(mine)}, ממוצע הקבוצה ${fmtv(avg)}"><i class="cmp-fill" style="inline-size:${(mine / top) * 100}%"></i><i class="cmp-avg" style="inset-inline-start:${(avg / top) * 100}%"></i></span>
+        <b class="cmp-val">${fmtv(mine)}</b>
+        <small class="cmp-note">ממוצע הקבוצה ${fmtv(avg)}</small>
+      </li>`;
+    }).join('')}</ul>`;
   }
 
-  function card(p, squad) {
+  const state = { scope: 'career', matches: [] };
+
+  function card(p, squad, ctx) {
     const recent = p.recent;
     const stat = (v, l) => `<div class="pc-stat"><b>${v}</b><span>${l}</span></div>`;
-    return `<article class="pcard" aria-labelledby="pc-${esc(p.tag)}">
-      <header class="pc-head">
-        <span class="pc-ovr" aria-label="דירוג כללי ${p.overall}">${p.overall || '—'}</span>
+    const ours = ctx.ours.get(p.tag);
+    const mine = ctx.rows.get(p.tag);
+    const season = state.scope !== 'career';
+    const head = `<header class="pc-head">
+        <span class="pc-ovr" aria-label="דירוג EA כללי ${p.overall}"><small>OVR EA</small>${p.overall || '—'}</span>
         <div class="pc-names">
           <h3 id="pc-${esc(p.tag)}"><bdi>${esc(p.proName)}</bdi></h3>
           <p><bdi>${esc(p.tag)}</bdi></p>
         </div>
         <span class="pc-pos">${posLabel(p.pos)}</span>
       </header>
-      <p class="pc-bio">${nationLabel(p.nation)}${p.height ? `, ${p.height} ס״מ` : ''}</p>
-      <div class="pc-body">
-        ${window.HB.radar(radarAxes(p, squad), `פרופיל של ${p.proName}`)}
+      <p class="pc-bio">${nationLabel(p.nation)}${p.height ? `, ${p.height} ס״מ` : ''}</p>`;
+    const ourBlock = `<div class="pc-ours">
+        <span class="pc-ours-h">הדירוג שלנו</span>
+        <b>${ours ? ratingText(ours.index) : '—'}</b>
+        <small>${ours ? `מתוך 10, ממוצע ב-${fmt(ours.games)} משחקים שמורים${season ? ' מהסוג הזה' : ''}` : 'עוד אין משחקים שמורים'}</small>
+      </div>`;
+    if (!season) {
+      return `<article class="pcard" aria-labelledby="pc-${esc(p.tag)}">${head}
+      ${ourBlock}
+      <section class="pc-src"><h4>נתוני EA, קריירה במועדון</h4>
         <div class="pc-stats">
           ${stat(fmt(p.games), 'משחקים')}
           ${stat(fmt(p.goals), 'שערים')}
           ${stat(fmt(p.assists), 'בישולים')}
-          ${stat(`<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>`, 'ציון ממוצע')}
-          ${stat(fmt(p.motm), 'שחקן המשחק')}
           ${stat(p.winRate + '%', 'ניצחונות')}
+          ${stat(fmt(p.motm), 'שחקן המשחק')}
+          ${stat(`<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>`, 'ציון EA ממוצע')}
         </div>
-      </div>
+        ${compareBars(CAREER_BARS, p, squad.filter((s) => s.games >= MIN_GAMES))}
+      </section>
       <button class="pc-more" type="button" data-player="${esc(p.tag)}">כל הנתונים של ${esc(p.proName)}</button>
       <footer class="pc-foot">
         ${recent
-          ? `<span>${fmt(recent.games)} משחקים אחרונים: ${fmt(recent.goals)} ש׳, ${fmt(recent.assists)} ב׳, ציון ${recent.ratingAve.toFixed(1)}</span>${window.HB.sparkline(recent.ratings)}`
+          ? `<span>${fmt(recent.games)} משחקים שמורים: ${fmt(recent.goals)} ש׳, ${fmt(recent.assists)} ב׳, ציון EA ${recent.ratingAve.toFixed(1)}</span>${window.HB.sparkline(recent.ratings)}`
           : '<span class="muted">לא שיחק במשחקים השמורים</span>'}
       </footer>
     </article>`;
+    }
+    return `<article class="pcard" aria-labelledby="pc-${esc(p.tag)}">${head}
+      ${ourBlock}
+      <section class="pc-src"><h4>הנתונים שלנו מהמשחקים השמורים (${state.scope === 'league' ? 'ליגה' : 'פלייאוף'})</h4>
+        ${mine ? `<div class="pc-stats">
+          ${stat(fmt(mine.games), 'משחקים')}
+          ${stat(fmt(mine.wins), 'ניצחונות')}
+          ${stat(fmt(mine.totals.goals), 'שערים')}
+          ${stat(fmt(mine.totals.assists), 'בישולים')}
+          ${stat(fmt(mine.totals.throughBalls), 'כדורי עומק')}
+          ${stat(fmt(mine.totals.possessionLost), 'איבודים')}
+        </div>
+        ${compareBars(MATCH_BARS, mine, [...ctx.rows.values()])}` : '<p class="muted">לא שיחק במשחקים האלה.</p>'}
+      </section>
+      <button class="pc-more" type="button" data-player="${esc(p.tag)}">כל הנתונים של ${esc(p.proName)}</button>
+    </article>`;
   }
 
-  function renderSquadGrid(squad) {
-    $('#squad-grid').innerHTML = squad.map((p) => card(p, squad)).join('');
+  /** Per-player rows for the chosen scope, and our rating over all saved matches. */
+  function context() {
+    const { toRating: _rate, playerPeriod } = window.HB;
+    const matches = state.matches.filter((m) => state.scope === 'career' || m.type === state.scope);
+    const byName = (list) => new Map(playerPeriod(list).map((r) => [r.name, r]));
+    return { rows: byName(matches), ours: byName(state.scope === 'career' ? state.matches : matches) };
+  }
+
+  function paintGrid(squad) {
+    const ctx = context();
+    const shown = state.scope === 'career' ? squad : squad.filter((p) => ctx.rows.has(p.tag));
+    const empty = !shown.length ? `<p class="aw-nosum">עוד אין משחקי ${state.scope === 'playoff' ? 'פלייאוף' : 'ליגה'} שמורים. כשיהיו, הם יופיעו כאן.</p>` : '';
+    $('#squad-note').textContent = SCOPE_NOTE[state.scope];
+    $('#squad-grid').innerHTML = empty || shown.map((p) => card(p, squad, ctx)).join('');
+  }
+
+  function renderSquadGrid(squad, matches = []) {
+    state.matches = matches;
+    const root = $('#squad-scope');
+    root.innerHTML = SCOPES.map(([key, label]) => `<button role="tab" class="tab" aria-selected="${key === state.scope}" data-scope="${key}">${label}</button>`).join('');
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-scope]');
+      if (!b) return;
+      state.scope = b.dataset.scope;
+      root.querySelectorAll('[data-scope]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      paintGrid(squad);
+    });
+    paintGrid(squad);
   }
 
   /* ---------- sortable table ---------- */

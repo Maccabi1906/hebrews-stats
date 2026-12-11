@@ -38,11 +38,12 @@
   const DAY_MIN_MATCHES = 6;       /* a day has a standout only with more than 5 matches, and only for a player who played all */
   const WEEK_PRIOR_GAMES = 5;      /* week: every player starts with 5 "team-average" matches, so few games can't win on luck */
 
-  /* The 1-10 rating readers see: 0 points or less is a 1, 25 points or more is a 10, and it is a straight line in between. */
+  /* The 1-10 rating readers see: 0 points or less is a 1, 22 points or more is a 10, and it is a straight line in between.
+   22 is a very good match, so an average player lands around 6.5 and a very good week around 7.5. */
   const RATING_AT_MIN = 1;
   const RATING_AT_MAX = 10;
   const POINTS_FOR_MIN = 0;
-  const POINTS_FOR_MAX = 25;
+  const POINTS_FOR_MAX = 22;
 
   const round1 = (n) => Math.round(n * 10) / 10;
 

@@ -189,7 +189,7 @@
       </ul>
       <details class="aw-f-all">
         <summary>כל המשקלים בפירוט (נקודות גולמיות)</summary>
-        <p class="aw-f-note">מאחורי הקלעים כל פעולה שווה נקודות גולמיות, והסכום של המשחק מומר לדירוג: 0 נקודות ומטה הוא 1, ${fmt(RATING_MAX)} נקודות ומעלה הוא 10, וביניהן קו ישר, כך שנקודה אחת שווה ${String(POINTS_TO_RATING).replace('.', ',')} בדירוג. למשל 12.5 נקודות הן בערך 5.5, ו-20 נקודות הן 8.2.</p>
+        <p class="aw-f-note">מאחורי הקלעים כל פעולה שווה נקודות גולמיות, והסכום של המשחק מומר לדירוג: 0 נקודות ומטה הוא 1, ${fmt(RATING_MAX)} נקודות ומעלה הוא 10, וביניהן קו ישר, כך שנקודה אחת שווה ${String(POINTS_TO_RATING).replace('.', ',')} בדירוג. למשל 10 נקודות הן ${ratingText(10)}, ו-15 נקודות הן ${ratingText(15)}.</p>
         <div class="aw-weights">${byGroup}
           <div><h4>תוצאה ושער נקי</h4><ul>
             <li><span>ניצחון</span><b><bdi>${signed(b.WIN_BONUS)}</bdi></b></li><li><span>תיקו</span><b><bdi>${signed(b.DRAW_BONUS)}</bdi></b></li>
