@@ -1,7 +1,9 @@
 /* "מצטיינים": daily and weekly standouts by our performance index, the ranking behind them, and the Claude summary per 10 matches. */
 (function () {
   'use strict';
-  const { esc, fmt, $, PERF_GROUPS, PERF_WEIGHTS, PERF_BONUS } = window.HB;
+  const { esc, fmt, $, PERF_GROUPS, PERF_WEIGHTS, PERF_BONUS, toRating } = window.HB;
+  const { POINTS_FOR_MIN: RATING_MIN, POINTS_FOR_MAX: RATING_MAX } = window.HB.RATING_SCALE;
+  const ratingText = (n) => toRating(n).toLocaleString('he-IL', { minimumFractionDigits: 1 });
 
   const MONTHS_FMT = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const dayLabel = (key) => MONTHS_FMT.format(new Date(`${key}T12:00:00Z`));
@@ -69,7 +71,7 @@
       </header>
       <div class="aw-main">
         <div class="aw-name">${playerBtn(squad, w.name)}</div>
-        <div class="aw-score" data-tip="${kind === 'week' ? 'מדד ביצוע משוקלל לפי כמות המשחקים' : 'מדד ביצוע ממוצע למשחק'}"><b>${dec(score)}</b><span>${kind === 'week' ? 'מדד משוקלל' : 'מדד ביצוע'}</span></div>
+        <div class="aw-score" data-tip="דירוג מ-1 עד 10, מתוך הנקודות של מדד הביצוע${kind === 'week' ? ' (משוקלל לפי כמות המשחקים)' : ''}"><b>${ratingText(score)}</b><span>דירוג מתוך 10</span><small>${dec(score)} נקודות למשחק${kind === 'week' ? ', משוקלל' : ''}</small></div>
       </div>
       <dl class="aw-facts">
         <div><dt>שערים ובישולים</dt><dd>${fmt(w.totals.goals)} ש׳, ${fmt(w.totals.assists)} ב׳</dd></div>
@@ -85,12 +87,13 @@
 
   function rankingTable(period, squad) {
     const isWeek = period.rule === 'week';
-    const head = ['שחקן', 'משחקים', 'מדד', ...(isWeek ? ['מדד משוקלל'] : []), ...PERF_GROUPS.map((g) => g.label), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
+    const head = ['שחקן', 'דירוג', 'משחקים', 'נקודות למשחק', ...(isWeek ? ['נקודות משוקללות'] : []), ...PERF_GROUPS.map((g) => g.label), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
     const rows = period.rows.map((r, i) => `<tr class="${r === period.winner ? 'is-top' : ''}" data-name="${esc(r.name)}">
       <th scope="row"><span class="aw-rank-n">${fmt(i + 1)}</span>${playerBtn(squad, r.name)}</th>
+      <td><b>${ratingText(isWeek ? r.weighted : r.index)}</b></td>
       <td>${fmt(r.games)}</td>
-      <td>${isWeek ? dec(r.index) : `<b>${dec(r.index)}</b>`}</td>
-      ${isWeek ? `<td><b>${dec(r.weighted)}</b></td>` : ''}
+      <td>${dec(r.index)}</td>
+      ${isWeek ? `<td>${dec(r.weighted)}</td>` : ''}
       ${PERF_GROUPS.map((g) => `<td class="${r.parts[g.key] < 0 ? 'neg' : ''}"><bdi>${signed(r.parts[g.key])}</bdi></td>`).join('')}
       <td>${pctText(r.efficiency.shotConversion)}</td>
       <td>${pctText(r.efficiency.passAccuracy)}</td>
@@ -141,7 +144,7 @@
   }
 
   function hallOfFame(awards, squad) {
-    const item = (p, label) => (p.winner ? `<li><span>${esc(label)}</span>${playerBtn(squad, p.winner.name)}<b>${dec(p.rule === 'week' ? p.winner.weighted : p.winner.index)}</b></li>` : '');
+    const item = (p, label) => (p.winner ? `<li><span>${esc(label)}</span>${playerBtn(squad, p.winner.name)}<b>${ratingText(p.rule === 'week' ? p.winner.weighted : p.winner.index)}</b></li>` : '');
     return `<div class="aw-hall">
       <div><h4>מצטייני היום</h4><ol>${awards.days.slice(0, 14).map((d) => item(d, dayLabel(d.key))).join('')}</ol></div>
       <div><h4>מצטייני השבוע</h4><ol>${awards.weeks.slice(0, 10).map((w) => item(w, weekLabel(w.key))).join('')}</ol></div>
@@ -164,6 +167,7 @@
     return `<details class="aw-formula">
       <summary>איך מחושב מדד הביצוע</summary>
       <p class="aw-f-lead">המדד סופר מה שעשית על המגרש. דבר שעוזר לקבוצה מוסיף נקודות, ודבר שפוגע בה מוריד. במשחק אחד זה הסכום, ובתקופה זה הממוצע למשחק. הציון של EA לא נכנס.</p>
+      <p class="aw-f-lead aw-f-rating">כדי שיהיה קל לקרוא, הנקודות מתורגמות לדירוג מ-1 עד 10: ${fmt(RATING_MIN)} נקודות ומטה הן 1, ${fmt(RATING_MAX)} נקודות ומעלה הן 10, וביניהן זה קו ישר. למשל 12.5 נקודות הן בערך 5.5, ו-20 נקודות הן 8.2. הנקודות המפורטות מופיעות ליד כל דירוג.</p>
       <div class="aw-f-two">
         <div class="aw-f-up"><h4>מוסיף נקודות</h4><ul>${adds.map(([l, v]) => row(l, v)).join('')}</ul></div>
         <div class="aw-f-down"><h4>מוריד נקודות</h4><ul>${cuts.map(([l, v]) => row(l, v)).join('')}</ul></div>

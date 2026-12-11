@@ -38,7 +38,19 @@
   const DAY_MIN_MATCHES = 6;       /* a day has a standout only with more than 5 matches, and only for a player who played all */
   const WEEK_PRIOR_GAMES = 5;      /* week: every player starts with 5 "team-average" matches, so few games can't win on luck */
 
+  /* The 1-10 rating readers see: 0 points or less is a 1, 25 points or more is a 10, and it is a straight line in between. */
+  const RATING_AT_MIN = 1;
+  const RATING_AT_MAX = 10;
+  const POINTS_FOR_MIN = 0;
+  const POINTS_FOR_MAX = 25;
+
   const round1 = (n) => Math.round(n * 10) / 10;
+
+  /** Index points (per match, or weighted) as a rating from 1 to 10, one decimal. */
+  function toRating(points) {
+    const share = (points - POINTS_FOR_MIN) / (POINTS_FOR_MAX - POINTS_FOR_MIN);
+    return round1(RATING_AT_MIN + Math.min(1, Math.max(0, share)) * (RATING_AT_MAX - RATING_AT_MIN));
+  }
   /*
    * EA sometimes lists an outfield player as "goalkeeper" for a match he barely played (0 saves, rating 3.0).
    * Count a line as a real keeper only when he made a save.
@@ -193,6 +205,7 @@
   window.HB = Object.assign(window.HB || {}, {
     BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
-    performanceIndex, playerPeriod, buildAwards, gamingDay, weekStart,
+    performanceIndex, playerPeriod, buildAwards, gamingDay, weekStart, toRating,
+    RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });
 })();
