@@ -4,7 +4,7 @@
  *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
-import { SYSTEM, GLOSSARY, STYLE, TOTALS_HE } from './summary-prompts.mjs';
+import { SYSTEM, GLOSSARY, STYLE, FINISHING, TOTALS_HE } from './summary-prompts.mjs';
 
 /* ---------- agent 1: the collector ---------- */
 
@@ -38,6 +38,7 @@ ${GLOSSARY}
 - כל מספר בגיליון מועתק מילה במילה מהנתונים. אסור לחשב, לעגל, לחבר או להמציא מספר. אחוזים מועתקים עם המספרים שמאחוריהם, כמו "37% (11 מתוך 30)".
 - בהשוואות (context) משתמשים רק במספרים שכבר מופיעים בנתונים: ממוצע הקבוצה, נתוני היריבות, או המשחק האחר.
 - העובדות על הקבוצה ועל כל שחקן הן על כל השבוע: סכומים וממוצע למשחק, מועתקים מ"סיכום השבוע" ומהסכומים של השחקן. עובדה על משחק בודד נכללת רק אם הוא מופיע תחת "משחקים חריגים" בנתונים.
+- ניצול מצבים הוא אחד הנתונים המשמעותיים ביותר: חובה לכלול אותו כעובדה על הקבוצה (שלנו מול היריבות) וכעובדה לכל שחקן שבעט, כפי שהוא מופיע בנתונים, למשל "63% (12 מתוך 19)".
 - כדורי עומק, בישולים ובישולים שניים הם נתונים חשובים מאוד לשבוע: חובה לכלול אותם לכל שחקן. ב-EA אין נתון "מסירת מפתח", הכי קרוב הוא בישולים ובישולים שניים.
 - שער הוא תמיד בעיטה למסגרת. אם נתון סותר את עצמו, כתוב אותו תחת caveats ואל תכלול אותו כעובדה.
 - שחקן עם מעט משחקים: לציין ב-caveats.
@@ -83,6 +84,7 @@ export const COACH_SYSTEM = `${COACH_VOICE}זה הדוח השבועי שלך, מ
 מקבלים JSON אחד: גיליון עובדות שאספו בשבילך, עם עובדות על הקבוצה, על כל משחק ועל כל שחקן, ומדד ביצוע בכל משחק. כל המספרים כבר מחושבים ובדוקים, מעתיקים אותם כמו שהם, ובוחרים מהם רק את החשובים.
 הציון של EA לא משמש אותנו ואין להזכיר אותו.
 ${STYLE}
+${FINISHING}
 ${GLOSSARY}
 ${RULES}
 - דוח שבועי: קודם התכלס של הקבוצה, אחר כך כל משחק במשפט אחד, ואחר כך כל שחקן.
@@ -144,8 +146,14 @@ export function weekOverview(matches) {
     .filter((x, i, all) => all.findIndex((y) => y.m === x.m && y.label === x.label) === i)
     .slice(0, Math.max(3, Math.ceil(n * OUTLIER_SHARE)))
     .map((x) => ({ 'משחק': `מול ${x.m.opponent.name} (${x.m.gf}-${x.m.ga})`, 'נתון': x.label, 'במשחק הזה': x.value, 'ממוצע למשחק בשבוע': round1(x.mean) }));
+  const ratio = (made, total) => (total ? `${Math.round((made / total) * 100)}% (${made} מתוך ${total})` : 'אין נתון');
+  const shots = (key) => sum(matches.map((m) => m[key]), 'shots');
   return {
     'משחקים': n,
+    'ניצול מצבים של השבוע (שערים מתוך בעיטות)': {
+      'אנחנו': ratio(sum(matches, 'gf'), shots('ourTotals')),
+      'היריבות': ratio(sum(matches, 'ga'), shots('oppTotals')),
+    },
     'מאזן': { 'ניצחונות': count('W'), 'תיקו': count('D'), 'הפסדים': count('L') },
     'שערים': { 'כבשנו': sum(matches, 'gf'), 'ספגנו': sum(matches, 'ga') },
     'אנחנו': sides('ourTotals'),
