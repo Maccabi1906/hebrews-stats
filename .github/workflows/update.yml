@@ -73,6 +73,7 @@ jobs:
           v="${GITHUB_SHA::8}"
           sed -i -E "s#(src|href)=\"((js|data)/[^\"?]+\.js|styles\.css)\"#\1=\"\2?v=$v\"#g" _site/index.html
           grep -c "?v=$v" _site/index.html
+          echo "$v" > _site/version.txt  # open pages compare against this and reload themselves when it changes
 
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
