@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
 import { payload } from './summary-prompts.mjs';
-import { FactsSchema, COLLECTOR_SYSTEM, WeeklyReportSchema, COACH_SYSTEM, compactMatch, numbersIn } from './weekly-prompts.mjs';
+import { FactsSchema, COLLECTOR_SYSTEM, WeeklyReportSchema, COACH_SYSTEM, compactMatch, weekOverview, numbersIn } from './weekly-prompts.mjs';
 import { MODELS, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const COLLECTOR = { model: MODELS.haiku, effort: 'medium' };
@@ -87,7 +87,8 @@ async function main() {
 
   const label = `השבוע שמיום ראשון ${key} עד יום חמישי ${addDays(key, LAST_DAY_OF_WEEK)}`;
   const period = HB.buildAwards(inWeek).weeks[0];
-  const rawData = { ...payload(period, label), 'המשחקים (לפי הסדר)': inWeek.map((m) => compactMatch(m, HB.performanceIndex)) };
+  const overview = weekOverview(inWeek);
+  const rawData = { ...payload(period, label), 'סיכום השבוע': overview, 'המשחקים (לפי הסדר)': inWeek.map((m) => compactMatch(m, HB.performanceIndex)) };
   const rawText = JSON.stringify(rawData);
 
   if (!client) {
@@ -115,7 +116,7 @@ async function main() {
 
   /* Agent 2: Sonnet, the coach, writes from the fact sheet. */
   const teamAvg = payload(period, label)['ממוצע הקבוצה במדד הביצוע (נקודות למשחק)'];
-  const sheetText = JSON.stringify({ 'תקופה': label, 'משחקים בשבוע': inWeek.length, 'ממוצע הקבוצה במדד הביצוע (נקודות למשחק)': teamAvg, 'גיליון עובדות': sheet });
+  const sheetText = JSON.stringify({ 'תקופה': label, 'משחקים בשבוע': inWeek.length, 'ממוצע הקבוצה במדד הביצוע (נקודות למשחק)': teamAvg, 'סיכום השבוע (מחושב, מדויק)': overview, 'גיליון עובדות': sheet });
   const coached = await callClaude(client, { ...COACH, system: COACH_SYSTEM, schema: WeeklyReportSchema, prompt: sheetText });
   store = addUsage(store, usageWeek, coached.usage);
 

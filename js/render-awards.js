@@ -94,7 +94,7 @@
   function teamPoints(summary) {
     const t = summary.teamPoints;
     if (!t) return '';
-    return `<div class="aw-team-points">${pointList('aw-plus', 'מה עבד השבוע', t.good ?? [])}${pointList('aw-minus', 'מה צריך לתקן', t.improve ?? [])}${pointList('aw-focus', 'יעדים לשבוע הבא', t.goals ?? [])}</div>`;
+    return `<div class="aw-team-points">${pointList('aw-plus', 'מה עבד השבוע', t.good ?? [])}${pointList('aw-minus', 'מה צריך לתקן', t.improve ?? [])}${pointList('aw-focus', 'יעדים לשבוע הבא', t.goals ?? [])}${pointList('aw-unusual', 'משחק חריג בנתונים', summary.exceptions ?? [])}</div>`;
   }
 
   /* Weekly report only: one line per match. */

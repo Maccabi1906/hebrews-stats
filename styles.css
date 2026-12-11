@@ -770,3 +770,5 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .sp-row.is-us .sp-bar i { background: var(--gold); }
 .sp-row.is-us .sp-name { font-weight: 700; color: var(--navy); }
 .sp-row b { font-variant-numeric: tabular-nums; text-align: end; }
+
+.aw-unusual h5 { color: var(--ink-2); }
