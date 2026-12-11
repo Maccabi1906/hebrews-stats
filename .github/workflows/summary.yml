@@ -1,15 +1,15 @@
-# Every morning at 06:30 Israel time: Claude Haiku writes the per-player summary of the gaming day that just ended
-# (and of the week, on Sunday), then the site is republished.
+# Claude Haiku writes a per-player summary for every finished block of 10 matches, then the site is republished.
+# The hourly update starts this job as soon as a block fills up; the daily run is only a fallback.
 # Needs the CLAUDE_CODE_OAUTH_TOKEN secret (from `claude setup-token`, runs on the Claude subscription).
-name: Daily summary
+name: Summary every 10 matches
 
 on:
   schedule:
     - cron: "30 4 * * *"
   workflow_dispatch:
     inputs:
-      day:
-        description: "Gaming day to summarize (YYYY-MM-DD). Empty = last finished day."
+      block:
+        description: "Block number to summarize (1 = matches 1-10). Empty = every block still missing."
         required: false
       force:
         description: "Rewrite a summary that already exists"
@@ -20,7 +20,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: update-stats
+  group: summary
   cancel-in-progress: false
 
 jobs:
@@ -47,13 +47,13 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          DAY: ${{ inputs.day }}
+          BLOCK: ${{ inputs.block }}
           FORCE: ${{ inputs.force }}
         run: |
           args=()
-          [ -n "$DAY" ] && args+=(--day "$DAY")
+          [ -n "$BLOCK" ] && args+=(--block "$BLOCK")
           [ "$FORCE" = "true" ] && args+=(--force)
-          node scripts/daily-summary.mjs "${args[@]}"
+          node scripts/summary.mjs "${args[@]}"
 
       - name: Commit and republish
         env:
@@ -66,7 +66,7 @@ jobs:
             echo "No new summary"
             exit 0
           fi
-          git commit -m "chore: daily player summary"
+          git commit -m "chore: player summary for the last 10 matches"
           git pull --rebase
           git push
           gh workflow run update.yml

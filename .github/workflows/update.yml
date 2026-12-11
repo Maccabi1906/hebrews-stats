@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write   # commit the refreshed data
+      actions: write    # start the summary job when 10 new matches are in
       pages: write      # publish the site
       id-token: write   # required by deploy-pages
     environment:
@@ -48,6 +49,17 @@ jobs:
           else
             git commit -m "chore: update EA data"
             git push
+          fi
+
+      - name: Start the summary when a block of 10 matches is complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A failure here must not stop the deploy below.
+          pending=$(node scripts/pending-summary.mjs || echo no)
+          if [ "$pending" = "yes" ]; then
+            gh workflow run summary.yml
+            echo "Started the summary for the new block of 10 matches"
           fi
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5

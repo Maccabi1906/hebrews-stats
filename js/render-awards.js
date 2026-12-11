@@ -1,4 +1,4 @@
-/* "מצטיינים": daily and weekly standouts by our performance index, the ranking behind them, and the Claude summary. */
+/* "מצטיינים": daily and weekly standouts by our performance index, the ranking behind them, and the Claude summary per 10 matches. */
 (function () {
   'use strict';
   const { esc, fmt, $, PERF_GROUPS, PERF_WEIGHTS, PERF_BONUS } = window.HB;
@@ -72,9 +72,9 @@
     return `<thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
   }
 
-  function summaryBlock(summary, squad, label) {
+  function summaryBlock(summary, squad, label, note) {
     if (!summary) {
-      return `<p class="aw-nosum">סיכום מילולי ל${esc(label)} עוד לא נכתב. Claude כותב סיכום כל בוקר ב-06:30 על יום המשחקים שהסתיים, וביום ראשון גם על השבוע.</p>`;
+      return `<p class="aw-nosum">${esc(label)}. ${note}</p>`;
     }
     return `<div class="aw-summary">
       <h3>${esc(summary.headline)}</h3>
@@ -121,24 +121,37 @@
     const store = window.HEBREWS_SUMMARIES || { days: {}, weeks: {} };
     const day = awards.days[0];
     const week = awards.weeks[0];
-    $('#awards-cards').innerHTML = winnerCard('day', day, squad, day && store.days[day.key])
-      + winnerCard('week', week, squad, week && store.weeks[week.key]);
+    $('#awards-cards').innerHTML = winnerCard('day', day, squad) + winnerCard('week', week, squad);
 
+    const blocks = window.HB.buildBlocks(matches);
+    const blockSums = store.blocks || {};
+    const blockNote = (b) => (b.complete
+      ? 'הסיכום המילולי ייכתב בדקות הקרובות.'
+      : `עוד ${fmt(window.HB.BLOCK_SIZE - (b.last - b.first + 1))} משחקים והסיכום של הבלוק הזה ייכתב.`);
     const periods = [
-      ...awards.days.map((d) => ({ id: `d:${d.key}`, label: `יום ${dayLabel(d.key)}`, period: d, summary: store.days[d.key] })),
-      ...awards.weeks.map((w) => ({ id: `w:${w.key}`, label: `שבוע ${weekLabel(w.key)}`, period: w, summary: store.weeks[w.key] })),
+      ...blocks.map((b) => ({
+        id: `b:${b.key}`, group: 'b', label: `משחקים ${b.first}–${b.last}${b.complete ? '' : ' (בתהליך)'}`,
+        period: b, summary: blockSums[b.key], note: blockNote(b),
+      })),
+      ...awards.days.map((d) => ({ id: `d:${d.key}`, group: 'd', label: `יום ${dayLabel(d.key)}`, period: d, note: 'סיכום מילולי נכתב לכל 10 משחקים. בחרו בלוק משחקים מהרשימה.' })),
+      ...awards.weeks.map((w) => ({ id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w, note: 'סיכום מילולי נכתב לכל 10 משחקים. בחרו בלוק משחקים מהרשימה.' })),
     ];
     const select = $('#awards-period');
-    select.innerHTML = `<optgroup label="ימים">${periods.filter((p) => p.id[0] === 'd').map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join('')}</optgroup>
-      <optgroup label="שבועות">${periods.filter((p) => p.id[0] === 'w').map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join('')}</optgroup>`;
+    const opts = (g) => periods.filter((p) => p.group === g).map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join('');
+    select.innerHTML = `<optgroup label="כל 10 משחקים">${opts('b')}</optgroup><optgroup label="ימים">${opts('d')}</optgroup><optgroup label="שבועות">${opts('w')}</optgroup>`;
     const show = (id) => {
       const p = periods.find((x) => x.id === id);
       if (!p) return;
       $('#awards-table').innerHTML = rankingTable(p.period, squad);
-      $('#awards-summary').innerHTML = summaryBlock(p.summary, squad, p.label);
+      $('#awards-summary').innerHTML = summaryBlock(p.summary, squad, p.label, p.note);
     };
     select.addEventListener('change', () => show(select.value));
-    if (periods.length) show(periods[0].id);
+    /* Open on the newest block that has a summary, else the newest block. */
+    const first = periods.find((p) => p.group === 'b' && p.summary) || periods[0];
+    if (first) {
+      select.value = first.id;
+      show(first.id);
+    }
     else $('#awards-table').innerHTML = '<tbody><tr><td class="empty">אין עדיין משחקים שמורים.</td></tr></tbody>';
 
     $('#awards-hall').innerHTML = hallOfFame(awards, squad);

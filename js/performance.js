@@ -124,7 +124,32 @@
     return { days: toList(days), weeks: toList(weeks) };
   }
 
+  const BLOCK_SIZE = 10;
+
+  /**
+   * The archive cut into blocks of 10 matches, counted from the oldest match. Block n holds matches
+   * 10(n-1)+1 .. 10n. Only full blocks are "complete"; the last one may still be filling. Newest first.
+   */
+  function buildBlocks(matches) {
+    const oldestFirst = [...matches].sort((a, b) => a.timestamp - b.timestamp);
+    const count = Math.ceil(oldestFirst.length / BLOCK_SIZE);
+    return Array.from({ length: count }, (_, i) => {
+      const chunk = oldestFirst.slice(i * BLOCK_SIZE, (i + 1) * BLOCK_SIZE);
+      return {
+        key: String(i + 1),
+        first: i * BLOCK_SIZE + 1,
+        last: i * BLOCK_SIZE + chunk.length,
+        complete: chunk.length === BLOCK_SIZE,
+        from: chunk[0].timestamp,
+        to: chunk[chunk.length - 1].timestamp,
+        games: chunk,
+        ...standout(chunk),
+      };
+    }).reverse();
+  }
+
   window.HB = Object.assign(window.HB || {}, {
+    BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     performanceIndex, playerPeriod, buildAwards, gamingDay, weekStart,
   });
