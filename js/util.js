@@ -55,7 +55,7 @@
     `<span class="wdl"><span class="wdl-w">${fmt(w)}<small>נ׳</small></span><span class="wdl-d">${fmt(d)}<small>ת׳</small></span><span class="wdl-l">${fmt(l)}<small>ה׳</small></span></span>`;
 
   const POSITIONS = {
-    goalkeeper: 'שוער', defender: 'הגנה', midfielder: 'קישור', forward: 'התקפה',
+    goalkeeper: 'שוער', defender: 'מגן', midfielder: 'קשר', forward: 'חלוץ',
   };
   const posLabel = (p) => POSITIONS[String(p).toLowerCase()] || p || '—';
 
