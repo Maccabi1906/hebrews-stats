@@ -1,0 +1,84 @@
+# The coach's weekly report: every Thursday at 18:00 Israel time, a summary of the week's matches (Sunday to Thursday).
+# Two agents: Claude Haiku collects the extended data into a checked fact sheet, Claude Sonnet (the coach) writes
+# the report from it. The site is republished afterwards.
+# The cron fires at 15:00 and 16:00 UTC so one of them is 18:00 in Israel in both summer and winter time;
+# the script runs only at the right one (--scheduled). Needs the CLAUDE_CODE_OAUTH_TOKEN secret.
+name: Coach weekly report
+
+on:
+  schedule:
+    - cron: "0 15,16 * * 4"
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "Sunday that starts the week (YYYY-MM-DD). Empty = the current week."
+        required: false
+      force:
+        description: "Rewrite a report that already exists"
+        type: boolean
+        default: false
+      ignore_cap:
+        description: "Run even if the weekly token cap is used up"
+        type: boolean
+        default: false
+
+# Nothing by default; the job below asks only for what it uses.
+permissions: {}
+
+# Same group as the match summaries, so the two never write the summaries file at once.
+concurrency:
+  group: summary
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # commit the report
+      actions: write    # start the deploy workflow
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.341  # pinned; bump on purpose
+
+      - name: Collect with Haiku, write with Sonnet
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WEEKLY_TOKEN_CAP: "570000"
+          EVENT: ${{ github.event_name }}
+          WEEK: ${{ inputs.week }}
+          FORCE: ${{ inputs.force }}
+          IGNORE_CAP: ${{ inputs.ignore_cap }}
+        run: |
+          args=()
+          [ "$EVENT" = "schedule" ] && args+=(--scheduled)
+          [ -n "$WEEK" ] && args+=(--week "$WEEK")
+          [ "$FORCE" = "true" ] && args+=(--force)
+          [ "$IGNORE_CAP" = "true" ] && args+=(--ignore-cap)
+          node scripts/weekly-summary.mjs "${args[@]}"
+
+      - name: Commit and republish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "hebrews-stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/summaries.json data/summaries.js
+          if git diff --cached --quiet; then
+            echo "No new report"
+            exit 0
+          fi
+          git commit -m "chore: coach weekly report"
+          git pull --rebase -X theirs  # on a clash, this run's report wins
+          git push
+          gh workflow run update.yml

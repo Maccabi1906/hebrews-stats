@@ -1,0 +1,112 @@
+/*
+ * Shared by the match/block summaries (summary.mjs) and the weekly coach report (weekly-summary.mjs):
+ * calling Claude (subscription CLI or API key), counting tokens against the weekly cap, and the summaries store.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import Anthropic from '@anthropic-ai/sdk';
+import { z } from 'zod';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { root } from './load-model.mjs';
+
+export const MODELS = { sonnet: 'claude-sonnet-5-5', haiku: 'claude-haiku-5-5' };
+export const WEEKLY_TOKEN_CAP = Number(process.env.WEEKLY_TOKEN_CAP) || 570000;
+/* The weekly coach report may use the whole cap; match and block summaries stop this much earlier so it always fits. */
+export const REPORT_RESERVE = 120000;
+
+const OUT_JSON = path.join(root, 'data/summaries.json');
+const OUT_JS = path.join(root, 'data/summaries.js');
+const KEEP = { blocks: 60, matches: 200, usage: 12, weeks: 26 };
+
+/* An API key in the environment would take precedence over the subscription token, so drop it. */
+function subscriptionEnv() {
+  const { ANTHROPIC_API_KEY: _ignored, ...rest } = process.env;
+  return rest;
+}
+
+/* Claude Code in print mode, signed in with the subscription token. No tools, one turn, schema-checked JSON. */
+function callSubscription({ model, effort, system, schema, prompt }) {
+  /* The CLI's validator doesn't know zod's draft 2020-12 meta-schema URL; the schema itself is plain. */
+  const { $schema: _meta, ...plain } = z.toJSONSchema(schema);
+  const run = spawnSync('claude', [
+    '-p', '--model', model, '--effort', effort, '--output-format', 'json', '--tools', '', '--no-session-persistence',
+    '--system-prompt', system, '--json-schema', JSON.stringify(plain),
+  ], { input: prompt, env: subscriptionEnv(), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: 8 * 60 * 1000 });
+  if (run.error) throw new Error(`Could not run the claude CLI: ${run.error.message}`);
+  let out;
+  try {
+    out = JSON.parse(run.stdout);
+  } catch {
+    throw new Error(`claude CLI returned no JSON (exit ${run.status}): ${(run.stderr || run.stdout).slice(0, 300)}`);
+  }
+  if (out.is_error) throw new Error(`claude CLI error: ${String(out.result).slice(0, 300)}`);
+  const parsed = schema.safeParse(out.structured_output ?? JSON.parse(out.result));
+  if (!parsed.success) throw new Error(`Output did not match the schema: ${parsed.error.message.slice(0, 300)}`);
+  return { data: parsed.data, usage: out.usage || {} };
+}
+
+async function callApi(client, { model, effort, system, schema, prompt }) {
+  const response = await client.messages.parse({
+    model,
+    max_tokens: 16000,
+    system,
+    output_config: { effort, format: zodOutputFormat(schema) },
+    messages: [{ role: 'user', content: prompt }],
+  });
+  if (response.stop_reason === 'refusal') throw new Error(`Refused: ${response.stop_details?.explanation || 'no detail'}`);
+  if (response.stop_reason === 'max_tokens') throw new Error('Output cut off at max_tokens');
+  if (!response.parsed_output) throw new Error('Model output did not match the schema');
+  return { data: response.parsed_output, usage: response.usage || {} };
+}
+
+/** 'subscription' when the OAuth token is set, an API client when only a key is, else null (nothing to call with). */
+export function pickClient() {
+  if (process.env.CLAUDE_CODE_OAUTH_TOKEN) return 'subscription';
+  return process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+}
+
+export async function callClaude(client, request) {
+  return client === 'subscription' ? callSubscription(request) : callApi(client, request);
+}
+
+export const tokensOf = (u) => (u.input_tokens || 0) + (u.output_tokens || 0)
+  + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+
+/* Sunday that starts this week, as YYYY-MM-DD. */
+export function weekKey(date = new Date()) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
+
+export function readStore() {
+  try {
+    const s = JSON.parse(fs.readFileSync(OUT_JSON, 'utf8'));
+    return { blocks: s.blocks || {}, matches: s.matches || {}, matchesSince: s.matchesSince || null, usage: s.usage || {}, weeks: s.weeks || {} };
+  } catch {
+    return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {} };
+  }
+}
+
+const newest = (obj, n, order) => Object.fromEntries(Object.entries(obj).sort(order).slice(0, n));
+
+export function writeStore(store) {
+  const clean = {
+    blocks: newest(store.blocks, KEEP.blocks, ([a], [b]) => Number(b) - Number(a)),
+    matches: newest(store.matches, KEEP.matches, ([, a], [, b]) => (b.timestamp || 0) - (a.timestamp || 0)),
+    matchesSince: store.matchesSince,
+    weeks: newest(store.weeks, KEEP.weeks, ([a], [b]) => b.localeCompare(a)),
+    usage: newest(store.usage, KEEP.usage, ([a], [b]) => b.localeCompare(a)),
+  };
+  fs.writeFileSync(OUT_JSON, `${JSON.stringify(clean, null, 2)}\n`);
+  fs.writeFileSync(OUT_JS, `window.HEBREWS_SUMMARIES = ${JSON.stringify(clean)};\n`);
+}
+
+/** Adds one call's tokens to this week's usage and returns the new store (the input is not changed). */
+export function addUsage(store, week, usage) {
+  const prev = store.usage[week] || { tokens: 0, calls: 0 };
+  return { ...store, usage: { ...store.usage, [week]: { tokens: prev.tokens + tokensOf(usage), calls: prev.calls + 1 } } };
+}
+
+export { Anthropic };

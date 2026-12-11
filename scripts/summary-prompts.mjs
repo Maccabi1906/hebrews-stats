@@ -105,7 +105,7 @@ export function matchList(matches) {
 }
 
 
-const GLOSSARY = SYSTEM.slice(SYSTEM.indexOf('מילון מונחים'), SYSTEM.indexOf('כללים:'));
+export const GLOSSARY = SYSTEM.slice(SYSTEM.indexOf('מילון מונחים'), SYSTEM.indexOf('כללים:'));
 
 export const MatchSchema = z.object({
   headline: z.string().describe('כותרת קצרה למשחק, עד 10 מילים'),

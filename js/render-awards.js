@@ -90,13 +90,30 @@
     return `<div class="aw-points ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
   }
 
+  /* Weekly report only: what the team did well, what to fix, and next week's targets. */
+  function teamPoints(summary) {
+    const t = summary.teamPoints;
+    if (!t) return '';
+    return `<div class="aw-team-points">${pointList('aw-plus', 'מה עבד השבוע', t.good ?? [])}${pointList('aw-minus', 'מה צריך לתקן', t.improve ?? [])}${pointList('aw-focus', 'יעדים לשבוע הבא', t.goals ?? [])}</div>`;
+  }
+
+  /* Weekly report only: one line per match. */
+  function matchLessons(summary) {
+    if (!summary.matchLessons?.length) return '';
+    return `<details class="aw-lessons"><summary>מה למדנו מכל משחק (${fmt(summary.matchLessons.length)})</summary><ul>${summary.matchLessons.map((m) =>
+      `<li><b><bdi>${esc(m.opponent)}</bdi> <bdi dir="ltr">${esc(m.result)}</bdi></b> ${esc(m.lesson)}</li>`).join('')}</ul></details>`;
+  }
+
   function summaryBlock(summary, squad, label, note) {
     if (!summary) {
       return `<p class="aw-nosum">${esc(label)}. ${note}</p>`;
     }
     return `<div class="aw-summary">
       <h3>${esc(summary.headline)}</h3>
+      ${summary.from ? `<p class="aw-small">דוח שבועי של המאמן: ראשון עד חמישי, ${fmt(summary.games)} משחקים.</p>` : ''}
       <p class="aw-team">${esc(summary.team)}</p>
+      ${teamPoints(summary)}
+      ${matchLessons(summary)}
       <div class="aw-players">${summary.players.map((p) => `<article class="aw-player">
         <h4>${playerBtn(squad, p.name)}</h4>
         <p class="aw-conclusion">${esc(p.conclusion ?? p.summary ?? '')}</p>
@@ -157,11 +174,14 @@
         period: b, summary: blockSums[b.key], note: blockNote(b),
       })),
       ...awards.days.map((d) => ({ id: `d:${d.key}`, group: 'd', label: `יום ${dayLabel(d.key)}`, period: d, note: 'סיכום מילולי נכתב לכל 10 משחקים. בחרו בלוק משחקים מהרשימה.' })),
-      ...awards.weeks.map((w) => ({ id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w, note: 'סיכום מילולי נכתב לכל 10 משחקים. בחרו בלוק משחקים מהרשימה.' })),
+      ...awards.weeks.map((w) => ({
+        id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w, summary: (store.weeks || {})[w.key],
+        note: 'דוח המאמן השבועי נכתב בימי חמישי ב-18:00, על המשחקים של ראשון עד חמישי.',
+      })),
     ];
     const select = $('#awards-period');
     const opts = (g) => periods.filter((p) => p.group === g).map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join('');
-    select.innerHTML = `<optgroup label="כל 10 משחקים">${opts('b')}</optgroup><optgroup label="ימים">${opts('d')}</optgroup><optgroup label="שבועות">${opts('w')}</optgroup>`;
+    select.innerHTML = `<optgroup label="שבועות (דוח שבועי של המאמן)">${opts('w')}</optgroup><optgroup label="כל 10 משחקים">${opts('b')}</optgroup><optgroup label="ימים">${opts('d')}</optgroup>`;
     const show = (id) => {
       const p = periods.find((x) => x.id === id);
       if (!p) return;
@@ -170,7 +190,7 @@
     };
     select.addEventListener('change', () => show(select.value));
     /* Open on the newest block that has a summary, else the newest block. */
-    const first = periods.find((p) => p.group === 'b' && p.summary) || periods[0];
+    const first = periods.find((p) => p.group === 'w' && p.summary) || periods.find((p) => p.group === 'b' && p.summary) || periods[0];
     if (first) {
       select.value = first.id;
       show(first.id);

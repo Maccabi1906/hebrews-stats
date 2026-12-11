@@ -752,3 +752,10 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .ms-minus h6 { color: var(--loss); }
 .ms-note { margin: 0; font-size: .72rem; color: var(--ink-2); }
 .ms-badge { display: inline-block; padding: .05rem .4rem; border-radius: 999px; background: var(--royal); color: #fff; font-size: .7rem; font-weight: 700; vertical-align: middle; }
+
+/* ---------- weekly coach report ---------- */
+.aw-team-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; margin: .75rem 0 1rem; }
+.aw-team-points .aw-points { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .6rem .8rem; }
+.aw-lessons { margin: 0 0 1rem; font-size: var(--step--1); }
+.aw-lessons summary { cursor: pointer; font-weight: 700; color: var(--navy); }
+.aw-lessons ul { margin: .5rem 0 0; padding-inline-start: 1.1rem; display: grid; gap: .35rem; }
