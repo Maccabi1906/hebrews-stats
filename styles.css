@@ -819,3 +819,18 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .aw-glossary dl { margin: .5rem 0 0; display: grid; gap: .4rem; }
 .aw-glossary dt { font-weight: 700; color: var(--navy); }
 .aw-glossary dd { margin: 0; color: var(--ink-2); }
+
+/* Ranking table on phones: a card per player, the name on top and every number labelled below. No sideways scroll and
+   no cut-off names, whatever the browser does with wide tables. */
+@media (max-width: 760px) {
+  .aw-table, .aw-table tbody { display: block; }
+  .aw-table thead { display: none; }
+  .aw-table tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem .5rem; padding: .7rem .6rem; border-bottom: 1px solid var(--line); }
+  .aw-table tbody th[scope="row"] { grid-column: 1 / -1; max-inline-size: none; overflow: visible; text-overflow: clip; white-space: normal; padding: 0; border: 0; background: transparent; box-shadow: none; font-size: var(--step-0); }
+  .aw-table td { display: flex; flex-direction: column; padding: 0; border: 0; background: transparent; white-space: normal; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .aw-table td::before { content: attr(data-label); font-size: .68rem; font-weight: 400; color: var(--ink-2); line-height: 1.2; }
+  .aw-table tbody th button { white-space: nowrap; }
+  .aw-table tr.is-picked { background: #fff3a6; box-shadow: inset 4px 0 0 var(--gold); }
+  .aw-table tr.is-picked th, .aw-table tr.is-picked td { background: transparent; box-shadow: none; }
+  .aw-table tr.is-top:not(.is-picked) { background: #f7f9fd; }
+}

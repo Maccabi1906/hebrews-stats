@@ -93,18 +93,21 @@
 
   function rankingTable(period, squad) {
     const isWeek = period.rule === 'week';
-    const head = ['שחקן', 'דירוג', 'משחקים', ...PERF_GROUPS.map((g) => g.label), ...(isWeek ? ['התאמה לכמות משחקים'] : []), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
+    const cols = [
+      ['דירוג', (r) => `<b>${ratingText(isWeek ? r.weighted : r.index)}</b>`, ''],
+      ['משחקים', (r) => fmt(r.games), ''],
+      ...PERF_GROUPS.map((g) => [g.label, (r) => `<bdi>${signed(inRating(r.parts[g.key]))}</bdi>`, (r) => (r.parts[g.key] < 0 ? 'neg' : '')]),
+      ...(isWeek ? [['התאמה לכמות משחקים', (r) => `<bdi>${signed(inRating(r.weighted - r.index))}</bdi>`, (r) => (r.weighted < r.index ? 'neg' : '')]] : []),
+      ['ניצול מצבים', (r) => pctText(r.efficiency.shotConversion), ''],
+      ['דיוק מסירות', (r) => pctText(r.efficiency.passAccuracy), ''],
+      ['איבודים למשחק', (r) => (r.efficiency.lossesPerMatch === null ? '—' : dec(r.efficiency.lossesPerMatch)), ''],
+    ];
+    /* data-label lets the phone layout show each number with its name, as a card per player. */
     const rows = period.rows.map((r, i) => `<tr class="${r === period.winner ? 'is-top' : ''}" data-name="${esc(r.name)}">
       <th scope="row"><span class="aw-rank-n">${fmt(i + 1)}</span>${playerBtn(squad, r.name)}</th>
-      <td><b>${ratingText(isWeek ? r.weighted : r.index)}</b></td>
-      <td>${fmt(r.games)}</td>
-      ${PERF_GROUPS.map((g) => `<td class="${r.parts[g.key] < 0 ? 'neg' : ''}"><bdi>${signed(inRating(r.parts[g.key]))}</bdi></td>`).join('')}
-      ${isWeek ? `<td class="${r.weighted < r.index ? 'neg' : ''}"><bdi>${signed(inRating(r.weighted - r.index))}</bdi></td>` : ''}
-      <td>${pctText(r.efficiency.shotConversion)}</td>
-      <td>${pctText(r.efficiency.passAccuracy)}</td>
-      <td>${r.efficiency.lossesPerMatch === null ? '—' : dec(r.efficiency.lossesPerMatch)}</td>
+      ${cols.map(([label, cell, cls]) => `<td data-label="${esc(label)}" class="${typeof cls === 'function' ? cls(r) : cls}">${cell(r)}</td>`).join('')}
     </tr>`).join('');
-    return `<thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
+    return `<thead><tr><th scope="col">שחקן</th>${cols.map(([label]) => `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
   }
 
   function pointList(cls, title, items) {
