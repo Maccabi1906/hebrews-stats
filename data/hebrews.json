@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-11T04:37:13Z",
+  "fetchedAt": "2026-12-11T04:39:35Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -2571,7 +2571,7 @@
         "matchId": "245432396810131",
         "timestamp": 1796945835,
         "timeAgo": {
-          "number": 4,
+          "number": 5,
           "unit": "hours"
         },
         "clubs": {
@@ -4295,7 +4295,7 @@
         "matchId": "245230536310288",
         "timestamp": 1796942090,
         "timeAgo": {
-          "number": 5,
+          "number": 6,
           "unit": "hours"
         },
         "clubs": {
@@ -6008,13 +6008,13 @@
         "rank": 1,
         "clubId": "2485548",
         "clubName": "qqqqb",
-        "skillRating": "1575",
-        "wins": "1013",
+        "skillRating": "1603",
+        "wins": "1014",
         "ties": "5",
-        "losses": "974",
-        "gamesPlayed": "1992",
-        "goals": "3039",
-        "goalsAgainst": "2922",
+        "losses": "975",
+        "gamesPlayed": "1994",
+        "goals": "3042",
+        "goalsAgainst": "2925",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160312"
@@ -6068,13 +6068,13 @@
         "rank": 5,
         "clubId": "1413243",
         "clubName": "L00K 7",
-        "skillRating": "1632",
-        "wins": "656",
+        "skillRating": "1596",
+        "wins": "657",
         "ties": "0",
-        "losses": "654",
-        "gamesPlayed": "1310",
-        "goals": "1968",
-        "goalsAgainst": "1962",
+        "losses": "655",
+        "gamesPlayed": "1312",
+        "goals": "1971",
+        "goalsAgainst": "1965",
         "currentDivision": "4",
         "regionId": 5456211,
         "crest": "99161026"
@@ -6098,13 +6098,13 @@
         "rank": 7,
         "clubId": "1890359",
         "clubName": "Look 9",
-        "skillRating": "1341",
-        "wins": "644",
+        "skillRating": "1377",
+        "wins": "645",
         "ties": "1",
-        "losses": "672",
-        "gamesPlayed": "1317",
-        "goals": "1932",
-        "goalsAgainst": "2016",
+        "losses": "673",
+        "gamesPlayed": "1319",
+        "goals": "1935",
+        "goalsAgainst": "2019",
         "currentDivision": "6",
         "regionId": 5456211,
         "crest": "99160514"
@@ -6966,6 +6966,21 @@
       },
       {
         "rank": 65,
+        "clubId": "2573864",
+        "clubName": "xxxxm",
+        "skillRating": "1482",
+        "wins": "200",
+        "ties": "1",
+        "losses": "225",
+        "gamesPlayed": "426",
+        "goals": "600",
+        "goalsAgainst": "675",
+        "currentDivision": "4",
+        "regionId": 4281153,
+        "crest": "99160923"
+      },
+      {
+        "rank": 66,
         "clubId": "6198",
         "clubName": "Zealous Angel",
         "skillRating": "1774",
@@ -6980,7 +6995,7 @@
         "crest": "99160221"
       },
       {
-        "rank": 66,
+        "rank": 67,
         "clubId": "1572109",
         "clubName": "Simp1e FC",
         "skillRating": "1563",
@@ -6995,7 +7010,7 @@
         "crest": "99161106"
       },
       {
-        "rank": 67,
+        "rank": 68,
         "clubId": "43198",
         "clubName": "pikachu go",
         "skillRating": "1722",
@@ -7008,21 +7023,6 @@
         "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99161103"
-      },
-      {
-        "rank": 68,
-        "clubId": "2573864",
-        "clubName": "xxxxm",
-        "skillRating": "1424",
-        "wins": "197",
-        "ties": "1",
-        "losses": "224",
-        "gamesPlayed": "422",
-        "goals": "591",
-        "goalsAgainst": "672",
-        "currentDivision": "5",
-        "regionId": 4281153,
-        "crest": "99160923"
       },
       {
         "rank": 69,
@@ -7071,6 +7071,21 @@
       },
       {
         "rank": 72,
+        "clubId": "623114",
+        "clubName": "hq345",
+        "skillRating": "1406",
+        "wins": "191",
+        "ties": "4",
+        "losses": "206",
+        "gamesPlayed": "401",
+        "goals": "573",
+        "goalsAgainst": "618",
+        "currentDivision": "3",
+        "regionId": 4281153,
+        "crest": "99160207"
+      },
+      {
+        "rank": 73,
         "clubId": "2486526",
         "clubName": "huairenheiqie",
         "skillRating": "1458",
@@ -7085,7 +7100,7 @@
         "crest": "99160910"
       },
       {
-        "rank": 73,
+        "rank": 74,
         "clubId": "2485422",
         "clubName": "LuoYun Sect",
         "skillRating": "1300",
@@ -7098,21 +7113,6 @@
         "currentDivision": "5",
         "regionId": 4281153,
         "crest": "99160119"
-      },
-      {
-        "rank": 74,
-        "clubId": "623114",
-        "clubName": "hq345",
-        "skillRating": "1424",
-        "wins": "190",
-        "ties": "4",
-        "losses": "204",
-        "gamesPlayed": "398",
-        "goals": "570",
-        "goalsAgainst": "612",
-        "currentDivision": "3",
-        "regionId": 4281153,
-        "crest": "99160207"
       },
       {
         "rank": 75,
@@ -7476,6 +7476,21 @@
       },
       {
         "rank": 99,
+        "clubId": "5932",
+        "clubName": "SEA KING",
+        "skillRating": "1373",
+        "wins": "156",
+        "ties": "1",
+        "losses": "195",
+        "gamesPlayed": "352",
+        "goals": "467",
+        "goalsAgainst": "587",
+        "currentDivision": "5",
+        "regionId": 4281153,
+        "crest": "99160109"
+      },
+      {
+        "rank": 100,
         "clubId": "4735",
         "clubName": "WE310",
         "skillRating": "1643",
@@ -7488,21 +7503,6 @@
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160924"
-      },
-      {
-        "rank": 100,
-        "clubId": "1749",
-        "clubName": "Night King",
-        "skillRating": "1590",
-        "wins": "156",
-        "ties": "17",
-        "losses": "155",
-        "gamesPlayed": "328",
-        "goals": "520",
-        "goalsAgainst": "497",
-        "currentDivision": "5",
-        "regionId": 4281153,
-        "crest": "99160622"
       }
     ],
     "allTime": [
