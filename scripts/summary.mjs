@@ -25,6 +25,7 @@ import { loadModel, loadMatches, root } from './load-model.mjs';
 import { SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 
 const MODEL = 'claude-haiku-5-5';
+const EFFORT = 'high'; /* more thinking before writing gives clearer sentences; costs more tokens per summary */
 const OUT_JSON = path.join(root, 'data/summaries.json');
 const OUT_JS = path.join(root, 'data/summaries.js');
 const KEEP_BLOCKS = 60;
@@ -46,7 +47,7 @@ function callSubscription(system, schema, prompt) {
   /* The CLI's validator doesn't know zod's draft 2020-12 meta-schema URL; the schema itself is plain. */
   const { $schema: _meta, ...plain } = z.toJSONSchema(schema);
   const run = spawnSync('claude', [
-    '-p', '--model', MODEL, '--output-format', 'json', '--tools', '', '--no-session-persistence',
+    '-p', '--model', MODEL, '--effort', EFFORT, '--output-format', 'json', '--tools', '', '--no-session-persistence',
     '--system-prompt', system, '--json-schema', JSON.stringify(plain),
   ], { input: prompt, env: subscriptionEnv(), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: 5 * 60 * 1000 });
   if (run.error) throw new Error(`Could not run the claude CLI: ${run.error.message}`);
@@ -67,7 +68,7 @@ async function callApi(client, system, schema, prompt) {
     model: MODEL,
     max_tokens: 16000,
     system,
-    output_config: { effort: 'low', format: zodOutputFormat(schema) },
+    output_config: { effort: EFFORT, format: zodOutputFormat(schema) },
     messages: [{ role: 'user', content: prompt }],
   });
   if (response.stop_reason === 'refusal') throw new Error(`Refused: ${response.stop_details?.explanation || 'no detail'}`);
