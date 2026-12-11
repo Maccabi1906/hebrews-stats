@@ -24,9 +24,23 @@
     return `<button class="link-btn" type="button" data-player="${esc(tag)}"><bdi>${esc(nameOf(squad, tag))}</bdi></button>`;
   }
 
+  /* What each part of the index counts, shown under the chips so none of them needs explaining in chat. */
+  const PART_INFO = {
+    attack: 'שערים, בישולים, בעיטות ועקיפות שחקן. בעיטה שלא הפכה לשער מורידה קצת.',
+    passing: 'מסירות מוצלחות, כדורי עומק והגבהות. מסירה שנכשלה מורידה.',
+    defense: 'תיקולים מוצלחים, חטיפות וזכיות בכדור.',
+    possession: 'איבודי כדור. איבוד בשליש ההגנה מוריד הכי הרבה ואיבוד בשליש ההתקפה הכי מעט.',
+    discipline: 'עבירות וכרטיסים: כל עבירה, כרטיס צהוב, כרטיס אדום ופנדל שספגנו מורידים נקודות.',
+    team: 'ניצחון או תיקו, ושער נקי לשחקני הגנה ושוער.',
+  };
+
   function partsBar(parts) {
-    return `<ul class="aw-parts">${PERF_GROUPS.map((g) => `<li class="${parts[g.key] < 0 ? 'neg' : ''}">
-      <span>${g.label}</span><b><bdi>${signed(parts[g.key])}</bdi></b></li>`).join('')}</ul>`;
+    const chips = PERF_GROUPS.map((g) => `<li class="${parts[g.key] < 0 ? 'neg' : ''}" data-tip="${esc(PART_INFO[g.key])}" tabindex="0">
+      <span>${g.label}</span><b><bdi>${signed(parts[g.key])}</bdi></b></li>`).join('');
+    const help = PERF_GROUPS.map((g) => `<li><b>${g.label}</b> ${esc(PART_INFO[g.key])}</li>`).join('');
+    return `<p class="aw-parts-h">כך הגיעו הנקודות של מדד הביצוע, בממוצע למשחק:</p>
+      <ul class="aw-parts">${chips}</ul>
+      <details class="aw-parts-help"><summary>מה כל סעיף סופר</summary><ul>${help}</ul></details>`;
   }
 
   function winnerCard(kind, period, squad, summary) {
@@ -47,7 +61,7 @@
     const score = kind === 'week' ? w.weighted : w.index;
     const rule = kind === 'day'
       ? `שיחק בכל ${fmt(period.matches)} המשחקים של היום, ${fmt(w.wins)} ניצחונות.`
-      : `${fmt(w.games)} מתוך ${fmt(period.matches)} משחקי השבוע, ${fmt(w.wins)} ניצחונות. המדד משוקלל לפי כמות המשחקים: ממוצע ${dec(w.index)} למשחק, ומי ששיחק מעט נמשך לכיוון הממוצע של הקבוצה (${dec(period.teamAvg)}).`;
+      : `שיחק ב-${fmt(w.games)} מתוך ${fmt(period.matches)} משחקי השבוע, ${fmt(w.wins)} ניצחונות. הממוצע האמיתי שלו הוא ${dec(w.index)} נקודות למשחק. המדד המשוקלל מקרב מי ששיחק פחות משחקים לממוצע הקבוצה (${dec(period.teamAvg)}), כדי שמשחק טוב אחד לא יכריע.`;
     return `<article class="aw-card aw-${kind}">
       <header>
         <h3>${kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע'}</h3>
