@@ -75,7 +75,9 @@ function subscriptionEnv() {
 
 /* Claude Code in print mode, signed in with the subscription token. No tools, one turn, schema-checked JSON. */
 function summarizeWithSubscription(prompt) {
-  const schema = JSON.stringify(z.toJSONSchema(SummarySchema));
+  /* The CLI's validator doesn't know zod's draft 2020-12 meta-schema URL; the schema itself is plain. */
+  const { $schema: _meta, ...plain } = z.toJSONSchema(SummarySchema);
+  const schema = JSON.stringify(plain);
   const run = spawnSync('claude', [
     '-p', '--model', MODEL, '--output-format', 'json', '--tools', '', '--no-session-persistence',
     '--system-prompt', SYSTEM, '--json-schema', schema,
