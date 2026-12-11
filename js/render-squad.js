@@ -166,28 +166,7 @@
     renderTable(state);
   }
 
-  /* ---------- leaders & records ---------- */
-  function leader(squad, label, fn, show) {
-    const pool = squad.filter((p) => p.games >= MIN_GAMES);
-    if (!pool.length) return '';
-    const top = pool.reduce((best, p) => (fn(p) > fn(best) ? p : best));
-    return `<div class="leader"><span class="leader-cat">${label}</span><span class="leader-val">${show(top)}</span><span class="leader-name"><bdi>${esc(top.proName)}</bdi></span></div>`;
-  }
-
-  function renderLeaders(squad) {
-    $('#leaders').innerHTML = [
-      leader(squad, 'מלך השערים', (p) => p.goals, (p) => fmt(p.goals)),
-      leader(squad, 'מלך הבישולים', (p) => p.assists, (p) => fmt(p.assists)),
-      leader(squad, 'הכי הרבה שחקן המשחק', (p) => p.motm, (p) => fmt(p.motm)),
-      leader(squad, 'שערים למשחק', (p) => p.goals / p.games, (p) => per(p.goals, p.games)),
-      leader(squad, 'ציון ממוצע', (p) => p.ratingAve, (p) => p.ratingAve.toFixed(1)),
-      leader(squad, 'דיוק מסירות', (p) => p.passPct, (p) => p.passPct + '%'),
-      leader(squad, 'הצלחת תיקולים', (p) => p.tacklePct, (p) => p.tacklePct + '%'),
-      leader(squad, 'הכי הרבה משחקים', (p) => p.games, (p) => fmt(p.games)),
-    ].join('');
-    $('#ga-chart').innerHTML = window.HB.goalsAssistsChart(squad);
-  }
-
+  /* ---------- single-match records ---------- */
   function renderSingleRecords(matches) {
     const lines = matches.flatMap((m) => m.ourPlayers.map((p) => ({ ...p, match: m })));
     if (!lines.length) {
@@ -214,5 +193,5 @@
     </div>`;
   }
 
-  window.HB = Object.assign(window.HB, { renderSquadGrid, setupTable, renderLeaders, renderSingleRecords });
+  window.HB = Object.assign(window.HB, { renderSquadGrid, setupTable, renderSingleRecords });
 })();

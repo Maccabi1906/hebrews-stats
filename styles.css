@@ -519,6 +519,9 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .leader-cat { font-size: var(--step--1); color: #b9c6e6; }
 .leader-val { font-family: var(--font-display); font-size: var(--step-3); font-weight: 700; line-height: 1; color: var(--gold); }
 .leader-name { font-weight: 500; }
+.leader-note { font-size: .78rem; color: #b9c6e6; }
+.leader { cursor: help; }
+.leader:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sr-h { margin: 2rem 0 .75rem; font-size: var(--step-1); color: var(--navy); }
 .records { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
 .record { display: grid; gap: .1rem; padding: 1rem 1.15rem; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--royal); border-radius: var(--radius-sm); }
