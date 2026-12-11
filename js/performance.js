@@ -9,7 +9,7 @@
   /* [stat key, points per unit, group]. Groups are what the page shows as the breakdown. */
   const WEIGHTS = [
     ['goals', 4, 'attack'], ['assists', 3, 'attack'], ['secondAssists', 2, 'attack'],
-    ['shotsOn', 0.5, 'attack'], ['shotsOff', -0.5, 'attack'], ['beats', 0.5, 'attack'], ['dribbles', 0.05, 'attack'],
+    ['shotsOn', 0.5, 'attack'], ['shotsOff', -0.5, 'attack'], ['missedChances', -0.5, 'attack'], ['beats', 0.5, 'attack'], ['dribbles', 0.05, 'attack'],
     ['passOk', 0.2, 'passing'], ['passFail', -0.4, 'passing'], ['throughBalls', 1, 'passing'],
     ['crossOk', 0.5, 'passing'], ['wrongPass', -0.3, 'passing'],
     ['tacklesWon', 1.5, 'defense'], ['tacklesLost', -0.3, 'defense'], ['interceptions', 1.5, 'defense'],
@@ -56,8 +56,12 @@
     return top ? top[0] : lines[0]?.pos;
   }
 
+  /* Every shot that didn't end in a goal costs a little: off target -1 in all, saved 0, a goal +4.5. */
+  const missedChances = (line) => Math.max(0, (line.shots || (line.shotsOn || 0) + (line.shotsOff || 0)) - (line.goals || 0));
+
   /** Index for one player line in one match, with points per group. */
-  function performanceIndex(line, match) {
+  function performanceIndex(raw, match) {
+    const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
     WEIGHTS.forEach(([key, pts, group]) => { parts[group] += (line[key] || 0) * pts; });
     const resultBonus = match.result === 'W' ? WIN_BONUS : match.result === 'D' ? DRAW_BONUS : 0;

@@ -90,7 +90,7 @@
   const statValue = (line, key) => (DERIVED[key] ? DERIVED[key](line) : line[key] || 0);
 
   /* Hebrew name of a stat key, for places outside the grouped tables. */
-  const EXTRA_LABELS = { passOk: 'מסירה מוצלחת', passFail: 'מסירה כושלת', tacklesWon: 'תיקול מוצלח', tacklesLost: 'תיקול כושל', shotsOn: 'בעיטה למסגרת', shotsOff: 'בעיטה מחוץ למסגרת', goals: 'שער', assists: 'בישול', saves: 'הצלה', redcards: 'כרטיס אדום', yellows: 'כרטיס צהוב', foulsConceded: 'עבירה' };
+  const EXTRA_LABELS = { passOk: 'מסירה מוצלחת', passFail: 'מסירה כושלת', tacklesWon: 'תיקול מוצלח', tacklesLost: 'תיקול כושל', shotsOn: 'בעיטה למסגרת', shotsOff: 'בעיטה מחוץ למסגרת', missedChances: 'בעיטה שלא הפכה לשער', goals: 'שער', assists: 'בישול', saves: 'הצלה', redcards: 'כרטיס אדום', yellows: 'כרטיס צהוב', foulsConceded: 'עבירה' };
   const LABELS = STAT_GROUPS.flatMap((g) => g.stats).reduce((acc, [k, label]) => ({ [k]: label, ...acc }), {});
   const statLabel = (key) => EXTRA_LABELS[key] || LABELS[key] || key;
 
