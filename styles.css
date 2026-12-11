@@ -486,6 +486,17 @@ a.pill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 /* ---------- table ---------- */
 .table-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+.chips-group .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+tr[data-name] > th[scope="row"] { cursor: pointer; }
+.stats-table:not([data-group="all"]) { inline-size: 100%; }
+@media (max-width: 760px) {
+  .stats-table:not([data-group="all"]) th, .stats-table:not([data-group="all"]) td { padding-inline: .45rem; }
+  .stats-table tbody th[scope="row"] { max-inline-size: 8rem; overflow: hidden; text-overflow: ellipsis; }
+  .stats-table tbody th[scope="row"] small { display: none; }
+  .stats-table:not([data-group="all"]) { font-size: .82rem; }
+  .stats-table:not([data-group="all"]) thead th button { white-space: normal; line-height: 1.15; }
+  .stats-table:not([data-group="all"]) tbody th[scope="row"] { max-inline-size: 6.5rem; }
+}
 .chip { border: 1px solid var(--line); background: var(--surface); padding: .35rem .85rem; border-radius: 999px; font-size: var(--step--1); color: var(--ink-2); }
 .chip:hover { border-color: var(--royal); color: var(--royal); }
 .chip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--navy); font-weight: 700; }

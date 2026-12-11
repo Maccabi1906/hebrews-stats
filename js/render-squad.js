@@ -62,56 +62,61 @@
   /* ---------- sortable table ---------- */
   const CAREER_COLS = [
     { key: 'proName', label: 'שחקן', text: true, cell: (p) => `<button class="link-btn" type="button" data-player="${esc(p.tag)}"><bdi>${esc(p.proName)}</bdi></button><small><bdi>${esc(p.tag)}</bdi></small>` },
-    { key: 'pos', label: 'עמדה', text: true, cell: (p) => posLabel(p.pos) },
+    { key: 'pos', label: 'עמדה', text: true, cell: (p) => posLabel(p.pos), group: 'general' },
     { key: 'overall', label: 'OVR' },
-    { key: 'games', label: 'משחקים' },
-    { key: 'goals', label: 'שערים' },
-    { key: 'assists', label: 'בישולים' },
+    { key: 'games', label: 'משחקים', group: 'general' },
+    { key: 'goals', label: 'שערים', group: 'attack' },
+    { key: 'assists', label: 'בישולים', group: 'attack' },
     { key: 'ga', label: 'ש+ב', get: (p) => p.goals + p.assists },
-    { key: 'gpg', label: 'ש׳ למשחק', get: (p) => p.goals / Math.max(1, p.games), digits: 2 },
+    { key: 'gpg', label: 'ש׳ למשחק', get: (p) => p.goals / Math.max(1, p.games), digits: 2, group: 'attack' },
     { key: 'ratingAve', label: 'ציון', digits: 1, cell: (p) => `<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>` },
-    { key: 'motm', label: 'MOTM' },
-    { key: 'winRate', label: 'ניצחון %' },
-    { key: 'passPct', label: 'מסירות %' },
-    { key: 'passesMade', label: 'מסירות' },
-    { key: 'tacklePct', label: 'תיקולים %' },
-    { key: 'tackles', label: 'תיקולים' },
-    { key: 'shotPct', label: 'בעיטות %' },
-    { key: 'redCards', label: 'אדומים' },
+    { key: 'motm', label: 'MOTM', group: 'general' },
+    { key: 'winRate', label: 'ניצחון %', group: 'general' },
+    { key: 'passPct', label: 'מסירות %', group: 'passing' },
+    { key: 'passesMade', label: 'מסירות', group: 'passing' },
+    { key: 'tacklePct', label: 'תיקולים %', group: 'defense' },
+    { key: 'tackles', label: 'תיקולים', group: 'defense' },
+    { key: 'shotPct', label: 'בעיטות %', group: 'attack' },
+    { key: 'redCards', label: 'אדומים', group: 'defense' },
   ];
 
   const RECENT_COLS = [
     { key: 'name', label: 'שחקן', text: true, cell: (p) => `<bdi>${esc(p.name)}</bdi>` },
-    { key: 'pos', label: 'עמדה', text: true, cell: (p) => posLabel(p.pos) },
-    { key: 'games', label: 'משחקים' },
-    { key: 'goals', label: 'שערים' },
-    { key: 'assists', label: 'בישולים' },
+    { key: 'pos', label: 'עמדה', text: true, cell: (p) => posLabel(p.pos), group: 'general' },
+    { key: 'games', label: 'משחקים', group: 'general' },
+    { key: 'goals', label: 'שערים', group: 'attack' },
+    { key: 'assists', label: 'בישולים', group: 'attack' },
     { key: 'ratingAve', label: 'ציון', digits: 1, cell: (p) => `<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>` },
-    { key: 'mom', label: 'MOTM' },
-    { key: 'shots', label: 'בעיטות' },
-    { key: 'shotConv', label: 'המרה %', get: (p) => (p.shots ? (p.goals / p.shots) * 100 : 0) },
-    { key: 'passPct', label: 'מסירות %', get: (p) => (p.passattempts ? (p.passesmade / p.passattempts) * 100 : 0) },
-    { key: 'passesmade', label: 'מסירות' },
-    { key: 'tacklePct', label: 'תיקולים %', get: (p) => (p.tackleattempts ? (p.tacklesmade / p.tackleattempts) * 100 : 0) },
-    { key: 'tacklesmade', label: 'תיקולים' },
+    { key: 'mom', label: 'MOTM', group: 'general' },
+    { key: 'shots', label: 'בעיטות', group: 'attack' },
+    { key: 'shotConv', label: 'ניצול מצבים %', group: 'attack', get: (p) => (p.shots ? (p.goals / p.shots) * 100 : 0) },
+    { key: 'passPct', label: 'מסירות %', group: 'passing', get: (p) => (p.passattempts ? (p.passesmade / p.passattempts) * 100 : 0) },
+    { key: 'passesmade', label: 'מסירות', group: 'passing' },
+    { key: 'tacklePct', label: 'תיקולים %', group: 'defense', get: (p) => (p.tackleattempts ? (p.tacklesmade / p.tackleattempts) * 100 : 0) },
+    { key: 'tacklesmade', label: 'תיקולים', group: 'defense' },
     { key: 'shotsOn', label: 'למסגרת' },
-    { key: 'dribbles', label: 'דריבלים' },
-    { key: 'interceptions', label: 'חטיפות' },
-    { key: 'possessionLost', label: 'איבודים' },
-    { key: 'foulsConceded', label: 'עבירות' },
-    { key: 'minutes', label: 'דקות', get: (p) => p.secondsPlayed / 60 },
+    { key: 'dribbles', label: 'דריבלים', group: 'passing' },
+    { key: 'interceptions', label: 'חטיפות', group: 'defense' },
+    { key: 'possessionLost', label: 'איבודים', group: 'passing' },
+    { key: 'foulsConceded', label: 'עבירות', group: 'defense' },
+    { key: 'minutes', label: 'דקות', group: 'general', get: (p) => p.secondsPlayed / 60 },
   ];
 
   const valueOf = (col, p) => (col.get ? col.get(p) : p[col.key]);
 
+  /* Column groups: on a phone the table shows the name plus one group, so it fits the screen with no sideways scroll. */
+  const GROUPS = [['general', 'כללי'], ['attack', 'התקפה'], ['passing', 'מסירות וכדור'], ['defense', 'הגנה'], ['all', 'הכל']];
+  const PHONE = window.matchMedia('(max-width: 760px)');
+  const visibleCols = (cols, group) => (group === 'all' ? cols : [cols[0], ...cols.filter((c) => c.group === group)]);
+
   function renderTable(state) {
-    const cols = state.scope === 'career' ? CAREER_COLS : RECENT_COLS;
+    const cols = visibleCols(state.scope === 'career' ? CAREER_COLS : RECENT_COLS, state.group);
     const source = state.scope === 'career' ? state.squad : state.recent;
     const rows = source
       .filter((p) => state.pos === 'all' || String(p.pos).toLowerCase() === state.pos)
       .slice()
       .sort((a, b) => {
-        const col = cols.find((c) => c.key === state.sort) || cols[3];
+        const col = cols.find((c) => c.key === state.sort) || cols[1]; /* sort column hidden by the group: first visible one */
         const av = valueOf(col, a), bv = valueOf(col, b);
         const cmp = col.text ? String(av).localeCompare(String(bv), 'he') : av - bv;
         return state.dir === 'asc' ? cmp : -cmp;
@@ -121,15 +126,29 @@
       const aria = sorted ? (state.dir === 'asc' ? 'ascending' : 'descending') : 'none';
       return `<th scope="col" aria-sort="${aria}"><button data-sort="${c.key}">${c.label}${sorted ? `<i aria-hidden="true">${state.dir === 'asc' ? '▲' : '▼'}</i>` : ''}</button></th>`;
     }).join('');
-    const body = rows.map((p) => `<tr data-name="${esc(p.tag)}">${cols.map((c, i) => {
+    const body = rows.map((p) => `<tr data-name="${esc(p.tag || p.name)}">${cols.map((c, i) => {
       const content = c.cell ? c.cell(p) : fmt(valueOf(c, p), c.digits || 0);
       return i === 0 ? `<th scope="row">${content}</th>` : `<td>${content}</td>`;
     }).join('')}</tr>`).join('');
+    $('#stats-table').dataset.group = state.group;
     $('#stats-table').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="empty">אין שחקנים בסינון הזה.</td></tr>`}</tbody>`;
   }
 
   function setupTable(squad, recent) {
-    const state = { scope: 'career', pos: 'all', sort: 'games', dir: 'desc', squad, recent };
+    const state = { scope: 'career', pos: 'all', group: PHONE.matches ? 'general' : 'all', sort: 'games', dir: 'desc', squad, recent };
+    const groupRoot = $('#table-group');
+    const paintGroups = () => {
+      groupRoot.innerHTML = GROUPS.map(([k, label]) =>
+        `<button class="chip" aria-pressed="${k === state.group}" data-group="${k}">${label}</button>`).join('');
+    };
+    paintGroups();
+    groupRoot.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-group]');
+      if (!b) return;
+      state.group = b.dataset.group;
+      paintGroups();
+      renderTable(state);
+    });
     const scopeRoot = $('#table-scope');
     scopeRoot.innerHTML = `
       <button role="tab" class="tab" aria-selected="true" data-scope="career">קריירה במועדון</button>

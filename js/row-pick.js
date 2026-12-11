@@ -1,5 +1,5 @@
 /*
- * Tap a row in any player table to mark that player. The mark follows the player across every
+ * Tap a player's name in any player table to mark that player. The mark follows the player across every
  * table on the page (match box scores, the player table, the index ranking) and survives tab switches.
  */
 (function () {
@@ -21,11 +21,17 @@
     apply();
   }
 
+  const MOVE_TOLERANCE = 10; /* px: a finger that moved more than this was scrolling, not tapping */
+
   function setupRowPick() {
+    let start = null;
+    document.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY }; }, { passive: true });
     document.addEventListener('click', (e) => {
-      const tr = e.target.closest(ROW);
-      if (!tr || e.target.closest('button, a, input, select')) return;
-      toggle(tr.dataset.name);
+      /* Only the name cell marks a row, so taps and swipes over the numbers never do. */
+      const cell = e.target.closest(`${ROW} > th[scope="row"]`);
+      if (!cell || e.target.closest('button, a, input, select')) return;
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE) return;
+      toggle(cell.parentElement.dataset.name);
     });
     /* Tables are re-rendered on sort and tab changes; re-apply the marks to the new rows. */
     new MutationObserver((records) => {
