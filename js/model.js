@@ -225,7 +225,7 @@
     };
   }
 
-  window.HB = Object.assign(window.HB, {
+  window.HB = Object.assign(window.HB, { SUM_KEYS,
     regionCode, buildStandings,
     MATCH_TYPES, buildMatches, aggregateRecent, buildSquad, buildClub,
   });

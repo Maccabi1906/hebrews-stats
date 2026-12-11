@@ -1,0 +1,64 @@
+# Every morning at 06:30 Israel time: Claude Haiku writes the per-player summary of the gaming day that just ended
+# (and of the week, on Sunday), then the site is republished. Needs the ANTHROPIC_API_KEY repository secret.
+name: Daily summary
+
+on:
+  schedule:
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Gaming day to summarize (YYYY-MM-DD). Empty = last finished day."
+        required: false
+      force:
+        description: "Rewrite a summary that already exists"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Write summary with Claude Haiku
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DAY: ${{ inputs.day }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          args=()
+          [ -n "$DAY" ] && args+=(--day "$DAY")
+          [ "$FORCE" = "true" ] && args+=(--force)
+          node scripts/daily-summary.mjs "${args[@]}"
+
+      - name: Commit and republish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "hebrews-stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/summaries.json data/summaries.js
+          if git diff --cached --quiet; then
+            echo "No new summary"
+            exit 0
+          fi
+          git commit -m "chore: daily player summary"
+          git pull --rebase
+          git push
+          gh workflow run update.yml

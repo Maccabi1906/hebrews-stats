@@ -36,6 +36,7 @@
   <nav class="nav" aria-label="ניווט בעמוד">
     <div class="wrap nav-inner">
       <a href="#overview">סקירה</a>
+      <a href="#awards">מצטיינים</a>
       <a href="#standings">מיקום</a>
       <a href="#matches">משחקים</a>
       <a href="#squad">סגל</a>
@@ -52,6 +53,24 @@
         <p class="section-sub">כל המשחקים של המועדון ב-EA, ליגה ופלייאוף יחד.</p>
       </div>
       <div class="bento" id="bento"></div>
+    </section>
+
+    <section class="section wrap" id="awards" aria-labelledby="awards-h">
+      <header class="section-head">
+        <h2 id="awards-h">מצטיינים</h2>
+        <p class="section-sub">לפי מדד ביצוע משלנו: כל שער, מסירה, חטיפה ואיבוד שווים נקודות. הציון של EA לא נכנס.</p>
+      </header>
+      <div class="aw-cards" id="awards-cards"></div>
+      <div class="panel aw-rank">
+        <div class="aw-rank-head">
+          <h3>דירוג לפי מדד ביצוע</h3>
+          <label class="aw-select"><span>תקופה</span><select id="awards-period"></select></label>
+        </div>
+        <div class="table-wrap"><table class="stats-table aw-table" id="awards-table"></table></div>
+        <div id="awards-summary"></div>
+      </div>
+      <div class="panel" id="awards-hall"></div>
+      <div id="awards-formula"></div>
     </section>
 
     <section class="section wrap" id="standings" aria-labelledby="standings-h">
@@ -156,6 +175,7 @@
   <div class="tooltip" id="tooltip" role="status" hidden></div>
 
   <script src="data/hebrews.js"></script>
+  <script src="data/summaries.js"></script>
   <script src="js/util.js"></script>
   <script src="js/events.js"></script>
   <script src="js/model.js"></script>
@@ -164,6 +184,8 @@
   <script src="js/render-matches.js"></script>
   <script src="js/render-squad.js"></script>
   <script src="js/render-standings.js"></script>
+  <script src="js/performance.js"></script>
+  <script src="js/render-awards.js"></script>
   <script src="js/player-panel.js"></script>
   <script src="js/app.js"></script>
 </body>

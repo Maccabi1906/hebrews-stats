@@ -68,6 +68,7 @@
       HB.renderLeaders(squad);
       HB.setupPlayerPanel(squad);
       HB.renderSingleRecords(matches);
+      HB.renderAwards(matches, squad);
       renderFetched(club);
       setupTooltip();
     } catch (err) {
