@@ -546,6 +546,10 @@ bdi { unicode-bidi: isolate; }
   .bento, .leaders, .records, .st-cards { grid-template-columns: 1fr; }
   .tile-hero, .tile-wide { grid-column: auto; grid-row: auto; }
   .match-summary { grid-template-columns: repeat(2, 1fr); }
+  .pill { padding-inline: .3rem; }
+  .pill-score { text-align: center; }
+  .pill-opp { flex-direction: column; gap: .15rem; font-size: .6rem; }
+  .pill-opp bdi { max-width: 100%; }
   .squad { grid-template-columns: 1fr; }
   .pc-body { grid-template-columns: 1fr; justify-items: center; }
   .pc-stats { width: 100%; }
