@@ -54,6 +54,7 @@ jobs:
       - name: Start the summary when a new match or block of 10 is in
         env:
           GH_TOKEN: ${{ github.token }}
+          WEEKLY_TOKEN_CAP: "570000"
         run: |
           # A failure here must not stop the deploy below.
           pending=$(node scripts/pending-summary.mjs || echo no)

@@ -24,4 +24,18 @@ const since = store.matchesSince ?? newestFirst[Math.min(FIRST_MATCHES, newestFi
 
 const blockPending = HB.buildBlocks(matches).some((b) => b.complete && !blocks[b.key]);
 const matchPending = newestFirst.some((m) => m.timestamp >= since && !done[m.id]);
-console.log(blockPending || matchPending ? 'yes' : 'no');
+
+/* Budget: the summary job stops at the weekly cap (minus what is kept for the weekly report), so starting it when the cap is
+   full only wastes a run. Once the week resets on Sunday, the first hourly check after it finds budget and starts the job,
+   which then writes every match that waited. Keep in step with summary-core.mjs and summary.mjs. */
+const CAP = (Number(process.env.WEEKLY_TOKEN_CAP) || 570000) - 120000;
+const weekKey = (d = new Date()) => {
+  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  x.setUTCDate(x.getUTCDate() - x.getUTCDay());
+  return x.toISOString().slice(0, 10);
+};
+const spent = store.usage?.[weekKey()]?.tokens || 0;
+const hasBudget = spent < CAP;
+
+console.log((blockPending || matchPending) && hasBudget ? 'yes' : 'no');
+if (blockPending || matchPending) console.error(hasBudget ? `Summary pending, ${CAP - spent} tokens of budget left this week` : `Summary pending, but the weekly cap is used (${spent} of ${CAP}); it starts on its own after the reset`);
