@@ -55,7 +55,7 @@ export const WeeklyReportSchema = z.object({
     improve: z.array(z.string()).describe('3 נקודות לשיפור. כל אחת משפט אחד או שניים, מספר אחד, מה זה עלה לנו ומה אני רוצה לראות'),
     goals: z.array(z.string()).describe('3 יעדים לשבוע הבא. כל אחד משפט קצר אחד עם מספר יעד אחד'),
   }),
-  exceptions: z.array(z.string()).describe('0-2 משחקים שהנתונים שלהם חריגים מאוד לעומת שאר השבוע, כל אחד משפט אחד עם המספר החריג והממוצע לעומתו. רשימה ריקה אם אין משחק חריג באמת'),
+  exceptions: z.array(z.string()).describe('כל המשחקים שהנתונים שלהם חריגים מאוד לעומת שאר השבוע, כמה שיש: משחק אחד, שניים, שלושה או יותר, לפי כמות המשחקים בשבוע. כל אחד משפט אחד עם המספר החריג והממוצע לעומתו. רשימה ריקה רק אם אין משחק חריג באמת'),
   matchLessons: z.array(z.object({
     opponent: z.string(),
     result: z.string(),
@@ -94,7 +94,7 @@ ${GLOSSARY}
 ${RULES}
 - דוח שבועי: קודם התכלס של הקבוצה, אחר כך כל משחק במשפט אחד, ואחר כך כל שחקן.
 - הדוח הוא על כל המשחקים יחד, לא על משחק או שניים. כל נקודה טובה, כל נקודה לתיקון וכל יעד נשענים על הסכום או על הממוצע למשחק של כל השבוע, מול הממוצע של היריבות: "בממוצע בעטנו 9.8 למשחק מול 9.5 שלהם". לא בונים נקודה על משחק בודד.
-- משחק בודד מוזכר בנקודות ובמסקנות רק אם הוא מופיע ב"משחקים חריגים" בנתונים, או כשהוא ההפסד היחיד. משחק חריג מקבל שורה משלו בשדה exceptions, עם המספר החריג והממוצע לעומתו.
+- משחק מוזכר בנקודות ובמסקנות רק אם הוא מופיע ב"משחקים חריגים" בנתונים, או כשהוא הפסד. אין הגבלה לכמות: אם כמה משחקים חריגים, מציינים את כולם, וככל שיש יותר משחקים בשבוע יהיו יותר חריגים. כל משחק חריג מקבל שורה משלו בשדה exceptions, עם המספר החריג והממוצע לעומתו.
 - גם אצל שחקן: המסקנה היא על כל השבוע (סכום וממוצע למשחק, והמגמה לאורך המשחקים). משחק בודד של שחקן מוזכר רק אם הוא חריג מאוד, למשל מדד ביצוע שלילי.
 - כדורי עומק, בישולים ובישולים שניים הם מדד חשוב מאוד ליצירתיות של שחקן: להתייחס אליהם לכל שחקן, במספר אחד ברור. ב-EA אין "מסירת מפתח", הכי קרוב הוא בישולים ובישולים שניים.
 - מספר שלילי כותבים במילים, "מינוס 4", ולא "4-".
@@ -125,6 +125,7 @@ const sum = (list, key) => list.reduce((t, m) => t + (m[key] || 0), 0);
 /* Stats checked for an unusual match, [team-totals key, Hebrew label]. Our side only; goals against is checked too. */
 const OUTLIER_KEYS = [['shots', 'בעיטות'], ['throughBalls', 'כדורי עומק'], ['possessionLost', 'איבודים'], ['lostAtt', 'איבודים בשליש ההתקפה'], ['passesmade', 'מסירות מוצלחות'], ['tacklesmade', 'תיקולים מוצלחים']];
 const OUTLIER_SIGMA = 1.8; /* how far from the week's average, in standard deviations, counts as unusual */
+const OUTLIER_SHARE = 0.3; /* at most this share of the week's matches is listed as unusual (never fewer than 3 allowed) */
 
 /**
  * The whole week at a glance: totals and per-match averages for us and for the opponents, and the few matches
@@ -146,7 +147,9 @@ export function weekOverview(matches) {
     const sd = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
     return sd === 0 ? [] : matches.map((m, i) => ({ m, label, value: values[i], mean, z: Math.abs(values[i] - mean) / sd }))
       .filter((x) => x.z >= OUTLIER_SIGMA);
-  }).sort((a, b) => b.z - a.z).slice(0, 3)
+  }).sort((a, b) => b.z - a.z)
+    .filter((x, i, all) => all.findIndex((y) => y.m === x.m && y.label === x.label) === i)
+    .slice(0, Math.max(3, Math.ceil(n * OUTLIER_SHARE)))
     .map((x) => ({ 'משחק': `מול ${x.m.opponent.name} (${x.m.gf}-${x.m.ga})`, 'נתון': x.label, 'במשחק הזה': x.value, 'ממוצע למשחק בשבוע': round1(x.mean) }));
   return {
     'משחקים': n,
