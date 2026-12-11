@@ -41,43 +41,77 @@ const SummarySchema = z.object({
 });
 
 const SYSTEM = `אתה אנליסט של קבוצת EA SPORTS FC Pro Clubs בשם The Hebrews. כותבים בעברית, לחברים בקבוצה.
-מקבלים JSON עם נתוני התקופה: לכל שחקן מדד ביצוע (index) שמחושב מפעולות שנספרו, הפירוק שלו לקבוצות, סכומים ויחסי יעילות.
-הציון של EA (rating) לא משמש אותנו ואין להזכיר אותו.
+מקבלים JSON עם נתוני 10 המשחקים. כל השדות כבר בעברית: לכל שחקן "סכומים", "אחוזים" (כבר מחושבים, עם המספרים שמאחוריהם), ו"מדד ביצוע" שמחושב מהפעולות.
+הציון של EA לא משמש אותנו ואין להזכיר אותו.
+
+מילון מונחים (להשתמש במילים האלה בדיוק):
+- בישול: המסירה האחרונה לפני שער.
+- בישול שני: המסירה שלפני הבישול. לא לחבר בישולים ובישולים שניים למספר אחד ולא לקרוא להם "מצבי כיבוש".
+- עקיפת שחקן: כדרור שעבר יריב. זה לא בישול.
+- כדור עומק: מסירה אל מאחורי קו ההגנה של היריב.
+- חטיפה: יירוט של מסירה של היריב. זכייה בכדור: לקיחת כדור מהיריב בכל דרך.
+- איבוד: כדור שעבר ליריב, מחולק לשליש הגנה / אמצע / התקפה.
+
 כללים:
-- שופטים לפי כל הנתונים יחד: ניצול מצבים (shotConversion), דיוק בעיטות, מסירות מוצלחות ודיוק מסירות, כדורי עומק, בישול שני, תיקולים, חטיפות, זכיות בכדור, איבודים (ובמיוחד איבודים בשליש ההגנה), עבירות וכרטיסים.
-- כל טענה נשענת על מספר מהנתונים. אסור להמציא נתון שלא קיים.
-- אחוזים מעתיקים מ-efficiency כמו שהם. אחוז התיקולים (tackleSuccess) הוא tacklesmade מתוך tackleattempts, למשל "11 מתוך 30 תיקולים (37%)".
-- שחקן עם מעט משחקים: לציין שהמדגם קטן.
+- כל טענה נשענת על מספר מהנתונים, ומעתיקים מספרים ואחוזים כמו שהם. אסור לחשב אחוז חדש ואסור להמציא נתון.
+- שופטים לפי כל הנתונים יחד: ניצול מצבים, דיוק בעיטות, דיוק מסירות, כדורי עומק, בישולים ובישולים שניים, תיקולים, חטיפות, זכיות בכדור, איבודים (ובמיוחד בשליש ההגנה), עבירות וכרטיסים.
 - לכל ביקורת ולכל חוזקה להסביר את ההשפעה על הקבוצה, בשפה מקצועית של מאמן. למשל: איבוד בשליש ההגנה פותח מתפרצת ליריבה קרוב לשער שלנו; איבוד בשליש ההתקפה עוצר מתקפה ומחזיר את היריבה למשחק; ניצול מצבים נמוך מבזבז את העבודה של הקבוצה שבנתה את המצב; כרטיס צהוב מגביל את השחקן בתיקולים ומסכן הרחקה; חטיפות וזכיות בכדור מתחילות מתקפות ומורידות לחץ מההגנה.
-- העמדה (position) היא העמדה שהשחקן שיחק בה הכי הרבה. לא לקרוא לשחקן שוער אם העמדה שלו אינה שוער, ולא לשפוט שחקן שדה לפי הצלות.
-- הכל בעברית: לא לכתוב שמות שדות מה-JSON (כמו tackleSuccess או shotConversion) בשום מקום בטקסט.
+- העמדה היא העמדה שהשחקן שיחק בה הכי הרבה. לא לקרוא לשחקן שוער אם העמדה שלו אינה שוער, ולא לשפוט שחקן שדה לפי הצלות.
+- שחקן עם מעט משחקים: לציין שהמדגם קטן.
+- הכל בעברית, בלי מילים באנגלית חוץ משמות שחקנים וקבוצות.
+- בנתונים המרכזיים (keyStats): כל נתון בכרטיס משלו, ערך אחד לכל כרטיס, בלי חיבור של שני נתונים עם "+".
 - טון ענייני וחברי, בלי הגזמות ובלי אימוג'י. משפטים קצרים.
 - להחזיר שחקן אחד לכל שחקן בנתונים, באותו סדר.`;
 
-const KEY_TOTALS = [
-  'goals', 'assists', 'secondAssists', 'shots', 'shotsOn', 'passesmade', 'passattempts', 'throughBalls',
-  'tackleattempts', 'tacklesmade', 'interceptions', 'possessionWon', 'possessionLost', 'lostDef', 'lostMid', 'lostAtt',
-  'foulsConceded', 'yellows', 'redcards', 'saves', 'beats', 'dribbles',
+/* Hebrew names for the totals, so the model never sees (or repeats) English field names. */
+const TOTALS_HE = [
+  ['goals', 'שערים'], ['assists', 'בישולים'], ['secondAssists', 'בישולים שניים'], ['shots', 'בעיטות'],
+  ['shotsOn', 'בעיטות למסגרת'], ['passesmade', 'מסירות מוצלחות'], ['passattempts', 'ניסיונות מסירה'],
+  ['throughBalls', 'כדורי עומק'], ['tacklesmade', 'תיקולים מוצלחים'], ['tackleattempts', 'ניסיונות תיקול'],
+  ['interceptions', 'חטיפות'], ['possessionWon', 'זכיות בכדור'], ['possessionLost', 'איבודים'],
+  ['lostDef', 'איבודים בשליש ההגנה'], ['lostMid', 'איבודים באמצע'], ['lostAtt', 'איבודים בשליש ההתקפה'],
+  ['beats', 'עקיפות שחקן'], ['dribbles', 'כדרורים מוצלחים'], ['foulsConceded', 'עבירות'],
+  ['yellows', 'כרטיסים צהובים'], ['redcards', 'כרטיסים אדומים'], ['saves', 'הצלות'],
 ];
 
 const POS_HE = { goalkeeper: 'שוער', defender: 'הגנה', midfielder: 'קישור', forward: 'התקפה' };
+const PART_HE = { attack: 'התקפה', passing: 'מסירות', defense: 'הגנה', possession: 'איבודים', discipline: 'משמעת', team: 'תוצאה ושער נקי' };
+
+/* "63% (12 מתוך 19)": the percentage with the counts behind it, so nothing needs computing. */
+const ratio = (made, total) => (total ? `${Math.round((made / total) * 100)}% (${made} מתוך ${total})` : 'אין נתון');
+
+function percentages(t, games) {
+  return {
+    'ניצול מצבים (שערים מתוך בעיטות)': ratio(t.goals || 0, t.shots || 0),
+    'דיוק בעיטות (למסגרת מתוך בעיטות)': ratio(t.shotsOn || 0, t.shots || 0),
+    'דיוק מסירות': ratio(t.passesmade || 0, t.passattempts || 0),
+    'הצלחת תיקולים': ratio(t.tacklesmade || 0, t.tackleattempts || 0),
+    'איבודים למשחק': games ? Math.round(((t.possessionLost || 0) / games) * 10) / 10 : 0,
+  };
+}
 
 function payload(period, label) {
   return {
-    period: label,
-    matchesPlayed: period.matches,
-    standout: period.winner?.name || null,
-    players: period.rows.map((r) => ({
-      name: r.name, position: POS_HE[r.pos] || r.pos, games: r.games, wins: r.wins, index: r.index, bestMatchIndex: r.best,
-      indexBreakdownPerMatch: r.parts,
-      totals: Object.fromEntries(KEY_TOTALS.map((k) => [k, r.totals[k] || 0])),
-      efficiency: r.efficiency,
+    'תקופה': label,
+    'משחקים בתקופה': period.matches,
+    'המצטיין לפי המדד': period.winner?.name || null,
+    'שחקנים': period.rows.map((r) => ({
+      'שם': r.name,
+      'עמדה': POS_HE[r.pos] || r.pos,
+      'משחקים': r.games,
+      'ניצחונות': r.wins,
+      'מדד ביצוע ממוצע למשחק': r.index,
+      'מדד במשחק הכי טוב': r.best,
+      'פירוק המדד למשחק': Object.fromEntries(Object.entries(r.parts).map(([k, v]) => [PART_HE[k] || k, v])),
+      'סכומים': Object.fromEntries(TOTALS_HE.map(([k, he]) => [he, r.totals[k] || 0])),
+      'אחוזים': percentages(r.totals, r.games),
     })),
   };
 }
 
 function matchList(matches) {
-  return matches.map((m) => ({ opponent: m.opponent.name, score: `${m.gf}-${m.ga}`, result: m.result }));
+  const RESULT_HE = { W: 'ניצחון', D: 'תיקו', L: 'הפסד' };
+  return matches.map((m) => ({ 'יריבה': m.opponent.name, 'תוצאה': `${m.gf}-${m.ga}`, 'סיום': RESULT_HE[m.result] || m.result }));
 }
 
 /* An API key in the environment would take precedence over the subscription token, so drop it. */
@@ -110,7 +144,7 @@ function summarizeWithSubscription(prompt) {
 }
 
 async function summarize(client, label, period, matches) {
-  const body = { ...payload(period, label), games: matchList(matches) };
+  const body = { ...payload(period, label), 'המשחקים': matchList(matches) };
   if (!client) {
     console.log(JSON.stringify(body, null, 1));
     return null;
