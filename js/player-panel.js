@@ -102,6 +102,30 @@
       : '<section class="pp-section"><p class="muted">השחקן לא שיחק באף אחד מהמשחקים השמורים, אז אין נתונים מפורטים.</p></section>'}`;
   }
 
+  /* Player finder: type to narrow the list, pick a player (or press Enter) to open the full stats. */
+  function setupFinder(squad) {
+    const input = $('#finder-input');
+    const list = $('#finder-list');
+    if (!input || !list) return;
+    const players = [...squad].sort((a, b) => b.games - a.games);
+    const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\u0590-\u05ff]/g, '');
+    const paint = () => {
+      const q = norm(input.value);
+      const shown = players.filter((p) => !q || norm(p.proName).includes(q) || norm(p.tag).includes(q));
+      list.innerHTML = shown.length
+        ? shown.map((p) => `<li><button class="finder-chip" type="button" data-player="${esc(p.tag)}">
+            <b><bdi>${esc(p.proName)}</bdi></b><span>${posLabel(p.pos)}, ${fmt(p.games)} משחקים</span></button></li>`).join('')
+        : '<li class="finder-none">לא נמצא שחקן בשם הזה.</li>';
+    };
+    input.addEventListener('input', paint);
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      list.querySelector('[data-player]')?.click();
+    });
+    paint();
+  }
+
   function setupPlayerPanel(squad) {
     const dialog = $('#player-panel');
     const body = $('#player-panel-body');
@@ -111,9 +135,18 @@
       if (!p) return;
       opener = trigger;
       body.innerHTML = panelHtml(p);
-      dialog.showModal();
+      if (!dialog.open) dialog.showModal();
       body.scrollTop = 0;
+      /* A link to this player can be shared: #player=<gamertag>. */
+      history.replaceState(null, '', `#player=${encodeURIComponent(tag)}`);
     };
+    const fromHash = () => {
+      const m = location.hash.match(/^#player=(.+)$/);
+      if (m) open(decodeURIComponent(m[1]), null);
+    };
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+    setupFinder(squad);
     document.addEventListener('click', (e) => {
       const trigger = e.target.closest('[data-player]');
       if (trigger) open(trigger.dataset.player, trigger);
@@ -121,7 +154,10 @@
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
     });
-    dialog.addEventListener('close', () => opener?.focus());
+    dialog.addEventListener('close', () => {
+      if (location.hash.startsWith('#player=')) history.replaceState(null, '', location.pathname);
+      opener?.focus();
+    });
   }
 
   window.HB = Object.assign(window.HB, { setupPlayerPanel });
