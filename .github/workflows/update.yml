@@ -68,7 +68,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -R index.html styles.css .nojekyll js data _site/
+          cp -R index.html styles.css .nojekyll js data assets _site/
           # Phones keep files for 10 minutes; a version on every script and style URL makes each deploy load fresh.
           v="${GITHUB_SHA::8}"
           sed -i -E "s#(src|href)=\"((js|data)/[^\"?]+\.js|styles\.css)\"#\1=\"\2?v=$v\"#g" _site/index.html

@@ -63,7 +63,10 @@ bdi { unicode-bidi: isolate; }
   position: relative;
   overflow: hidden;
   color: #fff;
-  background: var(--navy);
+  /* Generated 3D stadium at night, darkened on the text side so the text keeps its contrast. */
+  background:
+    linear-gradient(270deg, rgb(15 37 87 / .92) 0%, rgb(15 37 87 / .78) 45%, rgb(15 37 87 / .35) 100%),
+    var(--navy) url("assets/hero-bg.webp") center / cover no-repeat;
   padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem) 2rem;
 }
 .hero-stripes {
@@ -73,7 +76,7 @@ bdi { unicode-bidi: isolate; }
   width: min(46vw, 560px);
   background: repeating-linear-gradient(-45deg, var(--gold) 0 26px, var(--royal) 26px 52px);
   clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%);
-  opacity: .95;
+  opacity: .28;
 }
 .hero-stripes::after {
   content: '';
@@ -870,3 +873,30 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .section-head h2 { display: inline-flex; align-items: center; gap: .55rem; }
 .ic3d { inline-size: 3rem; block-size: 3rem; flex: none; filter: drop-shadow(0 6px 6px rgb(15 37 87 / .22)); }
 @media (max-width: 760px) { .ic3d { inline-size: 2.5rem; block-size: 2.5rem; } }
+
+/* ---------- hero: the generated 3D ball, floating and turning slowly ---------- */
+.hero-ball-wrap {
+  /* Sits in the gap between the score tiles and the club name, behind the text. */
+  position: absolute;
+  z-index: 0;
+  inset-inline-end: calc(8.4rem + 1.2rem);
+  inset-block-start: 50%;
+  inline-size: clamp(110px, 11vw, 160px);
+  aspect-ratio: 1;
+  transform: translate3d(calc(var(--hb-px, 0) * -16px), calc(-50% + var(--hb-py, 0) * -12px + var(--hb-scroll, 0px)), 0);
+  pointer-events: none;
+}
+.hero-inner > :not(.hero-ball-wrap) { position: relative; z-index: 1; }
+.hero-ball {
+  inline-size: 100%;
+  block-size: auto;
+  filter: drop-shadow(0 24px 30px rgb(0 0 0 / .45)) drop-shadow(0 0 24px rgb(247 222 10 / .18));
+  animation: hb-float 6s ease-in-out infinite, hb-spin 48s linear infinite;
+}
+@keyframes hb-float { 0%, 100% { translate: 0 -8px; } 50% { translate: 0 8px; } }
+@keyframes hb-spin { to { rotate: 360deg; } }
+@media (max-width: 760px) {
+  /* On phones the ball sits behind the corner, smaller and quieter, so it never covers the text. */
+  .hero-ball-wrap { inline-size: 128px; inset-block-start: -.6rem; inset-inline-end: -2rem; transform: translate3d(0, var(--hb-scroll, 0px), 0); opacity: .55; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-ball { animation: none; } }

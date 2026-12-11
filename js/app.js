@@ -78,6 +78,7 @@
       HB.setupMatchLinks(matches);
       HB.setupRowPick();
       HB.renderIcons();
+      HB.setupHeroMotion?.();
       renderFetched(club);
       setupTooltip();
     } catch (err) {
