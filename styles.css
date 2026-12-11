@@ -690,3 +690,22 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .st-near-rank { font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .st-near li.is-us .st-near-rank { color: var(--navy); }
 .st-near small { font-weight: 400; }
+
+/* ---------- per-match summary ---------- */
+.ms { display: grid; gap: .6rem; padding: .9rem 1rem; margin-bottom: 1rem; border-radius: var(--radius-sm); background: #f6f8fd; border-inline-start: 4px solid var(--royal); }
+.ms-head { margin: 0; color: var(--navy); font-size: var(--step-1); }
+.ms-why { margin: 0; font-weight: 500; }
+.ms-factors { border-collapse: collapse; font-size: var(--step--1); width: 100%; max-width: 32rem; }
+.ms-factors th, .ms-factors td { padding: .3rem .5rem; border-bottom: 1px solid var(--line); text-align: start; }
+.ms-factors td { font-variant-numeric: tabular-nums; font-weight: 700; }
+.ms-factors thead th { color: var(--ink-2); font-weight: 500; }
+.ms-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .6rem; }
+.ms-player { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .75rem; display: grid; gap: .3rem; align-content: start; }
+.ms-player h5 { margin: 0; font-size: var(--step-0); color: var(--navy); }
+.ms-player p { margin: 0; font-size: var(--step--1); }
+.ms-points h6 { margin: .2rem 0 .1rem; font-size: .78rem; }
+.ms-points ul { margin: 0; padding-inline-start: 1.1rem; font-size: var(--step--1); display: grid; gap: .15rem; }
+.ms-plus h6 { color: var(--win); }
+.ms-minus h6 { color: var(--loss); }
+.ms-note { margin: 0; font-size: .72rem; color: var(--ink-2); }
+.ms-badge { display: inline-block; padding: .05rem .4rem; border-radius: 999px; background: var(--royal); color: #fff; font-size: .7rem; font-weight: 700; vertical-align: middle; }

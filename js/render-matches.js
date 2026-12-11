@@ -76,6 +76,27 @@
   const groupTabs = (matchId) => `<div class="tabs tabs-sm" role="tablist" aria-label="קטגוריית סטטיסטיקה">${STAT_GROUPS.map((g, i) =>
     `<button role="tab" class="tab" aria-selected="${i === 0}" data-group="${g.key}" data-match="${esc(matchId)}">${g.label}</button>`).join('')}</div>`;
 
+  /* Claude's write-up of one match, when there is one: why the result, the deciding numbers, each player. */
+  function matchSummary(id) {
+    const s = (window.HEBREWS_SUMMARIES?.matches || {})[id];
+    if (!s) return '';
+    const list = (cls, title, items) => (items?.length
+      ? `<div class="ms-points ${cls}"><h6>${title}</h6><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
+    return `<section class="ms" aria-label="סיכום המשחק">
+      <h4 class="ms-head">${esc(s.headline)}</h4>
+      <p class="ms-why">${esc(s.why)}</p>
+      ${s.factors?.length ? `<table class="ms-factors"><thead><tr><th scope="col">מה הכריע</th><th scope="col">אנחנו</th><th scope="col">היריבה</th></tr></thead>
+        <tbody>${s.factors.map((f) => `<tr><th scope="row">${esc(f.label)}</th><td><bdi>${esc(f.ours)}</bdi></td><td><bdi>${esc(f.theirs)}</bdi></td></tr>`).join('')}</tbody></table>` : ''}
+      <div class="ms-players">${(s.players || []).map((p) => `<article class="ms-player">
+        <h5><bdi>${esc(p.name)}</bdi></h5>
+        <p>${esc(p.verdict)}</p>
+        ${list('ms-plus', 'טוב', p.positives)}
+        ${list('ms-minus', 'ביקורת', p.critique)}
+      </article>`).join('')}</div>
+      <p class="ms-note">נכתב על ידי Claude (${esc(s.model)}) מתוך נתוני המשחק בלבד.</p>
+    </section>`;
+  }
+
   function matchItem(m) {
     const typeLabel = MATCH_TYPES.find((t) => t.key === m.type)?.label || '';
     const oppCrest = m.opponent.crest
@@ -88,9 +109,10 @@
           <span class="m-score" dir="ltr">${m.gf}<i>–</i>${m.ga}</span>
           <span class="m-opp">${oppCrest}<span><bdi>${esc(m.opponent.name)}</bdi><small>${typeLabel}${m.dnf ? ', הסתיים בעזיבה' : ''}</small></span></span>
           <span class="m-when"><time datetime="${new Date(m.timestamp * 1000).toISOString()}">${formatDate(m.timestamp)}</time><small>${timeAgo(m.timestamp)}</small></span>
-          <span class="m-motm">${m.motm ? `<span class="motm">★</span> <bdi>${esc(m.motm.name)}</bdi>` : ''}</span>
+          <span class="m-motm">${(window.HEBREWS_SUMMARIES?.matches || {})[m.id] ? '<span class="ms-badge">סיכום</span> ' : ''}${m.motm ? `<span class="motm">★</span> <bdi>${esc(m.motm.name)}</bdi>` : ''}</span>
         </summary>
         <div class="box">
+          ${matchSummary(m.id)}
           ${compareBars(m)}
           ${groupTabs(m.id)}
           <div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>

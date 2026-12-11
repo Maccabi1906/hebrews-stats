@@ -1,7 +1,8 @@
-# Claude Haiku writes a per-player summary for every finished block of 10 matches, then the site is republished.
-# The hourly update starts this job as soon as a block fills up; the daily run is only a fallback.
+# Claude Haiku writes a summary for every finished block of 10 matches and for every new match, then the site
+# is republished. The hourly update starts this job when something new is in; the daily run is only a fallback.
+# A weekly token cap (WEEKLY_TOKEN_CAP below) keeps it to a small share of the subscription's weekly usage.
 # Needs the CLAUDE_CODE_OAUTH_TOKEN secret (from `claude setup-token`, runs on the Claude subscription).
-name: Summary every 10 matches
+name: Match and 10-match summaries
 
 on:
   schedule:
@@ -10,6 +11,9 @@ on:
     inputs:
       block:
         description: "Block number to summarize (1 = matches 1-10). Empty = every block still missing."
+        required: false
+      match:
+        description: "Match id to summarize. Empty = every match still missing."
         required: false
       force:
         description: "Rewrite a summary that already exists"
@@ -48,10 +52,13 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           BLOCK: ${{ inputs.block }}
+          MATCH: ${{ inputs.match }}
+          WEEKLY_TOKEN_CAP: "400000"
           FORCE: ${{ inputs.force }}
         run: |
           args=()
           [ -n "$BLOCK" ] && args+=(--block "$BLOCK")
+          [ -n "$MATCH" ] && args+=(--match "$MATCH")
           [ "$FORCE" = "true" ] && args+=(--force)
           node scripts/summary.mjs "${args[@]}"
 
@@ -66,7 +73,7 @@ jobs:
             echo "No new summary"
             exit 0
           fi
-          git commit -m "chore: player summary for the last 10 matches"
+          git commit -m "chore: match and 10-match summaries"
           git pull --rebase
           git push
           gh workflow run update.yml

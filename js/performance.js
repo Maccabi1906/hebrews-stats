@@ -8,9 +8,9 @@
 
   /* [stat key, points per unit, group]. Groups are what the page shows as the breakdown. */
   const WEIGHTS = [
-    ['goals', 4, 'attack'], ['assists', 3, 'attack'], ['secondAssists', 1, 'attack'],
+    ['goals', 4, 'attack'], ['assists', 3, 'attack'], ['secondAssists', 2, 'attack'],
     ['shotsOn', 0.5, 'attack'], ['shotsOff', -0.5, 'attack'], ['beats', 0.5, 'attack'], ['dribbles', 0.2, 'attack'],
-    ['passOk', 0.2, 'passing'], ['passFail', -0.4, 'passing'], ['throughBalls', 0.5, 'passing'],
+    ['passOk', 0.2, 'passing'], ['passFail', -0.4, 'passing'], ['throughBalls', 1, 'passing'],
     ['crossOk', 0.5, 'passing'], ['wrongPass', -0.3, 'passing'],
     ['tacklesWon', 1.5, 'defense'], ['tacklesLost', -0.3, 'defense'], ['interceptions', 1.5, 'defense'],
     ['possessionWon', 0.5, 'defense'], ['crossesBlocked', 0.5, 'defense'], ['saves', 1.5, 'defense'],
