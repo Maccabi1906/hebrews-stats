@@ -132,6 +132,7 @@
     const empty = !shown.length ? `<p class="aw-nosum">עוד אין משחקי ${state.scope === 'playoff' ? 'פלייאוף' : 'ליגה'} שמורים. כשיהיו, הם יופיעו כאן.</p>` : '';
     $('#squad-note').textContent = SCOPE_NOTE[state.scope];
     $('#squad-grid').innerHTML = empty || shown.map((p) => card(p, squad, ctx)).join('');
+    window.HB.freshen($('#squad-grid'));
   }
 
   function renderSquadGrid(squad, matches = []) {
@@ -220,6 +221,7 @@
       return i === 0 ? `<th scope="row">${content}</th>` : `<td>${content}</td>`;
     }).join('')}</tr>`).join('');
     $('#stats-table').dataset.group = state.group;
+    window.HB.freshen($('#stats-table'));
     $('#stats-table').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="empty">אין שחקנים בסינון הזה.</td></tr>`}</tbody>`;
   }
 

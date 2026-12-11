@@ -242,6 +242,8 @@
       if (!p) return;
       $('#awards-table').innerHTML = rankingTable(p.period, squad);
       $('#awards-summary').innerHTML = (p.summary ? glossary : '') + summaryBlock(p.summary, squad, p.label, p.note);
+      window.HB.freshen($('#awards-table'));
+      window.HB.freshen($('#awards-summary'));
     };
     select.addEventListener('change', () => show(select.value));
     /* Open on the newest block that has a summary, else the newest block. */

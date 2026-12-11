@@ -73,7 +73,16 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
 
+    /** Replays a short fade on an element whose content just changed after a pick (skipped under reduced motion by CSS). */
+  function freshen(el) {
+    if (!el) return;
+    el.classList.remove('fade-in');
+    void el.offsetWidth; /* restart the animation */
+    el.classList.add('fade-in');
+  }
+
   window.HB = Object.assign(window.HB || {}, {
+    freshen,
     esc, num, fmt, pct, per, signed, intToHex, crestUrl, formatDate, timeAgo,
     posLabel, nationLabel, scoreText, recordHtml, RESULT_LABEL, RESULT_SHORT, ratingClass, $,
   });
