@@ -1,7 +1,8 @@
 /* Standings: division, region and the global EA boards. EA publishes only each board's top 100. */
 (function () {
   'use strict';
-  const { esc, fmt, pct, $, crestUrl, recordHtml } = window.HB;
+  const MIN_WINS = 5; /* must match MIN_WINS_FOR_PACE in model.js */
+  const { esc, fmt, $, crestUrl } = window.HB;
 
   /* What a season in this division asks for: under "hold" = relegation, "promotion" = up, "title" = champions. */
   function divisionScale(d, div) {
@@ -33,6 +34,43 @@
     return { big: 'מחוץ ל-100', small: `חסרים ${fmt(b.gap)} ${unit} כדי להיכנס` };
   }
 
+  /* Under "outside the top 100": how many wins the gap is, from our measured points per win, plus a push. */
+  function climbBlock(st) {
+    const b = st.allTimeBoard;
+    if (b.entry || !b.gap) return '';
+    const p = st.ratingPace;
+    const target = `${fmt(b.cutoff)} נקודות, הדירוג של מקום 100 היום`;
+    if (!p || p.measuring) {
+      return `<div class="st-climb">
+        <p class="st-climb-goal">היעד: <bdi>${target}</bdi>. אנחנו על ${fmt(st.us.skillRating)}.</p>
+        <p class="st-note">EA לא מפרסמת כמה נקודות שווה ניצחון, אז אנחנו מודדים את זה מהמשחקים שלנו. מספיק לנו ${fmt(MIN_WINS)} ניצחונות מתועדים${p && p.wins ? ` (יש ${fmt(p.wins)})` : ''}, ואז יופיע כאן כמה ניצחונות חסרים.</p>
+        <p class="st-push">${fmt(b.gap)} נקודות זה לא חלום, זה רצף. ניצחון על קבוצה חזקה, ניצחון בהפרש ומשחקי פלייאוף מזיזים את הדירוג הכי הרבה.</p>
+      </div>`;
+    }
+    const straight = Math.ceil(b.gap / p.perWin);
+    const pace = p.perMatch > 0 ? Math.ceil(b.gap / p.perMatch) : null;
+    const tenWins = Math.min(b.gap, Math.round(p.perWin * 10));
+    return `<div class="st-climb">
+      <p class="st-climb-n"><b>${fmt(straight)}</b> ניצחונות רצופים</p>
+      <p class="st-climb-goal">וזה בפנים. ניצחון שווה לנו בממוצע כ-${fmt(p.perWin, 1)} נקודות${p.perLoss < 0 ? `, הפסד מוריד כ-${fmt(-p.perLoss, 1)}` : ''}.</p>
+      <p class="st-note">${pace ? `בקצב שלנו עד היום (כולל הפסדים ותיקו) זה כ-${fmt(pace)} משחקים.` : 'בקצב שלנו עד היום הדירוג לא עולה: ההפסדים מוחקים את הניצחונות.'} המדידה מבוססת על ${fmt(p.winsLogged)} ניצחונות מתועדים, ויריבה חזקה או ניצחון בהפרש שווים יותר.</p>
+      <p class="st-push">כל ערב של 10 ניצחונות מוריד כ-${fmt(tenWins)} נקודות מהפער. ${fmt(b.gap)} נקודות, ${fmt(straight)} ניצחונות. קדימה.</p>
+    </div>`;
+  }
+
+  const NEIGHBOURS = 2;
+
+  /* Once we're in the top 100: the clubs right above and below us on that board. */
+  function neighbours(b, key, unit) {
+    if (!b.entry) return '';
+    const i = b.list.indexOf(b.entry);
+    const near = b.list.slice(Math.max(0, i - NEIGHBOURS), i + NEIGHBOURS + 1);
+    return `<ol class="st-near">${near.map((c) => `<li class="${c === b.entry ? 'is-us' : ''}">
+      <span class="st-near-rank">#${fmt(c.rank)}</span>
+      <span class="st-club">${c.crest ? `<img src="${crestUrl(c.crest)}" width="22" height="22" alt="" loading="lazy">` : ''}<bdi>${esc(c.name)}</bdi></span>
+      <b>${fmt(c[key])} <small>${unit}</small></b></li>`).join('')}</ol>`;
+  }
+
   function headCards(st, club) {
     const div = st.us.division;
     const d = club.divisions[div] || {};
@@ -60,13 +98,15 @@
         <h3>עונה נוכחית, עולמי</h3>
         <div class="st-main"><span class="st-big">${cur.big}</span></div>
         <p>${cur.small}</p>
+        ${neighbours(st.currentBoard, 'wins', 'ניצ׳')}
         <p class="st-note">הטבלה מדורגת לפי ניצחונות בעונה. לנו ${fmt(st.us.seasonWins)} ניצחונות.</p>
       </article>
       <article class="st-card">
         <h3>כל הזמנים, עולמי</h3>
         <div class="st-main"><span class="st-big">${all.big}</span></div>
         <p>${all.small}</p>
-        <p class="st-note">הטבלה מדורגת לפי דירוג כישורים. לנו ${fmt(st.us.skillRating)}.</p>
+        ${neighbours(st.allTimeBoard, 'skillRating', 'נק׳')}
+        ${climbBlock(st) || `<p class="st-note">הטבלה מדורגת לפי דירוג כישורים. לנו ${fmt(st.us.skillRating)}.</p>`}
       </article>`;
   }
 
@@ -90,65 +130,11 @@
     </div>`;
   }
 
-  /* ---------- table with our club slotted in by value ---------- */
-  const VIEWS = [
-    { key: 'regionAll', label: (st) => `אזור ${st.region}, כל הזמנים`, rows: (st) => st.allTimeBoard.regionClubs, sortKey: 'skillRating', ours: (st) => st.us.skillRating, valueLabel: 'דירוג' },
-    { key: 'regionCur', label: (st) => `אזור ${st.region}, העונה`, rows: (st) => st.currentBoard.regionClubs, sortKey: 'wins', ours: (st) => st.us.seasonWins, valueLabel: 'ניצחונות' },
-    { key: 'division', label: (st) => `ליגה ${st.us.division}, העונה`, rows: (st) => st.sameDivision, sortKey: 'wins', ours: (st) => st.us.seasonWins, valueLabel: 'ניצחונות' },
-  ];
-
-  function tableRows(st, view) {
-    const rows = view.rows(st).filter((c) => c.clubId !== st.us.clubId);
-    const oursValue = view.ours(st);
-    const ourEntry = view.rows(st).find((c) => c.clubId === st.us.clubId);
-    const idx = rows.findIndex((c) => c[view.sortKey] < oursValue);
-    const slot = idx === -1 ? rows.length : idx;
-    const usRow = { ...(ourEntry || {}), isUs: true, name: st.us.name, value: oursValue, crest: st.us.crest, rank: ourEntry?.rank || 0 };
-    const merged = [...rows.slice(0, slot), usRow, ...rows.slice(slot)];
-    return { merged, slot, inBoard: Boolean(ourEntry) };
-  }
-
-  function renderTable(st, viewKey) {
-    const view = VIEWS.find((v) => v.key === viewKey);
-    const { merged, slot, inBoard } = tableRows(st, view);
-    const shown = merged.slice(0, Math.max(15, slot + 3));
-    const body = shown.map((c, i) => {
-      const crest = c.crest ? `<img src="${crestUrl(c.crest)}" width="26" height="26" alt="" loading="lazy">` : '';
-      const value = c.isUs ? c.value : c[view.sortKey];
-      return `<tr class="${c.isUs ? 'is-us' : ''}">
-        <td class="st-pos">${c.isUs && !inBoard ? '—' : fmt(i + 1)}</td>
-        <th scope="row"><span class="st-club">${crest}<bdi>${esc(c.name)}</bdi></span></th>
-        <td><b>${fmt(value)}</b></td>
-        <td>${c.isUs && !inBoard ? '—' : `#${fmt(c.rank)}`}</td>
-        <td>${c.division ? fmt(c.division) : fmt(st.us.division)}</td>
-        <td>${c.isUs && !inBoard ? '' : recordHtml(c.wins, c.ties, c.losses)}</td>
-        <td>${c.isUs && !inBoard ? '' : pct(c.wins, c.games)}</td>
-      </tr>`;
-    }).join('');
-    const note = inBoard
-      ? 'אנחנו מופיעים בטבלה הרשמית.'
-      : `אנחנו לא ב-100 המובילים, אז השורה שלנו ממוקמת לפי ה${view.valueLabel} שלנו (${fmt(view.ours(st))}) ביחס למועדונים שכן מופיעים.`;
-    $('#standings-table').innerHTML = `
-      <thead><tr><th scope="col">מקום</th><th scope="col">מועדון</th><th scope="col">${view.valueLabel}</th><th scope="col">מקום עולמי</th><th scope="col">ליגה</th><th scope="col">מאזן</th><th scope="col">ניצחון %</th></tr></thead>
-      <tbody>${body || '<tr><td colspan="7" class="empty">אין מועדונים מהקבוצה הזו בטבלאות.</td></tr>'}</tbody>`;
-    $('#standings-note').textContent = note;
-  }
-
   function renderStandings(st, club) {
     $('#standings-cards').innerHTML = headCards(st, club);
     $('#standings-gauges').innerHTML =
       gauge('עונה נוכחית: ניצחונות', st.currentBoard, st.us.seasonWins, 'wins', 'סף הכניסה ל-100 המובילים') +
       gauge('כל הזמנים: דירוג כישורים', st.allTimeBoard, st.us.skillRating, 'skillRating', 'סף הכניסה ל-100 המובילים');
-    const tabs = $('#standings-tabs');
-    tabs.innerHTML = VIEWS.map((v, i) =>
-      `<button role="tab" class="tab" aria-selected="${i === 0}" data-view="${v.key}">${esc(v.label(st))}</button>`).join('');
-    tabs.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-view]');
-      if (!b) return;
-      tabs.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-      renderTable(st, b.dataset.view);
-    });
-    renderTable(st, VIEWS[0].key);
   }
 
   window.HB = Object.assign(window.HB, { renderStandings });

@@ -116,9 +116,23 @@ jq -s '
   || { echo "Failed to merge history.json" >&2; exit 1; }
 echo "History: $(jq '.league|length' "$HIST") league, $(jq '.playoff|length' "$HIST") playoff, $(jq '.friendly|length' "$HIST") friendly matches"
 
+# Skill rating next to the record, saved whenever the club played since the last snapshot.
+# Comparing snapshots tells us how many rating points a win (or a loss) is worth for us.
+RLOG="$DIR/rating-log.json"
+[[ -f "$RLOG" ]] || echo '[]' >"$RLOG"
+jq -s '
+  .[0] as $log | (.[1].overall[0] // {}) as $o
+  | ({t: (now|floor), rating: ($o.skillRating|tonumber? // null), w: ($o.wins|tonumber? // 0),
+      l: ($o.losses|tonumber? // 0), d: ($o.ties|tonumber? // 0)}) as $snap
+  | if $snap.rating == null then $log
+    elif ($log|length) > 0 and ($log[-1] | .w == $snap.w and .l == $snap.l and .d == $snap.d) then $log
+    else ($log + [$snap]) | .[-500:] end' \
+  "$RLOG" "$DIR/hebrews.json" >"$RLOG.tmp" && mv "$RLOG.tmp" "$RLOG" \
+  || { echo "Failed to update rating-log.json" >&2; exit 1; }
+
 # Page data: works when index.html is opened straight from disk (no server, no CORS).
 { printf 'window.HEBREWS_DATA = '
-  jq -c --slurpfile h "$HIST" '.history = $h[0] | del(.matches)' "$DIR/hebrews.json"
+  jq -c --slurpfile h "$HIST" --slurpfile r "$RLOG" '.history = $h[0] | .ratingLog = $r[0] | del(.matches)' "$DIR/hebrews.json"
   printf ';\n'; } >"$DIR/hebrews.js" || { echo "Failed to write hebrews.js" >&2; exit 1; }
 echo "Wrote $DIR/hebrews.js"
 [[ $FAILED -eq 0 ]]

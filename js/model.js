@@ -222,11 +222,51 @@
       currentBoard: board(current, 'wins', us.seasonWins),
       allTimeBoard: board(allTime, 'skillRating', us.skillRating),
       sameDivision: current.filter((c) => c.division === us.division),
+      ratingPace: ratingPace(data.ratingLog || [], club),
     };
   }
 
+  const MIN_WINS_FOR_PACE = 5;
+  const MIN_INTERVALS_FOR_PACE = 4;
+
+  /* Solves a 3x3 system by Cramer's rule; null when it has no single answer. */
+  function solve3(m, v) {
+    const det = (a) => a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
+      - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+    const d = det(m);
+    if (Math.abs(d) < 1e-9) return null;
+    return [0, 1, 2].map((col) => det(m.map((row, i) => row.map((x, j) => (j === col ? v[i] : x)))) / d);
+  }
+
+  /**
+   * How much a win, a loss and a draw move our skill rating, measured from the hourly snapshots
+   * (rating change = a x wins + b x losses + c x draws, least squares). EA doesn't publish the formula:
+   * it also depends on the opponent, the margin and playoff vs league, so this is our own average.
+   * Returns null until enough matches have been logged.
+   */
+  function ratingPace(log, club) {
+    const steps = log.slice(1).map((s, i) => ({
+      r: s.rating - log[i].rating, w: s.w - log[i].w, l: s.l - log[i].l, d: s.d - log[i].d,
+    })).filter((x) => x.w >= 0 && x.l >= 0 && x.d >= 0 && x.w + x.l + x.d > 0);
+    const wins = steps.reduce((s, x) => s + x.w, 0);
+    if (wins < MIN_WINS_FOR_PACE || steps.length < MIN_INTERVALS_FOR_PACE) return { measuring: true, wins, since: log[0]?.t || null };
+    const X = steps.map((x) => [x.w, x.l, x.d]);
+    const XtX = [0, 1, 2].map((i) => [0, 1, 2].map((j) => X.reduce((s, row) => s + row[i] * row[j], 0)));
+    const Xty = [0, 1, 2].map((i) => X.reduce((s, row, k) => s + row[i] * steps[k].r, 0));
+    /* With no draws logged the draw column is all zero: solve for wins and losses only. */
+    const coef = solve3(XtX, Xty) || (() => {
+      const det = XtX[0][0] * XtX[1][1] - XtX[0][1] * XtX[1][0];
+      if (Math.abs(det) < 1e-9) return null;
+      return [(Xty[0] * XtX[1][1] - XtX[0][1] * Xty[1]) / det, (XtX[0][0] * Xty[1] - XtX[1][0] * Xty[0]) / det, 0];
+    })();
+    if (!coef || coef[0] <= 0) return { measuring: true, wins, since: log[0]?.t || null };
+    const games = club.wins + club.losses + club.ties;
+    const perMatch = games ? (club.wins * coef[0] + club.losses * coef[1] + club.ties * coef[2]) / games : 0;
+    return { measuring: false, perWin: coef[0], perLoss: coef[1], perDraw: coef[2], perMatch, winsLogged: wins };
+  }
+
   window.HB = Object.assign(window.HB, { SUM_KEYS,
-    regionCode, buildStandings,
+    regionCode, buildStandings, ratingPace,
     MATCH_TYPES, buildMatches, aggregateRecent, buildSquad, buildClub,
   });
 })();
