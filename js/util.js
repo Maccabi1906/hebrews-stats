@@ -93,7 +93,7 @@
   const divisionLabel = (api) => { const g = gameDivision(api); return g === 'elite' ? 'אליטה' : g ? `ליגה ${g}` : '—'; };
 
   /* Animated football-star avatars made from the players' own photos (Higgsfield). Keyed by gamertag. */
-  const AVATARS = { MaccabiTLV1906_: 'punisher', Noam_k_: 'radical', GARZEN1312: 'garzen', MaTzLeMa: 'matzlema', shlomiii1500: 'bigcohen' };
+  const AVATARS = { MaccabiTLV1906_: 'punisher', Noam_k_: 'radical', GARZEN1312: 'garzen', MaTzLeMa: 'matzlema', shlomiii1500: 'bigcohen', agatzi: 'agatzi', Nana_Classic: 'ssiner' };
   const avatarHtml = (tag, cls = 'avatar') => (AVATARS[tag]
     ? `<img class="${cls}" src="assets/avatars/${AVATARS[tag]}.webp" width="256" height="256" alt="" loading="lazy">`
     : '');
