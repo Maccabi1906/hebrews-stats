@@ -950,3 +950,29 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .pp-cw-pts h5 { margin: 0 0 .2rem; font-size: .8rem; }
 .pp-cw-pts ul { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .25rem; font-size: var(--step--1); }
 .pp-cw-plus h5 { color: var(--win-ink); } .pp-cw-minus h5 { color: var(--loss-ink); } .pp-cw-focus h5 { color: var(--royal); }
+
+/* ---------- phone hero: lighter and tidier ---------- */
+@media (max-width: 760px) {
+  .hero { padding-block: 1.4rem 1.25rem; }
+  /* The ball stays on larger screens; on a phone there is no free space for it without covering the crest or name. */
+  .hero-ball-wrap { display: none; }
+  .hero-stripes { opacity: .16; width: 62vw; }
+  .hero-inner { grid-template-columns: auto 1fr; gap: .75rem 1rem; align-items: center; }
+  .crest { width: 76px; }
+  .hero-meta { gap: 0 .9rem; font-size: .74rem; margin-block-end: .35rem; }
+  .club-name { font-size: clamp(2.9rem, 15vw, 3.8rem); }
+  .hero-record { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; margin-block-start: .6rem; text-align: center; }
+  .hr-item { display: grid; justify-items: center; font-size: .72rem; }
+  .hr-item b { font-size: var(--step-1); margin: 0; }
+  .hero-side { gap: .5rem; }
+  .hero-sr { min-width: 0; padding: .45rem .5rem .4rem; grid-template-columns: auto auto; justify-content: center; align-items: baseline; gap: .45rem; }
+  .hero-sr-num { font-size: var(--step-1); }
+  .hero-sr-label { font-size: .72rem; }
+  .form-title { margin-block-end: .4rem; font-size: .78rem; }
+  .form-pills { gap: 5px; }
+  .pill { padding: .3rem .25rem .35rem; border-top-width: 3px; gap: 1px; }
+  .pill-res { font-size: .66rem; }
+  .pill-score { font-size: var(--step-0); }
+  .pill-opp { font-size: .56rem; gap: .1rem; }
+  .pill-opp img { width: 14px; height: 14px; }
+}
