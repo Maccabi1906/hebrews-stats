@@ -14,10 +14,10 @@ import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
 import { payload, periodOutliers } from './summary-prompts.mjs';
 import { FactsSchema, COLLECTOR_SYSTEM, WeeklyReportSchema, COACH_SYSTEM, compactMatch, weekOverview, numbersIn } from './weekly-prompts.mjs';
-import { MODELS, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
+import { MODELS, SUMMARY_MODEL, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const COLLECTOR = { model: MODELS.haiku, effort: 'medium' };
-const COACH = { model: MODELS.sonnet, effort: 'medium' };
+const COACH = { model: SUMMARY_MODEL, effort: 'medium' };
 const LAST_DAY_OF_WEEK = 4; /* Thursday, counting Sunday as 0 */
 
 /** Israel weekday (0 = Sunday) and hour right now. */
@@ -104,7 +104,7 @@ async function main() {
     console.log(`Collector skipped: using the saved fact sheet for ${key}`);
   } else {
     const collected = await callClaude(client, { ...COLLECTOR, system: COLLECTOR_SYSTEM, schema: FactsSchema, prompt: `נתוני ${label}:\n${rawText}` });
-    store = addUsage(store, usageWeek, collected.usage);
+    store = addUsage(store, usageWeek, collected.usage, COLLECTOR.model);
     const checked = checkFacts(collected.data, rawText);
     sheet = checked.sheet;
     const missing = [...new Set(period.rows.map((r) => r.name))].filter((n) => !sheet.players.some((p) => p.name === n));
@@ -118,7 +118,7 @@ async function main() {
   const teamAvg = payload(period, label)['ממוצע הקבוצה במדד הביצוע (נקודות למשחק)'];
   const sheetText = JSON.stringify({ 'תקופה': label, 'משחקים בשבוע': inWeek.length, 'ממוצע הקבוצה במדד הביצוע (נקודות למשחק)': teamAvg, 'סיכום השבוע (מחושב, מדויק)': overview, 'מספרים חריגים לכל שחקן, לעומת שאר השחקנים (מחושב)': periodOutliers(period.rows), 'גיליון עובדות': sheet });
   const coached = await callClaude(client, { ...COACH, system: COACH_SYSTEM, schema: WeeklyReportSchema, prompt: sheetText });
-  store = addUsage(store, usageWeek, coached.usage);
+  store = addUsage(store, usageWeek, coached.usage, COACH.model);
 
   store = {
     ...store,

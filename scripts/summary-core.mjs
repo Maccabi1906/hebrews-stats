@@ -11,6 +11,11 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { root } from './load-model.mjs';
 
 export const MODELS = { sonnet: 'claude-sonnet-5-5', haiku: 'claude-haiku-5-5' };
+/* Which model writes the summaries: Haiku for everything, to save cost, until the project owner says otherwise.
+   Switch back by changing this one line. */
+export const SUMMARY_MODEL = MODELS.haiku;
+/* The weekly cap counts tokens at what they cost relative to Sonnet, so cheap Haiku tokens use little of it. */
+const COST_WEIGHT = { [MODELS.sonnet]: 1, [MODELS.haiku]: 0.05 };
 export const WEEKLY_TOKEN_CAP = Number(process.env.WEEKLY_TOKEN_CAP) || 570000;
 /* The weekly coach report may use the whole cap; match and block summaries stop this much earlier so it always fits. */
 export const REPORT_RESERVE = 120000;
@@ -123,9 +128,9 @@ export function writeStore(store) {
 }
 
 /** Adds one call's tokens to this week's usage and returns the new store (the input is not changed). */
-export function addUsage(store, week, usage) {
+export function addUsage(store, week, usage, model = MODELS.sonnet) {
   const prev = store.usage[week] || { tokens: 0, calls: 0 };
-  return { ...store, usage: { ...store.usage, [week]: { tokens: prev.tokens + tokensOf(usage), calls: prev.calls + 1 } } };
+  return { ...store, usage: { ...store.usage, [week]: { tokens: Math.round(prev.tokens + tokensOf(usage) * (COST_WEIGHT[model] ?? 1)), calls: prev.calls + 1 } } };
 }
 
 export { Anthropic };

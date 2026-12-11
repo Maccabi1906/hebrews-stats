@@ -18,9 +18,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
-import { MODELS, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
+import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
-const MODEL = MODELS.sonnet;
+const MODEL = SUMMARY_MODEL;
 const EFFORT = 'medium';
 const MAX_BLOCKS_PER_RUN = 3;
 const MAX_MATCHES_PER_RUN = 12;
@@ -56,7 +56,7 @@ async function main() {
       return null;
     }
     const { data, usage } = await callClaude(client, { model: MODEL, effort: EFFORT, system, schema, prompt });
-    store = addUsage(store, week, usage);
+    store = addUsage(store, week, usage, MODEL);
     return { ...data, model: MODEL, generatedAt: new Date().toISOString() };
   }
 
