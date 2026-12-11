@@ -154,19 +154,37 @@
       return `<div><h4>${g.label}</h4><ul>${items.map(([key, pts]) => `<li><span>${esc(window.HB.statLabel(key))}</span><b><bdi>${signed(pts)}</bdi></b></li>`).join('')}</ul></div>`;
     }).join('');
     const b = PERF_BONUS;
+    /* The biggest movers, with their points read from the real weights so this text can't drift from the calculation. */
+    const pts = (key) => PERF_WEIGHTS.find(([k]) => k === key)[1];
+    const row = (label, v) => `<li><span>${label}</span><b><bdi>${signed(v)}</bdi></b></li>`;
+    const adds = [['שער', pts('goals')], ['בישול', pts('assists')], ['בישול שני (המסירה שלפני הבישול)', pts('secondAssists')],
+      ['תיקול מוצלח', pts('tacklesWon')], ['חטיפה', pts('interceptions')], ['כדור עומק', pts('throughBalls')], ['ניצחון', b.WIN_BONUS]];
+    const cuts = [['איבוד כדור בשליש ההגנה', pts('lostDef')], ['איבוד כדור באמצע', pts('lostMid')], ['איבוד כדור בשליש ההתקפה', pts('lostAtt')],
+      ['כרטיס אדום', pts('redcards')], ['כרטיס צהוב', pts('yellows')], ['בעיטה שלא הפכה לשער', pts('missedChances')], ['מסירה שנכשלה', pts('passFail')]];
     return `<details class="aw-formula">
       <summary>איך מחושב מדד הביצוע</summary>
-      <p>כל פעולה שנספרה במשחק שווה נקודות, והמדד הוא הסכום למשחק (בתקופה: ממוצע למשחק). הציון של EA לא נכנס לחישוב.
-      יום משחקים נגמר ב-06:00, כך שסשן שנמשך אחרי חצות נספר ליום שבו התחיל. שבוע מתחיל ביום ראשון.</p>
-      <p><b>מצטיין היום:</b> נבחר רק ביום עם 6 משחקים ומעלה, ורק מבין מי ששיחק בכל משחקי היום. אחרת אין מצטיין.
-      <b>מצטיין השבוע:</b> על כל משחקי השבוע, לפי מדד משוקלל: סכום המדדים של השחקן ועוד 5 משחקים בממוצע של הקבוצה, חלקי מספר המשחקים שלו ועוד 5. כך מי ששיחק מעט לא זוכה בזכות משחק אחד טוב, ומי ששיחק הרבה נמדד בעיקר לפי עצמו.
-      <b>כל 10 משחקים:</b> צריך לשחק לפחות בחצי מהמשחקים.</p>
-      <div class="aw-weights">${byGroup}
-        <div><h4>תוצאה ושער נקי</h4><ul>
-          <li><span>ניצחון</span><b><bdi>${signed(b.WIN_BONUS)}</bdi></b></li><li><span>תיקו</span><b><bdi>${signed(b.DRAW_BONUS)}</bdi></b></li>
-          <li><span>שער נקי (הגנה ושוער)</span><b><bdi>${signed(b.CLEAN_SHEET_BONUS)}</bdi></b></li><li><span>גול שספג השוער</span><b><bdi>${signed(b.GK_CONCEDED)}</bdi></b></li>
-        </ul></div>
+      <p class="aw-f-lead">המדד סופר מה שעשית על המגרש. דבר שעוזר לקבוצה מוסיף נקודות, ודבר שפוגע בה מוריד. במשחק אחד זה הסכום, ובתקופה זה הממוצע למשחק. הציון של EA לא נכנס.</p>
+      <div class="aw-f-two">
+        <div class="aw-f-up"><h4>מוסיף נקודות</h4><ul>${adds.map(([l, v]) => row(l, v)).join('')}</ul></div>
+        <div class="aw-f-down"><h4>מוריד נקודות</h4><ul>${cuts.map(([l, v]) => row(l, v)).join('')}</ul></div>
       </div>
+      <p class="aw-f-note">דריבל מוצלח שווה רק חלק קטן מנקודה, כדי שהרבה דריבלים לא יבטלו איבודים.</p>
+      <h4 class="aw-f-h">מי נבחר למצטיין</h4>
+      <ul class="aw-f-rules">
+        <li><b>מצטיין היום:</b> רק ביום שבו שוחקו יותר מ-5 משחקים, ורק מי ששיחק בכולם. אחרת אין מצטיין.</li>
+        <li><b>מצטיין השבוע:</b> לפי כל משחקי השבוע. מי ששיחק מעט משחקים מקבל ציון קרוב יותר לממוצע הקבוצה, כדי שמשחק טוב אחד לא יכריע. מי ששיחק הרבה נמדד לפי עצמו.</li>
+        <li><b>כל 10 משחקים:</b> נכנס רק מי ששיחק לפחות חצי מהם.</li>
+        <li>יום משחקים נגמר ב-06:00, ושבוע מתחיל ביום ראשון.</li>
+      </ul>
+      <details class="aw-f-all">
+        <summary>כל המשקלים בפירוט</summary>
+        <div class="aw-weights">${byGroup}
+          <div><h4>תוצאה ושער נקי</h4><ul>
+            <li><span>ניצחון</span><b><bdi>${signed(b.WIN_BONUS)}</bdi></b></li><li><span>תיקו</span><b><bdi>${signed(b.DRAW_BONUS)}</bdi></b></li>
+            <li><span>שער נקי (הגנה ושוער)</span><b><bdi>${signed(b.CLEAN_SHEET_BONUS)}</bdi></b></li><li><span>גול שספג השוער</span><b><bdi>${signed(b.GK_CONCEDED)}</bdi></b></li>
+          </ul></div>
+        </div>
+      </details>
     </details>`;
   }
 
