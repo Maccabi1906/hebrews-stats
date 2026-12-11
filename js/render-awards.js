@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { esc, fmt, $, PERF_GROUPS, PERF_WEIGHTS, PERF_BONUS, toRating, POINTS_TO_RATING } = window.HB;
-  const { POINTS_FOR_MIN: RATING_MIN, POINTS_FOR_MAX: RATING_MAX } = window.HB.RATING_SCALE;
+  const { POINTS_FOR_MAX: RATING_MAX } = window.HB.RATING_SCALE;
   const ratingText = (n) => toRating(n).toLocaleString('he-IL', { minimumFractionDigits: 1 });
 
   const MONTHS_FMT = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -164,29 +164,29 @@
     const b = PERF_BONUS;
     /* The biggest movers, with their points read from the real weights so this text can't drift from the calculation. */
     const pts = (key) => PERF_WEIGHTS.find(([k]) => k === key)[1];
-    const row = (label, v) => `<li><span>${label}</span><b><bdi>${signed(v)}</bdi></b></li>`;
+    const row = (label, v) => `<li><span>${label}</span><b><bdi>${signed(inRating(v))}</bdi></b></li>`;
     const adds = [['שער', pts('goals')], ['בישול', pts('assists')], ['בישול שני (המסירה שלפני הבישול)', pts('secondAssists')],
       ['תיקול מוצלח', pts('tacklesWon')], ['חטיפה', pts('interceptions')], ['כדור עומק', pts('throughBalls')], ['ניצחון', b.WIN_BONUS]];
     const cuts = [['איבוד כדור בשליש ההגנה', pts('lostDef')], ['איבוד כדור באמצע', pts('lostMid')], ['איבוד כדור בשליש ההתקפה', pts('lostAtt')],
       ['כרטיס אדום', pts('redcards')], ['כרטיס צהוב', pts('yellows')], ['בעיטה שלא הפכה לשער', pts('missedChances')], ['מסירה שנכשלה', pts('passFail')]];
     return `<details class="aw-formula">
-      <summary>איך מחושב מדד הביצוע</summary>
-      <p class="aw-f-lead">הדירוג מ-1 עד 10 נגזר ממה שעשית על המגרש. מאחורי הקלעים כל פעולה שווה נקודות: דבר שעוזר לקבוצה מוסיף, ודבר שפוגע בה מוריד. במשחק אחד זה הסכום, ובתקופה זה הממוצע למשחק. הציון של EA לא נכנס.</p>
-      <p class="aw-f-lead aw-f-rating">כדי שיהיה קל לקרוא, הנקודות מתורגמות לדירוג: ${fmt(RATING_MIN)} נקודות ומטה הן 1, ${fmt(RATING_MAX)} נקודות ומעלה הן 10, וביניהן זה קו ישר. למשל 12.5 נקודות הן בערך 5.5, ו-20 נקודות הן 8.2. הסעיפים שליד כל דירוג כבר מומרים לאותה יחידה, ולכן 1 ועוד כל הסעיפים הוא הדירוג, עם הפרשי עיגול של עד 0.2.</p>
+      <summary>איך מחושב הדירוג</summary>
+      <p class="aw-f-lead">הדירוג מ-1 עד 10 נגזר ממה שעשית על המגרש. כל פעולה מוסיפה לדירוג או מורידה ממנו. במשחק אחד זה הסכום, ובתקופה זה הממוצע למשחק. הציון של EA לא נכנס.</p>
       <div class="aw-f-two">
-        <div class="aw-f-up"><h4>מוסיף נקודות</h4><ul>${adds.map(([l, v]) => row(l, v)).join('')}</ul></div>
-        <div class="aw-f-down"><h4>מוריד נקודות</h4><ul>${cuts.map(([l, v]) => row(l, v)).join('')}</ul></div>
+        <div class="aw-f-up"><h4>מוסיף לדירוג</h4><ul>${adds.map(([l, v]) => row(l, v)).join('')}</ul></div>
+        <div class="aw-f-down"><h4>מוריד מהדירוג</h4><ul>${cuts.map(([l, v]) => row(l, v)).join('')}</ul></div>
       </div>
-      <p class="aw-f-note">דריבל מוצלח שווה רק חלק קטן מנקודה, כדי שהרבה דריבלים לא יבטלו איבודים.</p>
+      <p class="aw-f-note">כל מספר הוא כמה הפעולה מוסיפה או מורידה מהדירוג של שחקן במשחק אחד. דריבל מוצלח משפיע רק קצת, כדי שהרבה דריבלים לא יבטלו איבודים. מסירה שנכשלה ובעיטה שלא הפכה לשער מורידות מעט, והראשונה פוגעת פחות מאיבוד.</p>
       <h4 class="aw-f-h">מי נבחר למצטיין</h4>
       <ul class="aw-f-rules">
         <li><b>מצטיין היום:</b> רק ביום שבו שוחקו יותר מ-5 משחקים, ורק מי ששיחק בכולם. אחרת אין מצטיין.</li>
-        <li><b>מצטיין השבוע:</b> לפי כל משחקי השבוע. מי ששיחק מעט משחקים מקבל ציון קרוב יותר לממוצע הקבוצה, כדי שמשחק טוב אחד לא יכריע. מי ששיחק הרבה נמדד לפי עצמו.</li>
+        <li><b>מצטיין השבוע:</b> לפי כל משחקי השבוע. מי ששיחק מעט משחקים מקבל דירוג קרוב יותר לממוצע הקבוצה, כדי שמשחק טוב אחד לא יכריע. מי ששיחק הרבה נמדד לפי עצמו.</li>
         <li><b>כל 10 משחקים:</b> נכנס רק מי ששיחק לפחות חצי מהם.</li>
         <li>יום משחקים נגמר ב-06:00, ושבוע מתחיל ביום ראשון.</li>
       </ul>
       <details class="aw-f-all">
-        <summary>כל המשקלים בפירוט (בנקודות)</summary>
+        <summary>כל המשקלים בפירוט (נקודות גולמיות)</summary>
+        <p class="aw-f-note">מאחורי הקלעים כל פעולה שווה נקודות גולמיות, והסכום של המשחק מומר לדירוג: 0 נקודות ומטה הוא 1, ${fmt(RATING_MAX)} נקודות ומעלה הוא 10, וביניהן קו ישר, כך שנקודה אחת שווה ${String(POINTS_TO_RATING).replace('.', ',')} בדירוג. למשל 12.5 נקודות הן בערך 5.5, ו-20 נקודות הן 8.2.</p>
         <div class="aw-weights">${byGroup}
           <div><h4>תוצאה ושער נקי</h4><ul>
             <li><span>ניצחון</span><b><bdi>${signed(b.WIN_BONUS)}</bdi></b></li><li><span>תיקו</span><b><bdi>${signed(b.DRAW_BONUS)}</bdi></b></li>
