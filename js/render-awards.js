@@ -76,7 +76,7 @@
         <p>${esc(when)}, ${fmt(period.matches)} משחקים</p>
       </header>
       <div class="aw-main">
-        <div class="aw-name">${playerBtn(squad, w.name)}</div>
+        <div class="aw-name">${window.HB.avatarHtml(w.name, 'aw-avatar')}${playerBtn(squad, w.name)}</div>
         <div class="aw-score" data-tip="דירוג הביצוע מ-1 עד 10${kind === 'week' ? ', מותאם לכמות המשחקים' : ''}"><b>${ratingText(score)}</b><span>דירוג מתוך 10</span></div>
       </div>
       <dl class="aw-facts">
@@ -122,6 +122,14 @@
     return `<div class="aw-team-points">${pointList('aw-plus', 'מה עבד השבוע', t.good ?? [])}${pointList('aw-minus', 'מה צריך לתקן', t.improve ?? [])}${pointList('aw-focus', 'יעדים לשבוע הבא', t.goals ?? [])}${pointList('aw-unusual', 'משחק חריג בנתונים', summary.exceptions ?? [])}</div>`;
   }
 
+  /* Weekly report only: the coach's game plan for next week. */
+  function gamePlan(summary) {
+    const g = summary.gamePlan;
+    if (!g) return '';
+    return `<section class="aw-plan"><h4>תוכנית המשחק לשבוע הבא</h4><p class="aw-plan-idea">${esc(g.idea)}</p>
+      <div class="aw-plan-cols">${pointList('aw-plus', 'כשהכדור אצלנו', g.withBall ?? [])}${pointList('aw-minus', 'כשהכדור אצלם', g.withoutBall ?? [])}</div></section>`;
+  }
+
   /* Weekly report only: one line per match. */
   function matchLessons(summary) {
     if (!summary.matchLessons?.length) return '';
@@ -138,6 +146,7 @@
       ${summary.from ? `<p class="aw-small">דוח שבועי של המאמן: ראשון עד חמישי, ${fmt(summary.games)} משחקים.</p>` : ''}
       <p class="aw-team">${esc(summary.team)}</p>
       ${teamPoints(summary)}
+      ${gamePlan(summary)}
       ${matchLessons(summary)}
       <div class="aw-players">${summary.players.map((p) => `<article class="aw-player">
         <h4>${playerBtn(squad, p.name)}</h4>
@@ -146,6 +155,7 @@
         ${pointList('aw-plus', 'חוזקות', p.strengths ?? (p.strength ? [p.strength] : []))}
         ${pointList('aw-minus', 'ביקורת', p.critique ?? (p.improve ? [p.improve] : []))}
         ${pointList('aw-focus', 'להמשיך להתמקד', p.focus ?? [])}
+        ${p.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(p.role)}</p>` : ''}
       </article>`).join('')}</div>
       <p class="aw-small">סיכום המאמן. נכתב על ידי Claude (${esc(summary.model)}) מתוך הנתונים בלבד.</p>
     </div>`;

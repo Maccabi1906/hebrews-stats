@@ -67,6 +67,7 @@
     const season = state.scope !== 'career';
     const head = `<header class="pc-head">
         <span class="pc-ovr" aria-label="דירוג EA כללי ${p.overall}"><small>OVR EA</small>${p.overall || '—'}</span>
+        ${window.HB.avatarHtml(p.tag, 'pc-avatar')}
         <div class="pc-names">
           <h3 id="pc-${esc(p.tag)}"><bdi>${esc(p.proName)}</bdi></h3>
         </div>

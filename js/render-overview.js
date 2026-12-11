@@ -27,7 +27,7 @@
 
     $('#hero-sr').textContent = fmt(club.skillRating);
     const currentDiv = num(club.season?.currentDivision);
-    $('#hero-div').textContent = currentDiv ? fmt(currentDiv) : '—';
+    $('#hero-div').textContent = currentDiv ? window.HB.divisionLabel(currentDiv).replace('ליגה ', '') : '—';
 
     const last = matches.slice(0, 10);
     $('#form-pills').innerHTML = last.length
@@ -57,7 +57,7 @@
       tile('', `<bdi>${signed(diff)}</bdi>`, 'הפרש שערים'),
       tile('', per(club.wins * 3 + club.ties, club.games), 'נקודות למשחק'),
       tile('tile-wide', `${fmt(club.promotions)} <small>עליות</small> ${fmt(club.relegations)} <small>ירידות</small>`, 'מעברי ליגה לאורך הקריירה'),
-      tile('', club.bestDivision ? `ליגה ${fmt(club.bestDivision)}` : '—', 'הליגה הכי גבוהה'),
+      tile('', window.HB.divisionLabel(club.bestDivision), 'הליגה הכי גבוהה'),
       tile('', fmt(club.unbeatenStreak), 'רצף ללא הפסד כרגע'),
       tile('', fmt(club.playoffGames), 'משחקי פלייאוף'),
       tile('', pct(cleanRecent, matches.length), `שער נקי ב-${fmt(matches.length)} האחרונים`),
@@ -70,10 +70,11 @@
   const LADDER = [{ id: 'elite', label: 'אליטה' }, 1, 2, 3, 4, 5].map((r) => (typeof r === 'number' ? { id: r, label: `ליגה ${r}` } : r));
 
   function renderLadder(club) {
-    const current = num(club.season?.currentDivision);
+    const current = window.HB.gameDivision(club.season?.currentDivision);
+    const best = window.HB.gameDivision(club.bestDivision);
     $('#ladder').innerHTML = LADDER.map(({ id, label }) => {
       const isNow = id === current;
-      const isBest = id === club.bestDivision;
+      const isBest = id === best;
       const tags = [
         isNow ? '<span class="tag tag-now">אנחנו כאן</span>' : '',
         isBest ? '<span class="tag tag-best">השיא שלנו</span>' : '',
@@ -90,7 +91,7 @@
     if (!s) return `<div class="season-col"><h4>${title}</h4><p class="empty">אין נתונים.</p></div>`;
     const w = num(s.wins), d = num(s.ties), l = num(s.losses), g = num(s.gamesPlayed);
     const rows = [
-      ['ליגה', `ליגה ${fmt(num(s.currentDivision))}`],
+      ['ליגה', window.HB.divisionLabel(s.currentDivision)],
       ['נקודות', fmt(num(s.points))],
       ['משחקים', fmt(g)],
       ['מאזן', recordHtml(w, d, l)],
@@ -106,7 +107,7 @@
 
   function renderSeason(club) {
     const achievements = club.playoffAchievements.map((a) =>
-      `<li>עונה ${esc(a.seasonId)}: הסיום הכי טוב בליגה ${esc(a.bestDivision)}</li>`).join('');
+      `<li>עונה ${esc(a.seasonId)}: הסיום הכי טוב: ${esc(window.HB.divisionLabel(a.bestDivision))}</li>`).join('');
     $('#season').innerHTML = `
       <div class="season-cols">${seasonColumn('העונה הנוכחית', club.season)}${seasonColumn('כל הזמנים', club.allTimeBoard)}</div>
       ${achievements ? `<h4 class="facts-h">הישגי עונות קודמות</h4><ul class="achievements">${achievements}</ul>` : ''}`;

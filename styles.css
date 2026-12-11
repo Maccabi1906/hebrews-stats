@@ -976,3 +976,24 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
   .pill-opp img { width: 14px; height: 14px; }
 }
 @media (max-width: 760px) { .section { padding-block-start: 2rem; } }
+
+/* ---------- the coach's game plan ---------- */
+.aw-plan { margin: 0 0 1rem; padding: .9rem 1rem; border-radius: var(--radius-sm); background: var(--navy); color: #fff; }
+.aw-plan h4 { margin: 0 0 .4rem; color: var(--gold); font-size: var(--step-0); }
+.aw-plan-idea { margin: 0 0 .6rem; font-weight: 500; line-height: 1.55; }
+.aw-plan-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; }
+.aw-plan .aw-points h5 { color: var(--gold); }
+.aw-plan .aw-points li { color: #fff; }
+.aw-role { margin: .4rem 0 0; padding: .55rem .75rem; border-radius: var(--radius-sm); background: #fffbe0; border-inline-start: 4px solid var(--gold); font-size: var(--step--1); line-height: 1.55; }
+
+/* ---------- player avatars ---------- */
+.pc-head { grid-template-columns: auto auto 1fr auto; }
+.pc-avatar { inline-size: 64px; block-size: 64px; border-radius: 50%; object-fit: cover; object-position: top; background: radial-gradient(circle at 50% 35%, #3b6ff0, var(--navy)); box-shadow: 0 6px 14px rgb(15 37 87 / .25); }
+.pp-head { align-items: center; }
+.pp-avatar { inline-size: 76px; block-size: 76px; border-radius: 50%; object-fit: cover; object-position: top; background: radial-gradient(circle at 50% 35%, #3b6ff0, #0b1c46); border: 2px solid var(--gold); }
+.finder-chip { grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55rem; align-items: center; }
+.finder-avatar { grid-row: 1 / 3; inline-size: 40px; block-size: 40px; border-radius: 50%; object-fit: cover; object-position: top; background: radial-gradient(circle at 50% 35%, #3b6ff0, var(--navy)); }
+.finder-chip:not(:has(.finder-avatar)) { grid-template-columns: 1fr; }
+.aw-name { display: flex; align-items: center; gap: .75rem; }
+.aw-avatar { inline-size: 84px; block-size: 84px; flex: none; border-radius: 50%; object-fit: cover; object-position: top; background: radial-gradient(circle at 50% 35%, rgb(255 255 255 / .25), rgb(15 37 87 / .6)); border: 2px solid var(--gold); filter: drop-shadow(0 8px 14px rgb(0 0 0 / .3)); }
+@media (max-width: 760px) { .aw-avatar { inline-size: 64px; block-size: 64px; } .pc-avatar { inline-size: 52px; block-size: 52px; } }

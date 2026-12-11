@@ -88,7 +88,20 @@
   }
   const displayName = (tag) => displayNames.get(tag) || tag;
 
+  /* EA's API numbers leagues 1-6 where the game shows Elite and Division 1-5: 1 is Elite, 2 is Division 1 ... 6 is Division 5. */
+  const gameDivision = (api) => { const n = Number(api) || 0; return n <= 0 ? 0 : n === 1 ? 'elite' : n - 1; };
+  const divisionLabel = (api) => { const g = gameDivision(api); return g === 'elite' ? 'אליטה' : g ? `ליגה ${g}` : '—'; };
+
+  /* Animated football-star avatars made from the players' own photos (Higgsfield). Keyed by gamertag. */
+  const AVATARS = { MaccabiTLV1906_: 'punisher', Noam_k_: 'radical', GARZEN1312: 'garzen', MaTzLeMa: 'matzlema', shlomiii1500: 'bigcohen' };
+  const avatarHtml = (tag, cls = 'avatar') => (AVATARS[tag]
+    ? `<img class="${cls}" src="assets/avatars/${AVATARS[tag]}.webp" width="256" height="256" alt="" loading="lazy">`
+    : '');
+
   window.HB = Object.assign(window.HB || {}, {
+    avatarHtml,
+    gameDivision,
+    divisionLabel,
     setDisplayNames,
     displayName,
     freshen,

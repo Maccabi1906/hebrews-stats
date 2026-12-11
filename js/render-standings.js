@@ -58,8 +58,8 @@
     return `
       <article class="st-card st-card-div">
         <h3>הליגה שלנו העונה</h3>
-        <div class="st-main"><span class="st-big">${div ? `ליגה ${fmt(div)}` : '—'}</span></div>
-        <p>${club.bestDivision === div ? 'זו הליגה הכי גבוהה שהגענו אליה' : `השיא שלנו: ליגה ${fmt(club.bestDivision)}`}</p>
+        <div class="st-main"><span class="st-big">${window.HB.divisionLabel(div)}</span></div>
+        <p>${club.bestDivision === div ? 'זו הליגה הכי גבוהה שהגענו אליה' : `השיא שלנו: ${window.HB.divisionLabel(club.bestDivision)}`}</p>
       </article>
       <article class="st-card">
         <h3>אזור</h3>
@@ -111,13 +111,13 @@
     const max = Math.max(...divisions.map((d) => clubs.filter((c) => c.division === d).length));
     const rows = divisions.map((d) => {
       const n = clubs.filter((c) => c.division === d).length;
-      return `<li class="sp-row${d === st.us.division ? ' is-us' : ''}"><span class="sp-name">ליגה ${fmt(d)}${d === st.us.division ? ' (אנחנו)' : ''}</span>
+      return `<li class="sp-row${d === st.us.division ? ' is-us' : ''}"><span class="sp-name">${window.HB.divisionLabel(d)}${d === st.us.division ? ' (אנחנו)' : ''}</span>
         <span class="sp-bar"><i style="inline-size:${(n / max) * 100}%"></i></span><b>${fmt(n)}</b></li>`;
     }).join('');
     const here = clubs.filter((c) => c.division === st.us.division).length;
     return `<div class="sp">
       <h4>איפה שאר המועדונים נמצאים</h4>
-      <p class="st-note">מתוך 100 המועדונים עם הכי הרבה ניצחונות העונה, ${fmt(here)} נמצאים בליגה שלנו (ליגה ${fmt(st.us.division)}).
+      <p class="st-note">מתוך 100 המועדונים עם הכי הרבה ניצחונות העונה, ${fmt(here)} נמצאים בליגה שלנו (${window.HB.divisionLabel(st.us.division)}).
       מהאזור שלנו (${esc(st.region)}) יש ${fmt(st.currentBoard.regionClubs.length)} ב-100 המובילים העונה ו-${fmt(st.allTimeBoard.regionClubs.length)} ב-100 המובילים של כל הזמנים.</p>
       <ol class="sp-list" aria-label="מועדונים מ-100 המובילים לפי ליגה">${rows}</ol>
       <p class="st-note">EA לא מפרסמת כמה מועדונים משחקים בסך הכל, כמה מהם באזור שלנו או בכל ליגה, ואת המקום שלנו בטבלת הליגה. האחוז שמופיע במשחק עצמו לא נחשף בנתונים שלהם, לכן כאן רק מה שאפשר לראות: 100 המובילים.</p>

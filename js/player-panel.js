@@ -93,7 +93,7 @@
     const card = (label, text, parts) => `<article class="pp-cw"><h4>${label}</h4><p class="pp-cw-main">${esc(text)}</p>${parts}</article>`;
     return `<section class="pp-section pp-coach"><h3>דברי המאמן</h3>
       ${week ? card(`הדוח השבועי (${DAY.format(new Date(`${week.s.from}T12:00:00Z`))} עד ${DAY.format(new Date(`${week.s.to}T12:00:00Z`))})`, week.me.conclusion,
-        list('pp-cw-plus', 'חוזקות', week.me.strengths) + list('pp-cw-minus', 'מה לתקן', week.me.critique) + list('pp-cw-focus', 'משימות לשבוע הבא', week.me.focus)) : ''}
+        list('pp-cw-plus', 'חוזקות', week.me.strengths) + list('pp-cw-minus', 'מה לתקן', week.me.critique) + list('pp-cw-focus', 'משימות לשבוע הבא', week.me.focus) + (week.me.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(week.me.role)}</p>` : '')) : ''}
       ${block ? card(`סיכום משחקים ${fmt(block.s.first)}–${fmt(block.s.last)}`, block.me.conclusion,
         list('pp-cw-plus', 'חוזקות', block.me.strengths) + list('pp-cw-minus', 'מה לתקן', block.me.critique)) : ''}
       ${match ? card(`המשחק האחרון שלו עם סיכום: ${esc(match.s.headline || '')}`, match.me.verdict,
@@ -106,6 +106,7 @@
     return `
       <header class="pp-head">
         <span class="pc-ovr">${p.overall || '—'}</span>
+        ${window.HB.avatarHtml(p.tag, 'pp-avatar')}
         <div>
           <h2 id="pp-title"><bdi>${esc(p.proName)}</bdi></h2>
           <p>${posLabel(p.pos)}, ${nationLabel(p.nation)}${p.height ? `, ${p.height} ס״מ` : ''}</p>
@@ -137,7 +138,7 @@
       const shown = players.filter((p) => !q || norm(p.proName).includes(q) || norm(p.tag).includes(q));
       list.innerHTML = shown.length
         ? shown.map((p) => `<li><button class="finder-chip" type="button" data-player="${esc(p.tag)}">
-            <b><bdi>${esc(p.proName)}</bdi></b><span>${posLabel(p.pos)}, ${fmt(p.games)} משחקים</span></button></li>`).join('')
+            ${window.HB.avatarHtml(p.tag, 'finder-avatar')}<b><bdi>${esc(p.proName)}</bdi></b><span>${posLabel(p.pos)}, ${fmt(p.games)} משחקים</span></button></li>`).join('')
         : '<li class="finder-none">לא נמצא שחקן בשם הזה.</li>';
     };
     input.addEventListener('input', paint);
