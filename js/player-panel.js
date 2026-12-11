@@ -110,7 +110,7 @@
     const r = p.recent;
     return `
       <header class="pp-head">
-        <span class="pc-ovr">${p.overall || '—'}</span>
+        <span class="pc-ovr" aria-label="דירוג EA כללי ${p.overall}"><small>OVR EA</small>${p.overall || '—'}</span>
         ${window.HB.avatarHtml(p.tag, 'pp-avatar')}
         <div>
           <h2 id="pp-title"><bdi>${esc(p.proName)}</bdi></h2>
