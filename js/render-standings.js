@@ -113,7 +113,7 @@
     const { merged, slot, inBoard } = tableRows(st, view);
     const shown = merged.slice(0, Math.max(15, slot + 3));
     const body = shown.map((c, i) => {
-      const crest = c.crest ? `<img src="${crestUrl(c.crest)}" width="26" height="26" alt="" loading="lazy" onerror="this.remove()">` : '';
+      const crest = c.crest ? `<img src="${crestUrl(c.crest)}" width="26" height="26" alt="" loading="lazy">` : '';
       const value = c.isUs ? c.value : c[view.sortKey];
       return `<tr class="${c.isUs ? 'is-us' : ''}">
         <td class="st-pos">${c.isUs && !inBoard ? '—' : fmt(i + 1)}</td>

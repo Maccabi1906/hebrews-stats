@@ -33,7 +33,7 @@
         <li><a class="pill pill-${m.result}" href="#match-${esc(m.id)}" data-open-match="${esc(m.id)}" aria-label="${esc(`${RESULT_LABEL[m.result]} ${m.gf}–${m.ga} מול ${m.opponent.name}, ${formatDate(m.timestamp)}. פתיחת פירוט המשחק`)}">
           <span class="pill-res" aria-label="${RESULT_LABEL[m.result]}">${RESULT_SHORT[m.result]}</span>
           <span class="pill-score" dir="ltr">${m.gf}–${m.ga}</span>
-          <span class="pill-opp">${m.opponent.crest ? `<img src="${crestUrl(m.opponent.crest)}" width="18" height="18" alt="" loading="lazy" onerror="this.remove()">` : ''}<bdi>${esc(m.opponent.name)}</bdi></span>
+          <span class="pill-opp">${m.opponent.crest ? `<img src="${crestUrl(m.opponent.crest)}" width="18" height="18" alt="" loading="lazy">` : ''}<bdi>${esc(m.opponent.name)}</bdi></span>
         </a></li>`).join('')
       : '<li class="empty">אין משחקים שמורים</li>';
   }

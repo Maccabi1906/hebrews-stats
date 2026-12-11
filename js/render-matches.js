@@ -79,7 +79,7 @@
   function matchItem(m) {
     const typeLabel = MATCH_TYPES.find((t) => t.key === m.type)?.label || '';
     const oppCrest = m.opponent.crest
-      ? `<img class="opp-crest" src="${crestUrl(m.opponent.crest)}" width="36" height="36" alt="" loading="lazy" onerror="this.remove()">`
+      ? `<img class="opp-crest" src="${crestUrl(m.opponent.crest)}" width="36" height="36" alt="" loading="lazy">`
       : '';
     return `<li class="match match-${m.result}" id="match-${esc(m.id)}">
       <details>

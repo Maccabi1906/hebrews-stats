@@ -16,9 +16,8 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write
-  actions: write
+# Nothing by default; the job below asks only for what it uses.
+permissions: {}
 
 concurrency:
   group: update-stats
@@ -27,10 +26,14 @@ concurrency:
 jobs:
   summary:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write   # commit the summary
+      actions: write    # start the deploy workflow
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -38,7 +41,7 @@ jobs:
       - run: npm ci
 
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @anthropic-ai/claude-code@2.1.341  # pinned; bump on purpose
 
       - name: Write summary with Claude Haiku
         env:

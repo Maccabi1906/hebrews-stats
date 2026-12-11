@@ -1,6 +1,11 @@
 /* Entry point: validates the data file, renders every section, wires the shared tooltip. */
 (function () {
   'use strict';
+
+  /* A crest EA no longer serves just disappears (replaces inline onerror, which the CSP forbids). */
+  document.addEventListener('error', (e) => {
+    if (e.target instanceof HTMLImageElement && e.target.src.startsWith('https://eafc24.content.easports.com/')) e.target.remove();
+  }, true);
   const HB = window.HB;
   const { $ } = HB;
 
