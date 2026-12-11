@@ -33,6 +33,7 @@ async function main() {
   const arg = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
   const force = args.includes('--force');
   const dryRun = args.includes('--dry-run');
+  const ignoreCap = args.includes('--ignore-cap'); /* a manual run you asked for may go past the cap */
   const blockArg = arg('--block');
   const matchArg = arg('--match');
 
@@ -79,7 +80,7 @@ async function main() {
   }
 
   for (const block of blockTodo) {
-    if (spent() >= CAP) break;
+    if (!ignoreCap && spent() >= CAP) break;
     const label = `משחקים ${block.first}-${block.last}`;
     const body = { ...payload(block, label), 'המשחקים': matchList(block.games) };
     const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
@@ -90,14 +91,14 @@ async function main() {
   /* A player's position over all stored matches, so one odd line doesn't name him a keeper. */
   const posByName = Object.fromEntries(HB.playerPeriod(matches).map((r) => [r.name, r.pos]));
   for (const m of matchTodo) {
-    if (spent() >= CAP) break;
+    if (!ignoreCap && spent() >= CAP) break;
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name]);
     const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`);
     if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
     console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`);
   }
 
-  if (spent() >= CAP) {
+  if (!ignoreCap && spent() >= CAP) {
     console.log(`::warning::Cap of ${CAP} tokens (the rest of the weekly cap is kept for the coach's weekly report) reached (${spent()}). The rest waits for next week.`);
   }
   console.log(`This week: ${spent()} tokens in ${store.usage[week]?.calls || 0} calls (cap ${WEEKLY_TOKEN_CAP}, ${REPORT_RESERVE} kept for the weekly report).`);
