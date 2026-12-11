@@ -216,13 +216,13 @@
       })),
       ...awards.days.map((d) => ({ id: `d:${d.key}`, group: 'd', label: `יום ${dayLabel(d.key)}`, period: d, note: 'סיכום מילולי נכתב לכל 10 משחקים. בחרו בלוק משחקים מהרשימה.' })),
       ...awards.weeks.map((w) => ({
-        id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w, summary: (store.weeks || {})[w.key],
-        note: 'דוח המאמן השבועי נכתב בימי חמישי ב-18:00, על המשחקים של ראשון עד חמישי.',
+        id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w,
+        note: 'הדוח השבועי של המאמן נמצא ב<a href="#coach">דברי המאמן</a>.',
       })),
     ];
     const select = $('#awards-period');
     const opts = (g) => periods.filter((p) => p.group === g).map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join('');
-    select.innerHTML = `<optgroup label="שבועות (דוח שבועי של המאמן)">${opts('w')}</optgroup><optgroup label="כל 10 משחקים">${opts('b')}</optgroup><optgroup label="ימים">${opts('d')}</optgroup>`;
+    select.innerHTML = `<optgroup label="כל 10 משחקים">${opts('b')}</optgroup><optgroup label="ימים">${opts('d')}</optgroup><optgroup label="שבועות">${opts('w')}</optgroup>`;
     const show = (id) => {
       const p = periods.find((x) => x.id === id);
       if (!p) return;
@@ -231,7 +231,7 @@
     };
     select.addEventListener('change', () => show(select.value));
     /* Open on the newest block that has a summary, else the newest block. */
-    const first = periods.find((p) => p.group === 'w' && p.summary) || periods.find((p) => p.group === 'b' && p.summary) || periods[0];
+    const first = periods.find((p) => p.group === 'b' && p.summary) || periods[0];
     if (first) {
       select.value = first.id;
       show(first.id);
@@ -242,5 +242,5 @@
     $('#awards-formula').innerHTML = formulaBlock();
   }
 
-  window.HB = Object.assign(window.HB, { renderAwards });
+  window.HB = Object.assign(window.HB, { renderAwards, summaryBlock });
 })();

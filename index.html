@@ -39,6 +39,7 @@
     <div class="wrap nav-inner">
       <a href="#overview">סקירה</a>
       <a href="#awards">מצטיינים</a>
+      <a href="#coach">דברי המאמן</a>
       <a href="#standings">מיקום</a>
       <a href="#matches">משחקים</a>
       <a href="#squad">סגל</a>
@@ -60,7 +61,7 @@
     <section class="section wrap" id="awards" aria-labelledby="awards-h">
       <header class="section-head">
         <h2 id="awards-h">מצטיינים</h2>
-        <p class="section-sub">לפי מדד ביצוע משלנו. מוסיפים נקודות: שערים, מסירות מפתח (בישול ובישול שני), כדורי עומק, מסירות מוצלחות, עקיפות שחקן ודריבלים מוצלחים, תיקולים וחטיפות. מורידים נקודות: איבודים (הכי הרבה בשליש ההגנה), מסירות שנכשלו, חוסר ניצול מצבים (כל בעיטה שלא הפכה לשער, ובעיטה מחוץ למסגרת עוד יותר), עבירות וכרטיסים. הציון של EA לא נכנס.</p>
+        <p class="section-sub">דירוג מ-1 עד 10 לפי מה שנעשה על המגרש. שערים, בישולים ובישולים שניים, כדורי עומק, תיקולים וחטיפות מעלים אותו. איבודים, מסירות שנכשלו, בעיטות שלא הפכו לשער, עבירות וכרטיסים מורידים אותו. הציון של EA לא נכנס.</p>
       </header>
       <div class="aw-cards" id="awards-cards"></div>
       <div class="panel aw-rank">
@@ -73,6 +74,18 @@
       </div>
       <div class="panel" id="awards-hall"></div>
       <div id="awards-formula"></div>
+    </section>
+
+    <section class="section wrap" id="coach" aria-labelledby="coach-h">
+      <header class="section-head">
+        <h2 id="coach-h">דברי המאמן</h2>
+        <p class="section-sub">הסיכום השבועי של המאמן על כל המשחקים של ראשון עד חמישי. נכתב בכל יום חמישי ב-18:00.</p>
+      </header>
+      <div class="panel coach-panel">
+        <label class="aw-select coach-pick" id="coach-pick" hidden><span>שבוע</span><select id="coach-week"></select></label>
+        <p class="coach-written" id="coach-written"></p>
+        <div id="coach-report"></div>
+      </div>
     </section>
 
     <section class="section wrap" id="standings" aria-labelledby="standings-h">
@@ -184,6 +197,7 @@
   <script src="js/render-standings.js"></script>
   <script src="js/performance.js"></script>
   <script src="js/render-awards.js"></script>
+  <script src="js/render-coach.js"></script>
   <script src="js/row-pick.js"></script>
   <script src="js/player-panel.js"></script>
   <script src="js/app.js"></script>

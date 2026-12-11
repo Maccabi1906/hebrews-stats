@@ -74,6 +74,7 @@
       HB.setupPlayerPanel(squad);
       HB.renderSingleRecords(matches);
       HB.renderAwards(matches, squad);
+      HB.renderCoach(squad);
       HB.setupMatchLinks(matches);
       HB.setupRowPick();
       renderFetched(club);

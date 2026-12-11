@@ -161,7 +161,7 @@ a.pill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 760px) {
   .nav-inner { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; overflow: visible; }
   .nav a { padding: .6rem .2rem .5rem; text-align: center; font-size: .88rem; white-space: normal; line-height: 1.2; }
-  .nav-fetched { margin: 0; padding: .6rem .2rem .5rem; text-align: center; font-size: .72rem; white-space: normal; line-height: 1.2; align-self: center; }
+  .nav-fetched { display: none; }
   html { scroll-padding-top: 92px; }
 }
 
@@ -800,3 +800,16 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .aw-f-rules { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .4rem; font-size: var(--step--1); }
 .aw-f-all { margin-top: 1rem; }
 .aw-f-all summary { font-weight: 500; color: var(--royal); }
+
+/* ---------- coach's weekly words ---------- */
+.coach-panel { display: grid; gap: .75rem; }
+.coach-pick { justify-self: start; }
+.coach-written { margin: 0; font-size: var(--step--1); color: var(--ink-2); }
+
+/* Very small phones (320px): the record tile spans the row, so the page doesn't grow wider than the screen. */
+@media (max-width: 400px) {
+  .match-summary > .ms-item:first-child { grid-column: 1 / -1; }
+  .ms-item { min-width: 0; padding: .7rem .75rem; }
+  .ms-value { font-size: var(--step-2); }
+}
+@media (max-width: 340px) { html { scroll-padding-top: 114px; } }
