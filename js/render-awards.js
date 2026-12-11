@@ -72,6 +72,11 @@
     return `<thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
   }
 
+  function pointList(cls, title, items) {
+    if (!items.length) return '';
+    return `<div class="aw-points ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  }
+
   function summaryBlock(summary, squad, label, note) {
     if (!summary) {
       return `<p class="aw-nosum">${esc(label)}. ${note}</p>`;
@@ -81,9 +86,11 @@
       <p class="aw-team">${esc(summary.team)}</p>
       <div class="aw-players">${summary.players.map((p) => `<article class="aw-player">
         <h4>${playerBtn(squad, p.name)}</h4>
-        <p>${esc(p.summary)}</p>
-        <p class="aw-plus"><b>חזק:</b> ${esc(p.strength)}</p>
-        <p class="aw-minus"><b>לשפר:</b> ${esc(p.improve)}</p>
+        <p class="aw-conclusion">${esc(p.conclusion ?? p.summary ?? '')}</p>
+        ${p.keyStats?.length ? `<dl class="aw-stats">${p.keyStats.map((k) => `<div><dt>${esc(k.label)}</dt><dd><bdi>${esc(k.value)}</bdi></dd></div>`).join('')}</dl>` : ''}
+        ${pointList('aw-plus', 'חוזקות', p.strengths ?? (p.strength ? [p.strength] : []))}
+        ${pointList('aw-minus', 'ביקורת', p.critique ?? (p.improve ? [p.improve] : []))}
+        ${pointList('aw-focus', 'להמשיך להתמקד', p.focus ?? [])}
       </article>`).join('')}</div>
       <p class="aw-small">נכתב על ידי Claude (${esc(summary.model)}) מתוך הנתונים בלבד.</p>
     </div>`;

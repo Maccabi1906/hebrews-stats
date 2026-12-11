@@ -557,8 +557,16 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .aw-player { padding: .9rem 1rem; border: 1px solid var(--line); border-top: 3px solid var(--royal); border-radius: var(--radius-sm); display: grid; gap: .4rem; align-content: start; }
 .aw-player h4 { margin: 0; }
 .aw-player p { margin: 0; font-size: var(--step--1); }
-.aw-plus b { color: var(--win); }
-.aw-minus b { color: var(--loss); }
+.aw-conclusion { font-weight: 500; color: var(--ink); }
+.aw-stats { margin: .2rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 6px; }
+.aw-stats div { background: #f3f6fc; border-radius: 6px; padding: .35rem .5rem; }
+.aw-stats dt { font-size: .72rem; color: var(--ink-2); }
+.aw-stats dd { margin: 0; font-family: var(--font-display); font-size: var(--step-1); font-weight: 700; color: var(--navy); line-height: 1.1; }
+.aw-points h5 { margin: .3rem 0 .15rem; font-size: var(--step--1); }
+.aw-points ul { margin: 0; padding-inline-start: 1.1rem; font-size: var(--step--1); display: grid; gap: .15rem; }
+.aw-plus h5 { color: var(--win); }
+.aw-minus h5 { color: var(--loss); }
+.aw-focus h5 { color: var(--royal); }
 .aw-summary .aw-small, .aw-nosum { color: var(--ink-2); }
 .aw-nosum { margin: 0; font-size: var(--step--1); }
 .aw-hall { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }

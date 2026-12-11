@@ -29,9 +29,14 @@ const SummarySchema = z.object({
   team: z.string().describe('2-3 משפטים על הקבוצה בתקופה: תוצאות ומה בלט בנתונים'),
   players: z.array(z.object({
     name: z.string().describe('שם השחקן בדיוק כפי שהופיע בנתונים'),
-    summary: z.string().describe('2-3 משפטים על הביצוע, עם מספרים מהנתונים'),
-    strength: z.string().describe('הדבר הכי חזק אצלו בתקופה, משפט אחד'),
-    improve: z.string().describe('הדבר שהכי כדאי לשפר, משפט אחד'),
+    conclusion: z.string().describe('המסקנה העיקרית מ-10 המשחקים, 2-3 משפטים עם מספרים'),
+    keyStats: z.array(z.object({
+      label: z.string().describe('שם הנתון בעברית, קצר'),
+      value: z.string().describe('הערך כפי שמופיע בנתונים, למשל "63%" או "12"'),
+    })).describe('4-6 הנתונים שעליהם נשענת המסקנה'),
+    strengths: z.array(z.string()).describe('1-3 נקודות חוזק, כל אחת עם מספר'),
+    critique: z.array(z.string()).describe('1-3 הערות ביקורת עניינית, כל אחת עם מספר'),
+    focus: z.array(z.string()).describe('1-3 דברים להמשיך להתמקד בהם ב-10 המשחקים הבאים, מעשיים'),
   })),
 });
 
