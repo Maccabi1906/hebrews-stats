@@ -1,7 +1,7 @@
 /* "מצטיינים": daily and weekly standouts by our performance index, the ranking behind them, and the Claude summary per 10 matches. */
 (function () {
   'use strict';
-  const { esc, fmt, $, PERF_GROUPS, PERF_WEIGHTS, PERF_BONUS, toRating } = window.HB;
+  const { esc, fmt, $, PERF_GROUPS, PERF_WEIGHTS, PERF_BONUS, toRating, POINTS_TO_RATING } = window.HB;
   const { POINTS_FOR_MIN: RATING_MIN, POINTS_FOR_MAX: RATING_MAX } = window.HB.RATING_SCALE;
   const ratingText = (n) => toRating(n).toLocaleString('he-IL', { minimumFractionDigits: 1 });
 
@@ -32,17 +32,23 @@
     passing: 'מסירות מוצלחות, כדורי עומק והגבהות. מסירה שנכשלה מורידה.',
     defense: 'תיקולים מוצלחים, חטיפות וזכיות בכדור.',
     possession: 'איבודי כדור. איבוד בשליש ההגנה מוריד הכי הרבה ואיבוד בשליש ההתקפה הכי מעט.',
-    discipline: 'עבירות וכרטיסים: כל עבירה, כרטיס צהוב, כרטיס אדום ופנדל שספגנו מורידים נקודות.',
+    discipline: 'עבירות וכרטיסים: כל עבירה, כרטיס צהוב, כרטיס אדום ופנדל שספגנו מורידים מהדירוג.',
     team: 'ניצחון או תיקו, ושער נקי לשחקני הגנה ושוער.',
   };
 
-  function partsBar(parts) {
-    const chips = PERF_GROUPS.map((g) => `<li class="${parts[g.key] < 0 ? 'neg' : ''}" data-tip="${esc(PART_INFO[g.key])}" tabindex="0">
-      <span>${g.label}</span><b><bdi>${signed(parts[g.key])}</bdi></b></li>`).join('');
-    const help = PERF_GROUPS.map((g) => `<li><b>${g.label}</b> ${esc(PART_INFO[g.key])}</li>`).join('');
-    return `<p class="aw-parts-h">כך הגיעו הנקודות של מדד הביצוע, בממוצע למשחק:</p>
+  /* The parts of the index in rating units: 1 + the parts (+ the games adjustment for a week) is the rating. */
+  const inRating = (points) => Math.round(points * POINTS_TO_RATING * 10) / 10;
+
+  function partsBar(parts, adjustment = 0) {
+    const adjust = inRating(adjustment);
+    const all = [...PERF_GROUPS.map((g) => ({ label: g.label, value: inRating(parts[g.key]), info: PART_INFO[g.key] })),
+      ...(Math.abs(adjust) >= 0.05 ? [{ label: 'התאמה לכמות המשחקים', value: adjust, info: 'מי ששיחק פחות משחקים מקבל דירוג קרוב יותר לממוצע הקבוצה, כדי שמשחק טוב אחד לא יכריע.' }] : [])];
+    const chips = all.map((c) => `<li class="${c.value < 0 ? 'neg' : ''}" data-tip="${esc(c.info)}" tabindex="0">
+      <span>${c.label}</span><b><bdi>${signed(c.value)}</bdi></b></li>`).join('');
+    const help = all.map((c) => `<li><b>${c.label}</b> ${esc(c.info)}</li>`).join('');
+    return `<p class="aw-parts-h">כך הדירוג מורכב: מתחילים מ-1 ומוסיפים או מורידים לפי כל סעיף.</p>
       <ul class="aw-parts">${chips}</ul>
-      <details class="aw-parts-help"><summary>מה כל סעיף סופר</summary><ul>${help}</ul></details>`;
+      <details class="aw-parts-help"><summary>מה כל סעיף אומר</summary><ul>${help}</ul></details>`;
   }
 
   function winnerCard(kind, period, squad, summary) {
@@ -63,7 +69,7 @@
     const score = kind === 'week' ? w.weighted : w.index;
     const rule = kind === 'day'
       ? `שיחק בכל ${fmt(period.matches)} המשחקים של היום, ${fmt(w.wins)} ניצחונות.`
-      : `שיחק ב-${fmt(w.games)} מתוך ${fmt(period.matches)} משחקי השבוע, ${fmt(w.wins)} ניצחונות. הממוצע האמיתי שלו הוא ${dec(w.index)} נקודות למשחק. המדד המשוקלל מקרב מי ששיחק פחות משחקים לממוצע הקבוצה (${dec(period.teamAvg)}), כדי שמשחק טוב אחד לא יכריע.`;
+      : `שיחק ב-${fmt(w.games)} מתוך ${fmt(period.matches)} משחקי השבוע, ${fmt(w.wins)} ניצחונות. הדירוג הממוצע שלו במשחקים ששיחק הוא ${ratingText(w.index)}. הדירוג של השבוע מקרב מי ששיחק פחות משחקים לממוצע הקבוצה (${ratingText(period.teamAvg)}), כדי שמשחק טוב אחד לא יכריע.`;
     return `<article class="aw-card aw-${kind}">
       <header>
         <h3>${kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע'}</h3>
@@ -71,7 +77,7 @@
       </header>
       <div class="aw-main">
         <div class="aw-name">${playerBtn(squad, w.name)}</div>
-        <div class="aw-score" data-tip="דירוג מ-1 עד 10, מתוך הנקודות של מדד הביצוע${kind === 'week' ? ' (משוקלל לפי כמות המשחקים)' : ''}"><b>${ratingText(score)}</b><span>דירוג מתוך 10</span><small>${dec(score)} נקודות למשחק${kind === 'week' ? ', משוקלל' : ''}</small></div>
+        <div class="aw-score" data-tip="דירוג הביצוע מ-1 עד 10${kind === 'week' ? ', מותאם לכמות המשחקים' : ''}"><b>${ratingText(score)}</b><span>דירוג מתוך 10</span></div>
       </div>
       <dl class="aw-facts">
         <div><dt>שערים ובישולים</dt><dd>${fmt(w.totals.goals)} ש׳, ${fmt(w.totals.assists)} ב׳</dd></div>
@@ -79,7 +85,7 @@
         <div><dt>דיוק מסירות</dt><dd>${pctText(e.passAccuracy)}</dd></div>
         <div><dt>איבודים למשחק</dt><dd>${e.lossesPerMatch === null ? '—' : dec(e.lossesPerMatch)}</dd></div>
       </dl>
-      ${partsBar(w.parts)}
+      ${partsBar(w.parts, kind === 'week' ? w.weighted - w.index : 0)}
       ${line ? `<p class="aw-quote">${esc(line.strength)}</p>` : ''}
       <p class="aw-small">${rule}</p>
     </article>`;
@@ -87,14 +93,13 @@
 
   function rankingTable(period, squad) {
     const isWeek = period.rule === 'week';
-    const head = ['שחקן', 'דירוג', 'משחקים', 'נקודות למשחק', ...(isWeek ? ['נקודות משוקללות'] : []), ...PERF_GROUPS.map((g) => g.label), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
+    const head = ['שחקן', 'דירוג', 'משחקים', ...PERF_GROUPS.map((g) => g.label), ...(isWeek ? ['התאמה לכמות משחקים'] : []), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
     const rows = period.rows.map((r, i) => `<tr class="${r === period.winner ? 'is-top' : ''}" data-name="${esc(r.name)}">
       <th scope="row"><span class="aw-rank-n">${fmt(i + 1)}</span>${playerBtn(squad, r.name)}</th>
       <td><b>${ratingText(isWeek ? r.weighted : r.index)}</b></td>
       <td>${fmt(r.games)}</td>
-      <td>${dec(r.index)}</td>
-      ${isWeek ? `<td>${dec(r.weighted)}</td>` : ''}
-      ${PERF_GROUPS.map((g) => `<td class="${r.parts[g.key] < 0 ? 'neg' : ''}"><bdi>${signed(r.parts[g.key])}</bdi></td>`).join('')}
+      ${PERF_GROUPS.map((g) => `<td class="${r.parts[g.key] < 0 ? 'neg' : ''}"><bdi>${signed(inRating(r.parts[g.key]))}</bdi></td>`).join('')}
+      ${isWeek ? `<td class="${r.weighted < r.index ? 'neg' : ''}"><bdi>${signed(inRating(r.weighted - r.index))}</bdi></td>` : ''}
       <td>${pctText(r.efficiency.shotConversion)}</td>
       <td>${pctText(r.efficiency.passAccuracy)}</td>
       <td>${r.efficiency.lossesPerMatch === null ? '—' : dec(r.efficiency.lossesPerMatch)}</td>
@@ -166,8 +171,8 @@
       ['כרטיס אדום', pts('redcards')], ['כרטיס צהוב', pts('yellows')], ['בעיטה שלא הפכה לשער', pts('missedChances')], ['מסירה שנכשלה', pts('passFail')]];
     return `<details class="aw-formula">
       <summary>איך מחושב מדד הביצוע</summary>
-      <p class="aw-f-lead">המדד סופר מה שעשית על המגרש. דבר שעוזר לקבוצה מוסיף נקודות, ודבר שפוגע בה מוריד. במשחק אחד זה הסכום, ובתקופה זה הממוצע למשחק. הציון של EA לא נכנס.</p>
-      <p class="aw-f-lead aw-f-rating">כדי שיהיה קל לקרוא, הנקודות מתורגמות לדירוג מ-1 עד 10: ${fmt(RATING_MIN)} נקודות ומטה הן 1, ${fmt(RATING_MAX)} נקודות ומעלה הן 10, וביניהן זה קו ישר. למשל 12.5 נקודות הן בערך 5.5, ו-20 נקודות הן 8.2. הנקודות המפורטות מופיעות ליד כל דירוג.</p>
+      <p class="aw-f-lead">הדירוג מ-1 עד 10 נגזר ממה שעשית על המגרש. מאחורי הקלעים כל פעולה שווה נקודות: דבר שעוזר לקבוצה מוסיף, ודבר שפוגע בה מוריד. במשחק אחד זה הסכום, ובתקופה זה הממוצע למשחק. הציון של EA לא נכנס.</p>
+      <p class="aw-f-lead aw-f-rating">כדי שיהיה קל לקרוא, הנקודות מתורגמות לדירוג: ${fmt(RATING_MIN)} נקודות ומטה הן 1, ${fmt(RATING_MAX)} נקודות ומעלה הן 10, וביניהן זה קו ישר. למשל 12.5 נקודות הן בערך 5.5, ו-20 נקודות הן 8.2. הסעיפים שליד כל דירוג כבר מומרים לאותה יחידה, ולכן 1 ועוד כל הסעיפים הוא הדירוג, עם הפרשי עיגול של עד 0.2.</p>
       <div class="aw-f-two">
         <div class="aw-f-up"><h4>מוסיף נקודות</h4><ul>${adds.map(([l, v]) => row(l, v)).join('')}</ul></div>
         <div class="aw-f-down"><h4>מוריד נקודות</h4><ul>${cuts.map(([l, v]) => row(l, v)).join('')}</ul></div>
@@ -181,7 +186,7 @@
         <li>יום משחקים נגמר ב-06:00, ושבוע מתחיל ביום ראשון.</li>
       </ul>
       <details class="aw-f-all">
-        <summary>כל המשקלים בפירוט</summary>
+        <summary>כל המשקלים בפירוט (בנקודות)</summary>
         <div class="aw-weights">${byGroup}
           <div><h4>תוצאה ושער נקי</h4><ul>
             <li><span>ניצחון</span><b><bdi>${signed(b.WIN_BONUS)}</bdi></b></li><li><span>תיקו</span><b><bdi>${signed(b.DRAW_BONUS)}</bdi></b></li>

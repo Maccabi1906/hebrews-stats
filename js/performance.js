@@ -46,6 +46,9 @@
 
   const round1 = (n) => Math.round(n * 10) / 10;
 
+  /* One index point is worth this much rating, so the parts of the index can be shown in rating units. */
+  const POINTS_TO_RATING = (RATING_AT_MAX - RATING_AT_MIN) / (POINTS_FOR_MAX - POINTS_FOR_MIN);
+
   /** Index points (per match, or weighted) as a rating from 1 to 10, one decimal. */
   function toRating(points) {
     const share = (points - POINTS_FOR_MIN) / (POINTS_FOR_MAX - POINTS_FOR_MIN);
@@ -205,7 +208,7 @@
   window.HB = Object.assign(window.HB || {}, {
     BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
-    performanceIndex, playerPeriod, buildAwards, gamingDay, weekStart, toRating,
+    performanceIndex, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });
 })();

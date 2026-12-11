@@ -88,7 +88,7 @@ async function main() {
   const label = `השבוע שמיום ראשון ${key} עד יום חמישי ${addDays(key, LAST_DAY_OF_WEEK)}`;
   const period = HB.buildAwards(inWeek).weeks[0];
   const overview = weekOverview(inWeek);
-  const rawData = { ...payload(period, label), 'סיכום השבוע': overview, 'המשחקים (לפי הסדר)': inWeek.map((m) => compactMatch(m, HB.performanceIndex)) };
+  const rawData = { ...payload(period, label), 'סיכום השבוע': overview, 'המשחקים (לפי הסדר)': inWeek.map((m) => compactMatch(m, HB.performanceIndex, HB.toRating)) };
   const rawText = JSON.stringify(rawData);
 
   if (!client) {

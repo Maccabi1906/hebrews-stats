@@ -25,8 +25,8 @@ export const FactsSchema = z.object({
     name: z.string().describe('בדיוק כפי שמופיע בנתונים'),
     role: z.string().describe('העמדה כפי שמופיעה בנתונים'),
     games: z.number(),
-    indexByMatch: z.string().describe('מדד הביצוע בכל משחק לפי הסדר, מופרד בפסיקים'),
-    facts: z.array(Fact).describe('8-12 עובדות: כדורי עומק, בישולים ובישולים שניים, בעיטות וניצול מצבים, דיוק מסירות, איבודים לפי שליש, תיקולים וחטיפות, עבירות וכרטיסים, מדד הביצוע מול ממוצע הקבוצה'),
+    indexByMatch: z.string().describe('דירוג הביצוע בכל משחק לפי הסדר, מופרד בפסיקים'),
+    facts: z.array(Fact).describe('8-12 עובדות: כדורי עומק, בישולים ובישולים שניים, בעיטות וניצול מצבים, דיוק מסירות, איבודים לפי שליש, תיקולים וחטיפות, עבירות וכרטיסים, דירוג הביצוע מול ממוצע הקבוצה'),
   })),
   caveats: z.array(z.string()).describe('מדגם קטן, חוסר בנתונים או נתון שסותר את עצמו. ריק אם אין'),
 });
@@ -81,7 +81,7 @@ const STYLE = `סגנון הדיבור, וזה הכי חשוב:
 - תדבר כמו מאמן בחדר ההלבשה אחרי שבוע, בעברית פשוטה ויומיומית. לא כמו דוח, לא כמו טבלה ולא כמו מערכת. משפטים קצרים, ישירים וחמים, כמו שאומרים בפה.
 - מעט מספרים, אבל מדויקים. בכל משפט עד שני מספרים. בוחרים רק את המספר שמוכיח את הנקודה ומשאירים את השאר בחוץ.
 - אסור לרשום שורות של מספרים ("3, 2, 4 ו-4", "17, 21, 13") ואסור לעבור משחק אחרי משחק במספרים. אם צריך להראות פער, נותנים אותו כשני מספרים: "16 איבודים מול 15 שלהם".
-- כל מספר מוסבר בעצמו: מה נספר, ולמי הוא שייך. "מדד הביצוע" מופיע לכל היותר פעם אחת לכל שחקן, ולא בכל משחק.
+- כל מספר מוסבר בעצמו: מה נספר, ולמי הוא שייך. "דירוג הביצוע" מופיע לכל היותר פעם אחת לכל שחקן, ולא בכל משחק.
 - משפט אחד, רעיון אחד. אם משפט צריך הסבר ארוך, כנראה שהוא לא ברור, ולכן מחליפים אותו.
 - אומרים מה אני רוצה לראות, במילים פשוטות: "אני רוצה שתמסור קצר כשאין פתרון", ולא "לשפר את אחוז המסירות".
 - בלי סוגריים של הסברים טכניים חוץ מבפעם הראשונה של "בישול שני".`;
@@ -108,7 +108,7 @@ const HE = Object.fromEntries(TOTALS_HE);
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [HE[k] || k, o[k] || 0]));
 
 /** One match, short: our and their team totals, and one compact line per player with the index. */
-export function compactMatch(m, performanceIndex) {
+export function compactMatch(m, performanceIndex, toRating) {
   const resultHe = { W: 'ניצחון', D: 'תיקו', L: 'הפסד' }[m.result];
   return {
     'יריבה': m.opponent.name,
@@ -116,7 +116,7 @@ export function compactMatch(m, performanceIndex) {
     'סיום': resultHe,
     'אנחנו': pick(m.ourTotals, KEEP),
     'היריבה': pick(m.oppTotals, KEEP),
-    'שחקנים שלנו': m.ourPlayers.map((p) => ({ 'שם': p.name, 'מדד ביצוע במשחק': performanceIndex(p, m).score, ...pick(p, KEEP) })),
+    'שחקנים שלנו': m.ourPlayers.map((p) => ({ 'שם': p.name, 'דירוג ביצוע במשחק (מתוך 10)': toRating(performanceIndex(p, m).score), ...pick(p, KEEP) })),
   };
 }
 

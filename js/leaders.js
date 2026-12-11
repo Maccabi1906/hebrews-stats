@@ -95,8 +95,8 @@
     const name = squad.find((p) => p.tag === top.name)?.proName || top.name;
     return {
       label: 'דירוג הביצוע שלנו', value: window.HB.toRating(Math.round(score(top) * 10) / 10).toLocaleString('he-IL', { minimumFractionDigits: 1 }), name,
-      note: `${(Math.round(score(top) * 10) / 10).toLocaleString('he-IL')} נקודות למשחק, ב-${fmt(top.games)} מתוך ${fmt(matches.length)} המשחקים האחרונים`,
-      tip: `דירוג מ-1 עד 10 לפי הנקודות של מדד הביצוע של האתר (פעולות, לא הציון של EA), משוקלל לפי כמות המשחקים. ממוצע הקבוצה ${(Math.round(avg * 10) / 10).toLocaleString('he-IL')} נקודות.`,
+      note: `ב-${fmt(top.games)} מתוך ${fmt(matches.length)} המשחקים האחרונים`,
+      tip: `דירוג מ-1 עד 10 לפי הנקודות של מדד הביצוע של האתר (פעולות, לא הציון של EA), משוקלל לפי כמות המשחקים. ממוצע הקבוצה ${window.HB.toRating(Math.round(avg * 10) / 10).toLocaleString('he-IL', { minimumFractionDigits: 1 })}.`,
     };
   }
 
