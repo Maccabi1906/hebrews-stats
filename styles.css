@@ -976,3 +976,4 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
   .pill-opp { font-size: .56rem; gap: .1rem; }
   .pill-opp img { width: 14px; height: 14px; }
 }
+@media (max-width: 760px) { .section { padding-block-start: 2rem; } }

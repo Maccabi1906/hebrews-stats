@@ -29,9 +29,19 @@
     const phone = window.matchMedia('(max-width: 760px)');
     let last = window.scrollY;
     let pending = false;
+    /* A jump through the menu scrolls down too; keep the menu in view for it, or the space it leaves stays empty. */
+    let holdUntil = 0;
+    nav.addEventListener('click', (e) => {
+      if (e.target.closest('a[href^="#"]')) holdUntil = Date.now() + 1500;
+    });
     const update = () => {
       pending = false;
       const y = window.scrollY;
+      if (Date.now() < holdUntil) {
+        nav.classList.remove('nav-hidden');
+        last = y;
+        return;
+      }
       if (!phone.matches || y < 160 || y < last - 4) nav.classList.remove('nav-hidden');
       else if (y > last + 4) nav.classList.add('nav-hidden');
       last = y;

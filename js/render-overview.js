@@ -5,7 +5,9 @@
 
   function renderHero(club, matches) {
     const crest = $('#crest');
-    if (club.crest) crest.src = crestUrl(club.crest);
+    /* Our own copy of the club crest loads with the page; EA's copy only if ours is missing. */
+    crest.src = 'assets/crest.webp';
+    if (club.crest) crest.onerror = () => { crest.onerror = null; crest.src = crestUrl(club.crest); };
     crest.addEventListener('error', () => { crest.hidden = true; }, { once: true });
 
     const root = document.documentElement.style;
