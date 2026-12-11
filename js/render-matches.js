@@ -14,11 +14,11 @@
       [recordHtml(count('W'), count('D'), count('L')), 'מאזן'],
       [per(gf, matches.length, 1), 'שערים למשחק'],
       [per(ga, matches.length, 1), 'ספיגות למשחק'],
-      [pct(gf, shots), 'המרת בעיטות'],
+      [pct(gf, shots), 'ניצול מצבים', `שערים מתוך בעיטות: ${fmt(gf)} מתוך ${fmt(shots)}`],
       [pct(pm, pa), 'דיוק מסירות'],
     ];
-    $('#match-summary').innerHTML = items.map(([v, l]) =>
-      `<div class="ms-item"><span class="ms-value">${v}</span><span class="ms-label">${l}</span></div>`).join('');
+    $('#match-summary').innerHTML = items.map(([v, l, tip]) =>
+      `<div class="ms-item"${tip ? ` data-tip="${esc(tip)}" tabindex="0"` : ''}><span class="ms-value">${v}</span><span class="ms-label">${l}</span></div>`).join('');
   }
 
   /* [label, key, lowerIsBetter?] — values come from team totals via statValue. */
