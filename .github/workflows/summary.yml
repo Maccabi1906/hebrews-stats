@@ -74,6 +74,6 @@ jobs:
             exit 0
           fi
           git commit -m "chore: match and 10-match summaries"
-          git pull --rebase
+          git pull --rebase -X theirs  # on a clash, this run's summaries win
           git push
           gh workflow run update.yml
