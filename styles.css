@@ -879,7 +879,7 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
   /* Sits in the gap between the score tiles and the club name, behind the text. */
   position: absolute;
   z-index: 0;
-  inset-inline-end: auto;
+  right: auto; /* physical on purpose: --hb-left is measured from the left edge */
   left: var(--hb-left, 9.6rem); /* set from the real gap by hero-motion.js */
   inset-block-start: 50%;
   inline-size: var(--hb-size, clamp(110px, 11vw, 160px));
@@ -898,7 +898,6 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 @keyframes hb-spin { to { rotate: 360deg; } }
 @media (max-width: 760px) {
   /* On phones the ball sits behind the corner, smaller and quieter, so it never covers the text. */
-  .hero-ball-wrap { inline-size: 128px; inset-block-start: -.6rem; left: -2rem; inset-inline-end: auto; transform: translate3d(0, var(--hb-scroll, 0px), 0); opacity: .55; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-ball { animation: none; } }
 
@@ -954,8 +953,8 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 /* ---------- phone hero: lighter and tidier ---------- */
 @media (max-width: 760px) {
   .hero { padding-block: 1.4rem 1.25rem; }
-  /* The ball stays on larger screens; on a phone there is no free space for it without covering the crest or name. */
-  .hero-ball-wrap { display: none; }
+  /* On a phone the ball floats small and half-transparent in the empty top corner, away from the crest and the name. */
+  .hero-ball-wrap { display: block; inline-size: 78px; inset-block-start: -1.4rem; right: auto; left: -1.5rem; opacity: .5; transform: translate3d(0, var(--hb-scroll, 0px), 0); }
   .hero-stripes { opacity: .16; width: 62vw; }
   .hero-inner { grid-template-columns: auto 1fr; gap: .75rem 1rem; align-items: center; }
   .crest { width: 76px; }
