@@ -75,6 +75,9 @@
   /* Every shot that didn't end in a goal costs a little: off target -1 in all, saved 0, a goal +4.5. */
   const missedChances = (line) => Math.max(0, (line.shots || (line.shotsOn || 0) + (line.shotsOff || 0)) - (line.goals || 0));
 
+  /* Friendlies don't count toward ratings, standouts or the coach's summaries: only league and playoff matches do. */
+  const competitive = (matches) => matches.filter((m) => m.type !== 'friendly');
+
   /** Index for one player line in one match, with points per group. */
   function performanceIndex(raw, match) {
     const line = { ...raw, missedChances: missedChances(raw) };
@@ -209,7 +212,7 @@
   window.HB = Object.assign(window.HB || {}, {
     BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
-    performanceIndex, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING,
+    performanceIndex, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });
 })();

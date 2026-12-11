@@ -61,6 +61,7 @@
       const matches = HB.buildMatches(data);
       const recent = HB.aggregateRecent(matches);
       const squad = HB.buildSquad(data, recent);
+      const rated = HB.competitive(matches); /* league + playoff: what ratings, standouts and the coach use */
 
       HB.renderHero(club, matches);
       HB.renderBento(club, matches);
@@ -68,12 +69,12 @@
       HB.renderLadder(club);
       HB.renderSeason(club);
       HB.renderMatches(matches);
-      HB.renderSquadGrid(squad, matches);
+      HB.renderSquadGrid(squad, rated);
       HB.setupTable(squad, recent);
-      HB.renderLeaders(squad, club, matches);
+      HB.renderLeaders(squad, club, rated);
       HB.setupPlayerPanel(squad);
       HB.renderSingleRecords(matches);
-      HB.renderAwards(matches, squad);
+      HB.renderAwards(rated, squad);
       HB.renderCoach(squad);
       HB.setupMatchLinks(matches);
       HB.setupRowPick();

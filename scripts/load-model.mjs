@@ -16,7 +16,8 @@ export function loadModel() {
 
 export function loadMatches(HB) {
   const history = JSON.parse(fs.readFileSync(path.join(root, 'data/history.json'), 'utf8'));
-  return HB.buildMatches({ history, clubId: 482660 });
+  /* Summaries and ratings use league and playoff matches only; friendlies are left out. */
+  return HB.competitive(HB.buildMatches({ history, clubId: 482660 }));
 }
 
 export { root };
