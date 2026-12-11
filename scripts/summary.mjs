@@ -46,7 +46,7 @@ const SYSTEM = `אתה אנליסט של קבוצת EA SPORTS FC Pro Clubs בש�
 כללים:
 - שופטים לפי כל הנתונים יחד: ניצול מצבים (shotConversion), דיוק בעיטות, מסירות מוצלחות ודיוק מסירות, כדורי עומק, בישול שני, תיקולים, חטיפות, זכיות בכדור, איבודים (ובמיוחד איבודים בשליש ההגנה), עבירות וכרטיסים.
 - כל טענה נשענת על מספר מהנתונים. אסור להמציא נתון שלא קיים.
-- אחוזים מעתיקים מ-efficiency כמו שהם. tacklesLost הם תיקולים שנכשלו, כלומר ניסיונות התיקול הם tacklesWon ועוד tacklesLost.
+- אחוזים מעתיקים מ-efficiency כמו שהם. אחוז התיקולים (tackleSuccess) הוא tacklesmade מתוך tackleattempts, למשל "11 מתוך 30 תיקולים (37%)".
 - שחקן עם מעט משחקים: לציין שהמדגם קטן.
 - לכל ביקורת ולכל חוזקה להסביר את ההשפעה על הקבוצה, בשפה מקצועית של מאמן. למשל: איבוד בשליש ההגנה פותח מתפרצת ליריבה קרוב לשער שלנו; איבוד בשליש ההתקפה עוצר מתקפה ומחזיר את היריבה למשחק; ניצול מצבים נמוך מבזבז את העבודה של הקבוצה שבנתה את המצב; כרטיס צהוב מגביל את השחקן בתיקולים ומסכן הרחקה; חטיפות וזכיות בכדור מתחילות מתקפות ומורידות לחץ מההגנה.
 - העמדה (position) היא העמדה שהשחקן שיחק בה הכי הרבה. לא לקרוא לשחקן שוער אם העמדה שלו אינה שוער, ולא לשפוט שחקן שדה לפי הצלות.
@@ -55,7 +55,7 @@ const SYSTEM = `אתה אנליסט של קבוצת EA SPORTS FC Pro Clubs בש�
 
 const KEY_TOTALS = [
   'goals', 'assists', 'secondAssists', 'shots', 'shotsOn', 'passesmade', 'passattempts', 'throughBalls',
-  'tacklesWon', 'tacklesLost', 'interceptions', 'possessionWon', 'possessionLost', 'lostDef', 'lostMid', 'lostAtt',
+  'tackleattempts', 'tacklesmade', 'interceptions', 'possessionWon', 'possessionLost', 'lostDef', 'lostMid', 'lostAtt',
   'foulsConceded', 'yellows', 'redcards', 'saves', 'beats', 'dribbles',
 ];
 
