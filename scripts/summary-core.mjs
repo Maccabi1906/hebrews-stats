@@ -91,12 +91,31 @@ export function readStore() {
 
 const newest = (obj, n, order) => Object.fromEntries(Object.entries(obj).sort(order).slice(0, n));
 
+/* Gamertag -> FIFA name, from the saved club data. */
+function displayNames() {
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(root, 'data/hebrews.json'), 'utf8'));
+    return (data.members?.members || []).filter((m) => m.proName && m.proName !== m.name).map((m) => [m.name, m.proName]).sort((a, b) => b[0].length - a[0].length);
+  } catch {
+    return [];
+  }
+}
+
+/** Every text in the summaries uses the FIFA name; the `name` fields keep the gamertag, which the page links by. */
+export function withDisplayNames(value, pairs = displayNames(), key = '') {
+  if (typeof value === 'string') return key === 'name' ? value : pairs.reduce((t, [tag, pro]) => t.split(tag).join(pro), value);
+  if (Array.isArray(value)) return value.map((v) => withDisplayNames(v, pairs));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withDisplayNames(v, pairs, k)]));
+  return value;
+}
+
 export function writeStore(store) {
+  const pairs = displayNames();
   const clean = {
-    blocks: newest(store.blocks, KEEP.blocks, ([a], [b]) => Number(b) - Number(a)),
-    matches: newest(store.matches, KEEP.matches, ([, a], [, b]) => (b.timestamp || 0) - (a.timestamp || 0)),
+    blocks: withDisplayNames(newest(store.blocks, KEEP.blocks, ([a], [b]) => Number(b) - Number(a)), pairs),
+    matches: withDisplayNames(newest(store.matches, KEEP.matches, ([, a], [, b]) => (b.timestamp || 0) - (a.timestamp || 0)), pairs),
     matchesSince: store.matchesSince,
-    weeks: newest(store.weeks, KEEP.weeks, ([a], [b]) => b.localeCompare(a)),
+    weeks: withDisplayNames(newest(store.weeks, KEEP.weeks, ([a], [b]) => b.localeCompare(a)), pairs),
     usage: newest(store.usage, KEEP.usage, ([a], [b]) => b.localeCompare(a)),
   };
   fs.writeFileSync(OUT_JSON, `${JSON.stringify(clean, null, 2)}\n`);

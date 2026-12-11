@@ -61,6 +61,7 @@
       const matches = HB.buildMatches(data);
       const recent = HB.aggregateRecent(matches);
       const squad = HB.buildSquad(data, recent);
+      HB.setDisplayNames(squad);
       const rated = HB.competitive(matches); /* league + playoff: what ratings, standouts and the coach use */
 
       HB.renderHero(club, matches);

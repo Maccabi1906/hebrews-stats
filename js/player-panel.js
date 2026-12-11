@@ -86,7 +86,7 @@
         <span class="pc-ovr">${p.overall || '—'}</span>
         <div>
           <h2 id="pp-title"><bdi>${esc(p.proName)}</bdi></h2>
-          <p><bdi>${esc(p.tag)}</bdi>, ${posLabel(p.pos)}, ${nationLabel(p.nation)}${p.height ? `, ${p.height} ס״מ` : ''}</p>
+          <p>${posLabel(p.pos)}, ${nationLabel(p.nation)}${p.height ? `, ${p.height} ס״מ` : ''}</p>
         </div>
         <button class="pp-close" type="button" data-close aria-label="סגירה">✕</button>
       </header>

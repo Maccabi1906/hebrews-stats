@@ -5,11 +5,38 @@
  */
 (function () {
   'use strict';
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Fits the ball into the free gap between the score tiles and the club name, whatever the screen width:
+     centred in the gap and never wider than it, hidden when the gap is too narrow. Phones use the CSS corner. */
+  function placeBall(hero) {
+    const wrap = hero.querySelector('.hero-ball-wrap');
+    const side = hero.querySelector('.hero-side');
+    const title = document.getElementById('club-name');
+    if (!wrap || !side || !title || window.matchMedia('(max-width: 760px)').matches) {
+      wrap?.style.removeProperty('--hb-size');
+      wrap?.style.removeProperty('--hb-left');
+      return;
+    }
+    const inner = wrap.parentElement.getBoundingClientRect();
+    const s = side.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(title); /* the text itself, not the full width of the heading box */
+    const t = range.getBoundingClientRect();
+    const gap = t.left - s.right;
+    const size = Math.min(160, gap - 28);
+    wrap.style.setProperty('--hb-size', `${Math.max(0, size)}px`);
+    wrap.style.setProperty('--hb-left', `${s.right - inner.left + (gap - size) / 2}px`);
+    wrap.style.opacity = size < 72 ? '0' : '';
+  }
 
   function setupHeroMotion() {
     const hero = document.querySelector('.hero');
     if (!hero) return;
+    placeBall(hero);
+    window.addEventListener('resize', () => placeBall(hero), { passive: true });
+    document.fonts?.ready.then(() => placeBall(hero));
+    if (still) return; /* placed, but no parallax when the reader asked for less motion */
     let pending = false;
     let px = 0, py = 0;
     const paint = () => {

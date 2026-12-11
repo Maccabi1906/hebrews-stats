@@ -81,7 +81,16 @@
     el.classList.add('fade-in');
   }
 
+  /* FIFA names (the name in the game) for our players, so every table and text shows the same name. */
+  const displayNames = new Map();
+  function setDisplayNames(squad) {
+    squad.forEach((p) => displayNames.set(p.tag, p.proName || p.tag));
+  }
+  const displayName = (tag) => displayNames.get(tag) || tag;
+
   window.HB = Object.assign(window.HB || {}, {
+    setDisplayNames,
+    displayName,
     freshen,
     esc, num, fmt, pct, per, signed, intToHex, crestUrl, formatDate, timeAgo,
     posLabel, nationLabel, scoreText, recordHtml, RESULT_LABEL, RESULT_SHORT, ratingClass, $,

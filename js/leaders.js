@@ -100,9 +100,16 @@
     };
   }
 
+  /* A 3D icon for each card, by its title. */
+  const ICON = {
+    'מלך השערים': 'goals', 'מלך הבישולים': 'assists', 'מעורבות בשערים למשחק': 'involvement', 'משפיע על הניצחונות': 'winimpact',
+    'דירוג הביצוע שלנו': 'rating', 'דיוק מסירות': 'pass', 'הצלחת תיקולים': 'tackle', 'שחקן המשחק': 'motm',
+  };
+
   function renderLeaders(squad, club, matches) {
     const { cards, minGames } = buildLeaders(squad, club, matches);
     document.getElementById('leaders').innerHTML = cards.map((c) => `<div class="leader" data-tip="${esc(c.tip)}" tabindex="0">
+      ${ICON[c.label] ? `<img class="leader-ic" src="assets/icons/lead-${ICON[c.label]}.webp" width="160" height="160" alt="" loading="lazy">` : ''}
       <span class="leader-cat">${esc(c.label)}</span>
       <span class="leader-val"><bdi>${esc(c.value)}</bdi></span>
       <span class="leader-name"><bdi>${esc(c.name)}</bdi></span>

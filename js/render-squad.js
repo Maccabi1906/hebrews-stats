@@ -40,7 +40,7 @@
 
   /** Rows of "a player against the squad": his value, the squad average, and a bar from zero to the squad's best. */
   function compareBars(bars, player, pool) {
-    return `<ul class="cmp">${bars.map(([label, get, digits, unit, lower]) => {
+    return `<ul class="pcmp">${bars.map(([label, get, digits, unit, lower]) => {
       const mine = get(player);
       const values = pool.map(get).filter((v) => v !== null && v !== undefined);
       if (mine === null || mine === undefined || !values.length) return '';
@@ -48,11 +48,11 @@
       const top = unit === '%' ? 100 : Math.max(...values, mine, 0.0001); /* percentages read against 100, rates against the squad's best */
       const better = lower ? mine <= avg : mine >= avg;
       const fmtv = (v) => `${v.toLocaleString('he-IL', { minimumFractionDigits: digits, maximumFractionDigits: digits })}${unit}`;
-      return `<li class="cmp-row ${better ? 'cmp-good' : 'cmp-bad'}">
-        <span class="cmp-label">${label}</span>
-        <span class="cmp-track" role="img" aria-label="${label}: ${fmtv(mine)}, ממוצע הקבוצה ${fmtv(avg)}"><i class="cmp-fill" style="inline-size:${(mine / top) * 100}%"></i><i class="cmp-avg" style="inset-inline-start:${(avg / top) * 100}%"></i></span>
-        <b class="cmp-val">${fmtv(mine)}</b>
-        <small class="cmp-note">ממוצע הקבוצה ${fmtv(avg)}</small>
+      return `<li class="pcmp-row ${better ? 'pcmp-good' : 'pcmp-bad'}">
+        <span class="pcmp-label">${label}</span>
+        <span class="pcmp-track" role="img" aria-label="${label}: ${fmtv(mine)}, ממוצע הקבוצה ${fmtv(avg)}"><i class="pcmp-fill" style="inline-size:${(mine / top) * 100}%"></i><i class="pcmp-avg" style="inset-inline-start:${(avg / top) * 100}%"></i></span>
+        <b class="pcmp-val">${fmtv(mine)}</b>
+        <small class="pcmp-note">ממוצע הקבוצה ${fmtv(avg)}</small>
       </li>`;
     }).join('')}</ul>`;
   }
@@ -69,7 +69,6 @@
         <span class="pc-ovr" aria-label="דירוג EA כללי ${p.overall}"><small>OVR EA</small>${p.overall || '—'}</span>
         <div class="pc-names">
           <h3 id="pc-${esc(p.tag)}"><bdi>${esc(p.proName)}</bdi></h3>
-          <p><bdi>${esc(p.tag)}</bdi></p>
         </div>
         <span class="pc-pos">${posLabel(p.pos)}</span>
       </header>
@@ -151,7 +150,7 @@
 
   /* ---------- sortable table ---------- */
   const CAREER_COLS = [
-    { key: 'proName', label: 'שחקן', text: true, cell: (p) => `<button class="link-btn" type="button" data-player="${esc(p.tag)}"><bdi>${esc(p.proName)}</bdi></button><small><bdi>${esc(p.tag)}</bdi></small>` },
+    { key: 'proName', label: 'שחקן', text: true, cell: (p) => `<button class="link-btn" type="button" data-player="${esc(p.tag)}"><bdi>${esc(p.proName)}</bdi></button>` },
     { key: 'pos', label: 'עמדה', text: true, cell: (p) => posLabel(p.pos), group: 'general' },
     { key: 'overall', label: 'OVR' },
     { key: 'games', label: 'משחקים', group: 'general' },
@@ -171,7 +170,7 @@
   ];
 
   const RECENT_COLS = [
-    { key: 'name', label: 'שחקן', text: true, cell: (p) => `<bdi>${esc(p.name)}</bdi>` },
+    { key: 'name', label: 'שחקן', text: true, cell: (p) => `<bdi>${esc(window.HB.displayName(p.name))}</bdi>` },
     { key: 'pos', label: 'עמדה', text: true, cell: (p) => posLabel(p.pos), group: 'general' },
     { key: 'games', label: 'משחקים', group: 'general' },
     { key: 'goals', label: 'שערים', group: 'attack' },
@@ -294,10 +293,10 @@
     const topAssists = best((l) => l.assists * 10 + l.rating);
     const topPasses = best((l) => l.passesmade);
     $('#single-records').innerHTML = `<h3 class="sr-h">שיאי משחק בודד</h3><div class="records">
-      ${rec('הציון הגבוה', topRating.rating.toFixed(1), `<bdi>${esc(topRating.name)}</bdi>`, ctx(topRating))}
-      ${rec('הכי הרבה שערים', fmt(topGoals.goals), `<bdi>${esc(topGoals.name)}</bdi>`, ctx(topGoals))}
-      ${rec('הכי הרבה בישולים', fmt(topAssists.assists), `<bdi>${esc(topAssists.name)}</bdi>`, ctx(topAssists))}
-      ${rec('הכי הרבה מסירות', fmt(topPasses.passesmade), `<bdi>${esc(topPasses.name)}</bdi>`, ctx(topPasses))}
+      ${rec('הציון הגבוה', topRating.rating.toFixed(1), `<bdi>${esc(window.HB.displayName(topRating.name))}</bdi>`, ctx(topRating))}
+      ${rec('הכי הרבה שערים', fmt(topGoals.goals), `<bdi>${esc(window.HB.displayName(topGoals.name))}</bdi>`, ctx(topGoals))}
+      ${rec('הכי הרבה בישולים', fmt(topAssists.assists), `<bdi>${esc(window.HB.displayName(topAssists.name))}</bdi>`, ctx(topAssists))}
+      ${rec('הכי הרבה מסירות', fmt(topPasses.passesmade), `<bdi>${esc(window.HB.displayName(topPasses.name))}</bdi>`, ctx(topPasses))}
       ${rec('הניצחון הגדול', `<span dir="ltr">${bigWin.gf}–${bigWin.ga}</span>`, `מול <bdi>${esc(bigWin.opponent.name)}</bdi>`, formatDate(bigWin.timestamp))}
       ${rec('הכי הרבה שערים במשחק', fmt(mostGoals.gf), `מול <bdi>${esc(mostGoals.opponent.name)}</bdi>`, `<bdi dir="ltr">${mostGoals.gf}–${mostGoals.ga}</bdi>, ${formatDate(mostGoals.timestamp)}`)}
     </div>`;

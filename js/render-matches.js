@@ -58,7 +58,7 @@
     const group = STAT_GROUPS.find((g) => g.key === groupKey) || STAT_GROUPS[0];
     const head = group.stats.map(([, label, isPct]) => `<th scope="col">${label}${isPct ? ' %' : ''}</th>`).join('');
     const rows = players.map((p) => `<tr data-name="${esc(p.name)}">
-      <th scope="row"><bdi>${esc(p.name)}</bdi>${p.mom ? ' <span class="motm" title="שחקן המשחק">★</span>' : ''}<small>${posLabel(p.pos)}</small></th>
+      <th scope="row"><bdi>${esc(window.HB.displayName(p.name))}</bdi>${p.mom ? ' <span class="motm" title="שחקן המשחק">★</span>' : ''}<small>${posLabel(p.pos)}</small></th>
       ${group.stats.map(([key, label, isPct]) => `<td data-label="${esc(label)}">${cell(p, key, isPct)}</td>`).join('')}
     </tr>`).join('');
     const foot = `<tr class="lineup-total"><th scope="row">סה״כ קבוצה</th>${group.stats.map(([key, label, isPct]) =>
@@ -88,7 +88,7 @@
       ${s.factors?.length ? `<table class="ms-factors"><thead><tr><th scope="col">מה הכריע</th><th scope="col">אנחנו</th><th scope="col">היריבה</th></tr></thead>
         <tbody>${s.factors.map((f) => `<tr><th scope="row">${esc(f.label)}</th><td><bdi>${esc(f.ours)}</bdi></td><td><bdi>${esc(f.theirs)}</bdi></td></tr>`).join('')}</tbody></table>` : ''}
       <div class="ms-players">${(s.players || []).map((p) => `<article class="ms-player">
-        <h5><bdi>${esc(p.name)}</bdi></h5>
+        <h5><bdi>${esc(window.HB.displayName(p.name))}</bdi></h5>
         <p>${esc(p.verdict)}</p>
         ${list('ms-plus', 'טוב', p.positives)}
         ${list('ms-minus', 'ביקורת', p.critique)}
@@ -109,7 +109,7 @@
           <span class="m-score" dir="ltr">${m.gf}<i>–</i>${m.ga}</span>
           <span class="m-opp">${oppCrest}<span><bdi>${esc(m.opponent.name)}</bdi><small>${typeLabel}${m.dnf ? ', הסתיים בעזיבה' : ''}</small></span></span>
           <span class="m-when"><time datetime="${new Date(m.timestamp * 1000).toISOString()}">${formatDate(m.timestamp)}</time><small>${timeAgo(m.timestamp)}</small></span>
-          <span class="m-motm">${(window.HEBREWS_SUMMARIES?.matches || {})[m.id] ? '<span class="ms-badge">סיכום</span> ' : ''}${m.motm ? `<span class="motm">★</span> <bdi>${esc(m.motm.name)}</bdi>` : ''}</span>
+          <span class="m-motm">${(window.HEBREWS_SUMMARIES?.matches || {})[m.id] ? '<span class="ms-badge">סיכום</span> ' : ''}${m.motm ? `<span class="motm">★</span> <bdi>${esc(window.HB.displayName(m.motm.name))}</bdi>` : ''}</span>
         </summary>
         <div class="box">
           ${matchSummary(m.id)}

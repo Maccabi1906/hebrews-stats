@@ -843,16 +843,16 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .pc-src { display: grid; gap: .6rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fafbfe; }
 .pc-src h4 { margin: 0; font-size: .8rem; color: var(--royal); }
 .squad-note { margin: 0 0 .75rem; font-size: var(--step--1); color: var(--ink-2); }
-.cmp { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label val" "track track" "note note"; gap: .15rem .5rem; align-items: baseline; }
-.cmp-label { grid-area: label; font-size: var(--step--1); font-weight: 500; }
-.cmp-val { grid-area: val; font-variant-numeric: tabular-nums; }
-.cmp-track { grid-area: track; position: relative; display: block; block-size: 10px; background: var(--paper); border-radius: 5px; }
-.cmp-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 5px; background: var(--royal); }
-.cmp-bad .cmp-fill { background: #c9786d; }
-.cmp-good .cmp-fill { background: var(--win); }
-.cmp-avg { position: absolute; inset-block: -3px; inline-size: 2px; background: var(--navy); }
-.cmp-note { grid-area: note; font-size: .7rem; color: var(--ink-2); }
+.pcmp { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.pcmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label val" "track track" "note note"; gap: .15rem .5rem; align-items: baseline; }
+.pcmp-label { grid-area: label; font-size: var(--step--1); font-weight: 500; }
+.pcmp-val { grid-area: val; font-variant-numeric: tabular-nums; }
+.pcmp-track { grid-area: track; position: relative; display: block; block-size: 10px; background: var(--paper); border-radius: 5px; }
+.pcmp-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 5px; background: var(--royal); }
+.pcmp-bad .pcmp-fill { background: #c9786d; }
+.pcmp-good .pcmp-fill { background: var(--win); }
+.pcmp-avg { position: absolute; inset-block: -3px; inline-size: 2px; background: var(--navy); }
+.pcmp-note { grid-area: note; font-size: .7rem; color: var(--ink-2); }
 
 /* ---------- touch targets, pressed feedback and calm motion (from the accessibility and polish audit) ---------- */
 /* Every control people tap is at least 44px tall: menu links, tabs, chips, period pickers, fold-out headings. */
@@ -879,9 +879,10 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
   /* Sits in the gap between the score tiles and the club name, behind the text. */
   position: absolute;
   z-index: 0;
-  inset-inline-end: calc(8.4rem + 1.2rem);
+  inset-inline-end: auto;
+  left: var(--hb-left, 9.6rem); /* set from the real gap by hero-motion.js */
   inset-block-start: 50%;
-  inline-size: clamp(110px, 11vw, 160px);
+  inline-size: var(--hb-size, clamp(110px, 11vw, 160px));
   aspect-ratio: 1;
   transform: translate3d(calc(var(--hb-px, 0) * -16px), calc(-50% + var(--hb-py, 0) * -12px + var(--hb-scroll, 0px)), 0);
   pointer-events: none;
@@ -897,7 +898,7 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 @keyframes hb-spin { to { rotate: 360deg; } }
 @media (max-width: 760px) {
   /* On phones the ball sits behind the corner, smaller and quieter, so it never covers the text. */
-  .hero-ball-wrap { inline-size: 128px; inset-block-start: -.6rem; inset-inline-end: -2rem; transform: translate3d(0, var(--hb-scroll, 0px), 0); opacity: .55; }
+  .hero-ball-wrap { inline-size: 128px; inset-block-start: -.6rem; left: -2rem; inset-inline-end: auto; transform: translate3d(0, var(--hb-scroll, 0px), 0); opacity: .55; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-ball { animation: none; } }
 
@@ -917,3 +918,13 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
   .nav, .nav-ic, .nav a { transition: none; }
   .nav a:hover .nav-ic, .nav a.is-active .nav-ic { transform: none; }
 }
+
+/* ---------- leader cards with 3D icons; standout cards on the generated stadium texture ---------- */
+.leader { position: relative; overflow: hidden; padding-inline-start: 1.15rem; }
+.leader-ic { position: absolute; inset-inline-end: .5rem; inset-block-start: .5rem; inline-size: 54px; block-size: 54px; object-fit: contain; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .35)); transition: transform .3s ease; }
+.leader:hover .leader-ic, .leader:focus-visible .leader-ic { transform: translateY(-3px) rotate(-6deg) scale(1.06); }
+.leader-val, .leader-name, .leader-note { position: relative; }
+.leader-cat { padding-inline-end: 3.6rem; }
+.aw-card { background-image: linear-gradient(180deg, rgb(15 37 87 / .35), rgb(15 37 87 / .75)), url("assets/card-bg.webp"); background-size: cover; background-position: center; }
+.aw-week { background-image: linear-gradient(180deg, rgb(33 82 208 / .55), rgb(33 82 208 / .85)), url("assets/card-bg.webp"); }
+@media (prefers-reduced-motion: reduce) { .leader-ic { transition: none; } .leader:hover .leader-ic { transform: none; } }
