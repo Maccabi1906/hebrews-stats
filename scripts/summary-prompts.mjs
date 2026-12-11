@@ -128,7 +128,9 @@ function percentages(t, games) {
  * big enough to matter. Whether high is good or bad depends on the stat.
  */
 const GOOD_WHEN_HIGH = ['goals', 'assists', 'secondAssists', 'throughBalls', 'tacklesmade', 'interceptions', 'possessionWon', 'passesmade', 'shotsOn'];
-const BAD_WHEN_HIGH = ['possessionLost', 'lostDef', 'lostMid', 'lostAtt', 'foulsConceded', 'yellows'];
+const BAD_WHEN_HIGH = ['possessionLost', 'lostDef', 'lostMid', 'lostAtt'];
+/* Fouls and cards are left out of what the coach sees: they carry no weight in his summaries. */
+const NOT_FOR_COACH = ['foulsConceded', 'yellows', 'redcards'];
 const TOTAL_LABEL = Object.fromEntries(TOTALS_HE);
 const OUTLIER_RATIO = 1.5; /* this many times the others' average, or this fraction of it */
 
@@ -180,7 +182,7 @@ export function payload(period, label) {
       'דירוג ביצוע (מתוך 10, ממוצע)': rate(r.index),
       'דירוג ביצוע במשחק הכי טוב שלו (מתוך 10)': rate(r.best),
       'מה הוסיף או הוריד מהדירוג (בממוצע למשחק, לפי תחום)': Object.fromEntries(Object.entries(r.parts).map(([k, v]) => [PART_HE[k] || k, partInRating(v)])),
-      'סכומים': Object.fromEntries(TOTALS_HE.map(([k, he]) => [he, r.totals[k] || 0])),
+      'סכומים': Object.fromEntries(TOTALS_HE.filter(([k]) => !NOT_FOR_COACH.includes(k)).map(([k, he]) => [he, r.totals[k] || 0])),
       'אחוזים': percentages(r.totals, r.games),
       'מספרים חריגים לעומת שאר השחקנים': periodOutliers(period.rows)[r.name] || [],
     })),
@@ -236,7 +238,7 @@ ${GLOSSARY}
 - הכל בעברית, בלי מילים באנגלית חוץ משמות שחקנים וקבוצות. בלי אימוג'י. משפטים קצרים.
 - להחזיר שחקן אחד לכל שחקן בנתונים, באותו סדר.`;
 
-const MATCH_TOTALS = TOTALS_HE.filter(([k]) => !['passattempts', 'tackleattempts', 'saves', 'redcards'].includes(k));
+const MATCH_TOTALS = TOTALS_HE.filter(([k]) => !['passattempts', 'tackleattempts', 'saves', ...NOT_FOR_COACH].includes(k));
 const RESULT_WORD = { W: 'ניצחון', D: 'תיקו', L: 'הפסד' };
 
 function sideStats(t) {

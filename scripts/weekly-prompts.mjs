@@ -101,7 +101,7 @@ ${RULES}
 /* ---------- compact raw data for the collector ---------- */
 
 const KEEP = ['goals', 'assists', 'secondAssists', 'shots', 'shotsOn', 'passesmade', 'passattempts', 'throughBalls',
-  'tacklesmade', 'tackleattempts', 'interceptions', 'possessionLost', 'lostDef', 'lostMid', 'lostAtt', 'foulsConceded', 'yellows'];
+  'tacklesmade', 'tackleattempts', 'interceptions', 'possessionLost', 'lostDef', 'lostMid', 'lostAtt'];
 const HE = Object.fromEntries(TOTALS_HE);
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [HE[k] || k, o[k] || 0]));
 
