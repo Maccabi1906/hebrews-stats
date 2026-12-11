@@ -941,3 +941,12 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .finder-chip:hover, .finder-chip:focus-visible { border-color: var(--gold); background: #fffbe0; }
 .finder-none { color: var(--ink-2); font-size: var(--step--1); }
 @media (max-width: 760px) { .finder-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .finder-chip { inline-size: 100%; } }
+
+/* ---------- the coach's words inside the player panel ---------- */
+.pp-coach { display: grid; gap: .75rem; }
+.pp-cw { display: grid; gap: .5rem; padding: .8rem .95rem; border-radius: var(--radius-sm); background: #f7f9fd; border-inline-start: 4px solid var(--gold); }
+.pp-cw h4 { margin: 0; font-size: var(--step--1); color: var(--royal); }
+.pp-cw-main { margin: 0; font-weight: 500; color: var(--ink); }
+.pp-cw-pts h5 { margin: 0 0 .2rem; font-size: .8rem; }
+.pp-cw-pts ul { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .25rem; font-size: var(--step--1); }
+.pp-cw-plus h5 { color: var(--win-ink); } .pp-cw-minus h5 { color: var(--loss-ink); } .pp-cw-focus h5 { color: var(--royal); }

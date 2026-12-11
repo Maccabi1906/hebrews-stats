@@ -79,6 +79,28 @@
       <tbody>${rows}</tbody></table></div>`;
   }
 
+  /* What the coach said about this player: the latest weekly report, the latest 10-match summary and his latest match. */
+  function coachWords(p) {
+    const store = window.HEBREWS_SUMMARIES || {};
+    const latest = (obj, order) => Object.entries(obj || {}).sort(order).map(([, v]) => v);
+    const find = (list) => list.map((s) => ({ s, me: (s.players || []).find((x) => x.name === p.tag) })).find((x) => x.me);
+    const week = find(latest(store.weeks, ([a], [b]) => b.localeCompare(a)));
+    const block = find(latest(store.blocks, ([a], [b]) => Number(b) - Number(a)));
+    const match = find(latest(store.matches, ([, a], [, b]) => (b.timestamp || 0) - (a.timestamp || 0)));
+    if (!week && !block && !match) return '';
+    const list = (cls, title, items) => (items?.length ? `<div class="pp-cw-pts ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
+    const DAY = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const card = (label, text, parts) => `<article class="pp-cw"><h4>${label}</h4><p class="pp-cw-main">${esc(text)}</p>${parts}</article>`;
+    return `<section class="pp-section pp-coach"><h3>דברי המאמן</h3>
+      ${week ? card(`הדוח השבועי (${DAY.format(new Date(`${week.s.from}T12:00:00Z`))} עד ${DAY.format(new Date(`${week.s.to}T12:00:00Z`))})`, week.me.conclusion,
+        list('pp-cw-plus', 'חוזקות', week.me.strengths) + list('pp-cw-minus', 'מה לתקן', week.me.critique) + list('pp-cw-focus', 'משימות לשבוע הבא', week.me.focus)) : ''}
+      ${block ? card(`סיכום משחקים ${fmt(block.s.first)}–${fmt(block.s.last)}`, block.me.conclusion,
+        list('pp-cw-plus', 'חוזקות', block.me.strengths) + list('pp-cw-minus', 'מה לתקן', block.me.critique)) : ''}
+      ${match ? card(`המשחק האחרון שלו עם סיכום: ${esc(match.s.headline || '')}`, match.me.verdict,
+        list('pp-cw-plus', 'טוב', match.me.positives) + list('pp-cw-minus', 'ביקורת', match.me.critique)) : ''}
+    </section>`;
+  }
+
   function panelHtml(p) {
     const r = p.recent;
     return `
@@ -90,6 +112,7 @@
         </div>
         <button class="pp-close" type="button" data-close aria-label="סגירה">✕</button>
       </header>
+      ${coachWords(p)}
       <section class="pp-section"><h3>קריירה במועדון</h3><div class="pp-tiles">${careerTiles(p)}</div></section>
       ${r ? `
         <section class="pp-section">
