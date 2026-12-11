@@ -61,7 +61,7 @@
     ] },
     { key: 'attack', label: 'התקפה', stats: [
       ['goals', 'שערים'], ['assists', 'בישולים'], ['secondAssists', 'בישול שני'], ['shots', 'בעיטות'],
-      ['shotsOn', 'למסגרת'], ['shotsOff', 'מחוץ למסגרת'], ['shotOnPct', 'למסגרת', true], ['shotsInBox', 'מתוך הרחבה'],
+      ['shotsOn', 'למסגרת'], ['shotsOff', 'מחוץ למסגרת'], ['shotOnPct', 'דיוק בעיטות', true], ['shotsInBox', 'מתוך הרחבה'],
       ['shotsOutBox', 'מחוץ לרחבה'], ['dribbles', 'דריבלים מוצלחים'], ['beats', 'עקיפות שחקן'], ['carries', 'הובלות כדור'],
     ] },
     { key: 'passing', label: 'מסירות', stats: [

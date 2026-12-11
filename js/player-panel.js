@@ -13,7 +13,7 @@
       tile(fmt(p.goals + p.assists), 'שערים + בישולים'),
       tile(per(p.goals, p.games), 'שערים למשחק'),
       tile(per(p.assists, p.games), 'בישולים למשחק'),
-      tile(`<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>`, 'ציון ממוצע'),
+      tile(`<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>`, 'ציון EA ממוצע'),
       tile(fmt(p.motm), `שחקן המשחק (${pct(p.motm, p.games)})`),
       tile(`${p.winRate}%`, 'אחוז ניצחונות'),
       tile(fmt(p.passesMade), 'מסירות מוצלחות'),
@@ -23,8 +23,6 @@
       tile(`${p.tacklePct}%`, 'הצלחת תיקולים'),
       tile(`${p.shotPct}%`, 'הצלחת בעיטות'),
       tile(fmt(p.cleanSheets), 'שערים נקיים'),
-      tile(fmt(p.redCards), 'כרטיסים אדומים'),
-      tile(fmt(p.careerGames), 'משחקים בקריירה (EA)'),
     ].join('');
   }
 
@@ -55,7 +53,7 @@
     const dots = pts.map((p, i) => `<g class="mark" tabindex="0" data-tip="${esc(`${formatDate(p.match.timestamp)} · מול ${p.match.opponent.name} · ציון ${p.line.rating.toFixed(1)}`)}">
       <circle class="hit" cx="${x(i)}" cy="${y(p.line.rating)}" r="14"/>
       <circle class="pp-dot pp-dot-${p.match.result}" cx="${x(i)}" cy="${y(p.line.rating)}" r="5"/></g>`).join('');
-    return `<figure class="pp-chart chart"><figcaption>ציון בכל משחק, מהישן (ימין) לחדש</figcaption>
+    return `<figure class="pp-chart chart"><figcaption>ציון EA בכל משחק, מהישן (ימין) לחדש</figcaption>
       <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="ציונים לאורך המשחקים">${grid}<path class="pp-line" d="${line}"/>${dots}</svg></figure>`;
   }
 
@@ -75,7 +73,7 @@
       <td>${Math.round(l.secondsPlayed / 60)}′</td>
     </tr>`).join('');
     return `<div class="table-wrap"><table class="stats-table pp-log">
-      <thead><tr><th scope="col">תאריך</th><th scope="col">יריב</th><th scope="col">תוצאה</th><th scope="col">ציון</th><th scope="col">ש׳</th><th scope="col">ב׳</th><th scope="col">בעיטות (למסגרת)</th><th scope="col">מסירות</th><th scope="col">דריבלים</th><th scope="col">תיקולים</th><th scope="col">חטיפות</th><th scope="col">איבודים</th><th scope="col">דקות</th></tr></thead>
+      <thead><tr><th scope="col">תאריך</th><th scope="col">יריב</th><th scope="col">תוצאה</th><th scope="col">ציון EA</th><th scope="col">ש׳</th><th scope="col">ב׳</th><th scope="col">בעיטות (למסגרת)</th><th scope="col">מסירות</th><th scope="col">דריבלים</th><th scope="col">תיקולים</th><th scope="col">חטיפות</th><th scope="col">איבודים</th><th scope="col">דקות</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   }
 
@@ -88,17 +86,24 @@
     const block = find(latest(store.blocks, ([a], [b]) => Number(b) - Number(a)));
     const match = find(latest(store.matches, ([, a], [, b]) => (b.timestamp || 0) - (a.timestamp || 0)));
     if (!week && !block && !match) return '';
+    /* Points that repeat the main sentence's number are left out, so nothing is said twice. */
+    const lead = (t) => (String(t).match(/\d+(?:\.\d+)?/) || [''])[0];
+    const nums = (t) => new Set(String(t).match(/\d+(?:\.\d+)?/g) || []);
+    const fresh = (items, main) => (items || []).filter((t) => !lead(t) || !nums(main).has(lead(t)));
     const list = (cls, title, items) => (items?.length ? `<div class="pp-cw-pts ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
     const DAY = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-    const card = (label, text, parts) => `<article class="pp-cw"><h4>${label}</h4><p class="pp-cw-main">${esc(text)}</p>${parts}</article>`;
-    return `<section class="pp-section pp-coach"><h3>דברי המאמן</h3>
-      ${week ? card(`הדוח השבועי (${DAY.format(new Date(`${week.s.from}T12:00:00Z`))} עד ${DAY.format(new Date(`${week.s.to}T12:00:00Z`))})`, week.me.conclusion,
-        list('pp-cw-plus', 'חוזקות', week.me.strengths) + list('pp-cw-minus', 'מה לתקן', week.me.critique) + list('pp-cw-focus', 'משימות לשבוע הבא', week.me.focus) + (week.me.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(week.me.role)}</p>` : '')) : ''}
-      ${block ? card(`סיכום משחקים ${fmt(block.s.first)}–${fmt(block.s.last)}`, block.me.conclusion,
-        list('pp-cw-plus', 'חוזקות', block.me.strengths) + list('pp-cw-minus', 'מה לתקן', block.me.critique)) : ''}
-      ${match ? card(`המשחק האחרון שלו עם סיכום: ${esc(match.s.headline || '')}`, match.me.verdict,
-        list('pp-cw-plus', 'טוב', match.me.positives) + list('pp-cw-minus', 'ביקורת', match.me.critique)) : ''}
-    </section>`;
+    /* One main card: the weekly report when he is in it, otherwise the latest 10-match summary (they cover the same games). */
+    const main = week
+      ? { label: `הדוח השבועי (${DAY.format(new Date(`${week.s.from}T12:00:00Z`))} עד ${DAY.format(new Date(`${week.s.to}T12:00:00Z`))})`, me: week.me }
+      : block ? { label: `סיכום משחקים ${fmt(block.s.first)}–${fmt(block.s.last)}`, me: block.me } : null;
+    const mainCard = main ? `<article class="pp-cw"><h4>${main.label}</h4><p class="pp-cw-main">${esc(main.me.conclusion)}</p>
+      ${list('pp-cw-plus', 'חוזקות', fresh(main.me.strengths, main.me.conclusion))}
+      ${list('pp-cw-minus', 'מה לתקן', fresh(main.me.critique, main.me.conclusion))}
+      ${list('pp-cw-focus', 'משימות לשבוע הבא', main.me.focus)}
+      ${main.me.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(main.me.role)}</p>` : ''}</article>` : '';
+    /* The latest match adds one line of its own: the verdict on that game. */
+    const matchLine = match ? `<p class="pp-cw-match"><b>במשחק האחרון עם סיכום (${esc(match.s.headline || '')}):</b> ${esc(match.me.verdict)}</p>` : '';
+    return `<section class="pp-section pp-coach"><h3>דברי המאמן</h3>${mainCard}${matchLine}</section>`;
   }
 
   function panelHtml(p) {

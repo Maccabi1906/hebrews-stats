@@ -997,3 +997,5 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .aw-name { display: flex; align-items: center; gap: .75rem; }
 .aw-avatar { inline-size: 84px; block-size: 84px; flex: none; border-radius: 50%; object-fit: cover; object-position: top; background: radial-gradient(circle at 50% 35%, rgb(255 255 255 / .25), rgb(15 37 87 / .6)); border: 2px solid var(--gold); filter: drop-shadow(0 8px 14px rgb(0 0 0 / .3)); }
 @media (max-width: 760px) { .aw-avatar { inline-size: 64px; block-size: 64px; } .pc-avatar { inline-size: 52px; block-size: 52px; } }
+.pp-cw-match { margin: 0; padding: .6rem .8rem; border-radius: var(--radius-sm); background: #f7f9fd; font-size: var(--step--1); line-height: 1.55; }
+.pp-cw-match b { color: var(--royal); }
