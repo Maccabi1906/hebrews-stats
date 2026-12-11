@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-11T20:26:59Z",
+  "fetchedAt": "2026-12-11T21:02:06Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -485,7 +485,7 @@
         "matchId": "245652091420399",
         "timestamp": 1796950249,
         "timeAgo": {
-          "number": 19,
+          "number": 20,
           "unit": "hours"
         },
         "clubs": {
@@ -964,7 +964,7 @@
         "matchId": "245464591370428",
         "timestamp": 1796949082,
         "timeAgo": {
-          "number": 19,
+          "number": 20,
           "unit": "hours"
         },
         "clubs": {
@@ -2086,7 +2086,7 @@
         "matchId": "245154920440066",
         "timestamp": 1796946928,
         "timeAgo": {
-          "number": 20,
+          "number": 21,
           "unit": "hours"
         },
         "clubs": {
@@ -2524,7 +2524,7 @@
         "matchId": "245432396810131",
         "timestamp": 1796945835,
         "timeAgo": {
-          "number": 20,
+          "number": 21,
           "unit": "hours"
         },
         "clubs": {
@@ -3728,7 +3728,7 @@
         "matchId": "245418246730061",
         "timestamp": 1796943348,
         "timeAgo": {
-          "number": 21,
+          "number": 22,
           "unit": "hours"
         },
         "clubs": {
@@ -4248,7 +4248,7 @@
         "matchId": "245230536310288",
         "timestamp": 1796942090,
         "timeAgo": {
-          "number": 21,
+          "number": 22,
           "unit": "hours"
         },
         "clubs": {
@@ -5288,7 +5288,7 @@
         "matchId": "244938877450365",
         "timestamp": 1796939267,
         "timeAgo": {
-          "number": 22,
+          "number": 23,
           "unit": "hours"
         },
         "clubs": {
@@ -5976,12 +5976,12 @@
         "rank": 2,
         "clubId": "1233654",
         "clubName": "123edc",
-        "skillRating": "2153",
-        "wins": "1062",
+        "skillRating": "2155",
+        "wins": "1068",
         "ties": "3",
         "losses": "13",
-        "gamesPlayed": "1078",
-        "goals": "4352",
+        "gamesPlayed": "1084",
+        "goals": "4375",
         "goalsAgainst": "63",
         "currentDivision": "1",
         "regionId": 5719381,
@@ -6754,6 +6754,21 @@
       },
       {
         "rank": 54,
+        "clubId": "1779838",
+        "clubName": "ViperX GG",
+        "skillRating": "2077",
+        "wins": "250",
+        "ties": "2",
+        "losses": "151",
+        "gamesPlayed": "403",
+        "goals": "750",
+        "goalsAgainst": "453",
+        "currentDivision": "1",
+        "regionId": 1296384306,
+        "crest": "99160129"
+      },
+      {
+        "rank": 55,
         "clubId": "1158719",
         "clubName": "Snake Eleven",
         "skillRating": "1391",
@@ -6766,21 +6781,6 @@
         "currentDivision": "6",
         "regionId": 4281153,
         "crest": "99130502"
-      },
-      {
-        "rank": 55,
-        "clubId": "1779838",
-        "clubName": "ViperX GG",
-        "skillRating": "2059",
-        "wins": "243",
-        "ties": "2",
-        "losses": "145",
-        "gamesPlayed": "390",
-        "goals": "729",
-        "goalsAgainst": "435",
-        "currentDivision": "1",
-        "regionId": 1296384306,
-        "crest": "99160129"
       },
       {
         "rank": 56,
@@ -6829,6 +6829,21 @@
       },
       {
         "rank": 59,
+        "clubId": "2393505",
+        "clubName": "GRIFO GG",
+        "skillRating": "1991",
+        "wins": "236",
+        "ties": "2",
+        "losses": "231",
+        "gamesPlayed": "469",
+        "goals": "710",
+        "goalsAgainst": "700",
+        "currentDivision": "1",
+        "regionId": 1296384306,
+        "crest": "99160108"
+      },
+      {
+        "rank": 60,
         "clubId": "1826975",
         "clubName": "iop888",
         "skillRating": "1566",
@@ -6843,7 +6858,7 @@
         "crest": "99010216"
       },
       {
-        "rank": 60,
+        "rank": 61,
         "clubId": "2322794",
         "clubName": "Sor 9 on9 EA",
         "skillRating": "1521",
@@ -6858,7 +6873,7 @@
         "crest": "99160210"
       },
       {
-        "rank": 61,
+        "rank": 62,
         "clubId": "2580274",
         "clubName": "Perseus NH",
         "skillRating": "1913",
@@ -6871,21 +6886,6 @@
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160918"
-      },
-      {
-        "rank": 62,
-        "clubId": "2393505",
-        "clubName": "GRIFO GG",
-        "skillRating": "2009",
-        "wins": "230",
-        "ties": "2",
-        "losses": "224",
-        "gamesPlayed": "456",
-        "goals": "692",
-        "goalsAgainst": "679",
-        "currentDivision": "1",
-        "regionId": 1296384306,
-        "crest": "99160108"
       },
       {
         "rank": 63,
@@ -8018,12 +8018,12 @@
         "rank": 38,
         "clubId": "15841",
         "clubName": "Aetheria FC",
-        "skillRating": "2509",
-        "wins": "224",
+        "skillRating": "2512",
+        "wins": "226",
         "ties": "18",
         "losses": "14",
-        "gamesPlayed": "256",
-        "goals": "801",
+        "gamesPlayed": "258",
+        "goals": "810",
         "goalsAgainst": "103",
         "currentDivision": "3",
         "regionId": 4539733,
@@ -8031,6 +8031,21 @@
       },
       {
         "rank": 39,
+        "clubId": "15771",
+        "clubName": "RV TAMANOIR",
+        "skillRating": "2510",
+        "wins": "215",
+        "ties": "16",
+        "losses": "33",
+        "gamesPlayed": "264",
+        "goals": "794",
+        "goalsAgainst": "239",
+        "currentDivision": "3",
+        "regionId": 5457237,
+        "crest": "99161009"
+      },
+      {
+        "rank": 40,
         "clubId": "55043",
         "clubName": "Pasa La Pelota",
         "skillRating": "2508",
@@ -8045,7 +8060,22 @@
         "crest": "99161221"
       },
       {
-        "rank": 40,
+        "rank": 41,
+        "clubId": "26940",
+        "clubName": "AC WeOwning",
+        "skillRating": "2508",
+        "wins": "270",
+        "ties": "42",
+        "losses": "54",
+        "gamesPlayed": "366",
+        "goals": "1021",
+        "goalsAgainst": "379",
+        "currentDivision": "3",
+        "regionId": 4344147,
+        "crest": "99160725"
+      },
+      {
+        "rank": 42,
         "clubId": "843863",
         "clubName": "Aetheria FC 2",
         "skillRating": "2507",
@@ -8060,7 +8090,7 @@
         "crest": "99031138"
       },
       {
-        "rank": 41,
+        "rank": 43,
         "clubId": "578004",
         "clubName": "WESTCOAST 2",
         "skillRating": "2504",
@@ -8075,7 +8105,7 @@
         "crest": "99110716"
       },
       {
-        "rank": 42,
+        "rank": 44,
         "clubId": "2137732",
         "clubName": "TOYOTA  FC",
         "skillRating": "2503",
@@ -8090,7 +8120,7 @@
         "crest": "99151107"
       },
       {
-        "rank": 43,
+        "rank": 45,
         "clubId": "1851705",
         "clubName": "Cancel",
         "skillRating": "2503",
@@ -8105,7 +8135,7 @@
         "crest": "99160121"
       },
       {
-        "rank": 44,
+        "rank": 46,
         "clubId": "845379",
         "clubName": "Simplicity XI",
         "skillRating": "2501",
@@ -8120,22 +8150,7 @@
         "crest": "99160211"
       },
       {
-        "rank": 45,
-        "clubId": "15771",
-        "clubName": "RV TAMANOIR",
-        "skillRating": "2501",
-        "wins": "214",
-        "ties": "16",
-        "losses": "33",
-        "gamesPlayed": "263",
-        "goals": "793",
-        "goalsAgainst": "239",
-        "currentDivision": "3",
-        "regionId": 5457237,
-        "crest": "99161009"
-      },
-      {
-        "rank": 46,
+        "rank": 47,
         "clubId": "1163840",
         "clubName": "Lucid",
         "skillRating": "2500",
@@ -8150,7 +8165,7 @@
         "crest": "99160314"
       },
       {
-        "rank": 47,
+        "rank": 48,
         "clubId": "1836457",
         "clubName": "VINDICTA",
         "skillRating": "2499",
@@ -8165,7 +8180,7 @@
         "crest": "99150509"
       },
       {
-        "rank": 48,
+        "rank": 49,
         "clubId": "29131",
         "clubName": "Gimme 20p FC",
         "skillRating": "2499",
@@ -8178,21 +8193,6 @@
         "currentDivision": "3",
         "regionId": 4344147,
         "crest": "99160603"
-      },
-      {
-        "rank": 49,
-        "clubId": "26940",
-        "clubName": "AC WeOwning",
-        "skillRating": "2499",
-        "wins": "269",
-        "ties": "42",
-        "losses": "54",
-        "gamesPlayed": "365",
-        "goals": "1017",
-        "goalsAgainst": "377",
-        "currentDivision": "3",
-        "regionId": 4344147,
-        "crest": "99160725"
       },
       {
         "rank": 50,
