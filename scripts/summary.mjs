@@ -95,9 +95,8 @@ async function main() {
 
   /* A player's position over all stored matches, so one odd line doesn't name him a keeper. */
   const posByName = Object.fromEntries(HB.playerPeriod(matches).map((r) => [r.name, r.pos]));
-  /* A match summary is small (about 16k tokens) and the players want one for every match, so it is never held back by the weekly cap.
-     Only the number of matches per run limits it. */
   for (const m of matchTodo) {
+    if (!ignoreCap && spent() >= CAP) break;
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name]);
     const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`);
     if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
@@ -105,7 +104,7 @@ async function main() {
   }
 
   if (!ignoreCap && spent() >= CAP) {
-    console.log(`::warning::Cap of ${CAP} tokens reached (${spent()}): 10-match summaries wait for next week. Match summaries are not held back.`);
+    console.log(`::warning::Cap of ${CAP} tokens reached (${spent()}): the rest waits for next week.`);
   }
   console.log(`This week: ${spent()} tokens in ${store.usage[week]?.calls || 0} calls (cap ${WEEKLY_TOKEN_CAP}, ${REPORT_RESERVE} kept for the weekly report).`);
   if (!dryRun) writeStore(store);
