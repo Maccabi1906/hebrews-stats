@@ -45,7 +45,7 @@
       const crest = m.opponent.crest
         ? `<image href="${esc(crestUrl(m.opponent.crest))}" x="${cx - 14}" y="${fy}" width="28" height="28"/>`
         : `<circle class="crest-ph" cx="${cx}" cy="${fy + 14}" r="12"/>`;
-      return `<g class="mark" data-tip="${esc(tip)}" tabindex="0">
+      return `<g class="mark mark-link" data-tip="${esc(tip)}" data-open-match="${esc(m.id)}" role="link" aria-label="${esc(tip)}" tabindex="0">
         <rect class="hit" x="${cx - slot / 2}" y="4" width="${slot}" height="${H - 8}"/>
         <path class="bar-gf" d="${barPath(x, mid - 1 - m.gf * scale, bw, m.gf * scale, true)}"/>
         <path class="bar-ga" d="${barPath(x, mid + 1, bw, m.ga * scale, false)}"/>

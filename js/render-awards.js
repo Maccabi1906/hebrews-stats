@@ -59,10 +59,9 @@
   }
 
   function rankingTable(period, squad) {
-    const head = ['#', 'שחקן', 'משחקים', 'מדד', ...PERF_GROUPS.map((g) => g.label), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
-    const rows = period.rows.map((r, i) => `<tr class="${r === period.winner ? 'is-top' : ''}">
-      <td>${fmt(i + 1)}</td>
-      <th scope="row">${playerBtn(squad, r.name)}</th>
+    const head = ['שחקן', 'משחקים', 'מדד', ...PERF_GROUPS.map((g) => g.label), 'ניצול מצבים', 'דיוק מסירות', 'איבודים למשחק'];
+    const rows = period.rows.map((r, i) => `<tr class="${r === period.winner ? 'is-top' : ''}" data-name="${esc(r.name)}">
+      <th scope="row"><span class="aw-rank-n">${fmt(i + 1)}</span>${playerBtn(squad, r.name)}</th>
       <td>${fmt(r.games)}</td>
       <td><b>${dec(r.index)}</b></td>
       ${PERF_GROUPS.map((g) => `<td class="${r.parts[g.key] < 0 ? 'neg' : ''}"><bdi>${signed(r.parts[g.key])}</bdi></td>`).join('')}

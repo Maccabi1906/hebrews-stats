@@ -128,6 +128,12 @@ bdi { unicode-bidi: isolate; }
   border-top: 4px solid var(--draw);
   min-width: 0;
 }
+.form-pills li { display: grid; }
+a.pill { color: inherit; text-decoration: none; cursor: pointer; transition: transform var(--duration-fast, 150ms) ease, background-color var(--duration-fast, 150ms) ease; }
+a.pill:hover { transform: translateY(-2px); background-color: rgb(255 255 255 / .14); }
+a.pill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.chart .mark-link { cursor: pointer; }
+.match { scroll-margin-top: 80px; }
 .pill-W { border-top-color: var(--win); }
 .pill-L { border-top-color: var(--loss); }
 .pill-res { font-weight: 700; font-size: var(--step--1); color: #b9c6e6; }
@@ -369,7 +375,9 @@ bdi { unicode-bidi: isolate; }
 [dir="rtl"] .cmp-bar-us { border-radius: 4px 0 0 4px; }
 [dir="rtl"] .cmp-bar-them { border-radius: 0 4px 4px 0; }
 .lineups { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+.lineup-team { min-width: 0; }
 .lineup-wrap { overflow-x: auto; }
+.lineup-title { margin: 0 0 .4rem; font-size: var(--step-0); color: var(--navy); }
 .lineup tbody th small { display: block; color: var(--ink-2); font-weight: 400; font-size: .72rem; }
 .lineup tfoot th, .lineup tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--line); }
 .tabs-sm { margin: 0; justify-self: start; flex-wrap: wrap; border-radius: 14px; }
@@ -483,6 +491,19 @@ bdi { unicode-bidi: isolate; }
 .stats-table tbody th { font-weight: 700; position: sticky; inset-inline-start: 0; background: var(--surface); }
 .stats-table tbody th small { display: block; font-weight: 400; color: var(--ink-2); font-size: .75rem; }
 .stats-table tbody tr:hover th, .stats-table tbody tr:hover td { background: #f7f9fd; }
+
+/* ---------- player tables: fixed name column + picked rows ---------- */
+.stats-table tbody th, .lineup tbody th, .lineup tfoot th, .lineup thead th:first-child, .stats-table thead th:first-child {
+  position: sticky; inset-inline-start: 0; z-index: 1; background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--line), -6px 0 8px -6px rgb(15 37 87 / .25);
+}
+.stats-table thead th:first-child, .lineup thead th:first-child { z-index: 2; }
+.lineup tbody th { max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; }
+tr[data-name] { cursor: pointer; }
+tr.is-picked th, tr.is-picked td, .stats-table tbody tr.is-picked:hover th, .stats-table tbody tr.is-picked:hover td { background: #fff3a6; }
+tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--line), -6px 0 8px -6px rgb(15 37 87 / .25); }
+.aw-rank-n { display: inline-block; min-width: 1.4em; color: var(--ink-2); font-weight: 400; }
+.table-hint { margin: .5rem 0 0; font-size: .75rem; color: var(--ink-2); }
 
 /* ---------- records ---------- */
 .leaders { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
@@ -610,7 +631,6 @@ bdi { unicode-bidi: isolate; }
   .match summary { grid-template-columns: 2rem 5rem minmax(0, 1fr); }
   .m-when, .m-motm { grid-column: 3; }
   .m-motm { text-align: start; }
-  .lineups { overflow-x: auto; }
   #goals-chart { overflow-x: auto; }
   #goals-chart svg { min-width: 700px; }
   .tab .count { display: none; }
@@ -645,3 +665,5 @@ bdi { unicode-bidi: isolate; }
 .wdl-l { color: var(--loss); }
 .facts .wdl { font-variant-numeric: tabular-nums; }
 .facts .wdl small { font-size: .8em; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

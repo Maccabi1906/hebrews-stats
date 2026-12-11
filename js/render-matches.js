@@ -57,15 +57,15 @@
     if (!players.length) return '';
     const group = STAT_GROUPS.find((g) => g.key === groupKey) || STAT_GROUPS[0];
     const head = group.stats.map(([, label, isPct]) => `<th scope="col">${label}${isPct ? ' %' : ''}</th>`).join('');
-    const rows = players.map((p) => `<tr>
+    const rows = players.map((p) => `<tr data-name="${esc(p.name)}">
       <th scope="row"><bdi>${esc(p.name)}</bdi>${p.mom ? ' <span class="motm" title="שחקן המשחק">★</span>' : ''}<small>${posLabel(p.pos)}</small></th>
       ${group.stats.map(([key, , isPct]) => `<td>${cell(p, key, isPct)}</td>`).join('')}
     </tr>`).join('');
     const foot = `<tr class="lineup-total"><th scope="row">סה״כ</th>${group.stats.map(([key, , isPct]) =>
       `<td>${key === 'minutes' ? '' : cell(totals, key, isPct)}</td>`).join('')}</tr>`;
-    return `<div class="lineup-wrap"><table class="lineup"><caption>${caption}</caption>
+    return `<div class="lineup-team"><h4 class="lineup-title" aria-hidden="true">${caption}</h4><div class="lineup-wrap"><table class="lineup"><caption class="sr-only">${caption}</caption>
       <thead><tr><th scope="col">שחקן</th>${head}</tr></thead>
-      <tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+      <tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div></div>`;
   }
 
   function lineups(m, groupKey) {
@@ -81,7 +81,7 @@
     const oppCrest = m.opponent.crest
       ? `<img class="opp-crest" src="${crestUrl(m.opponent.crest)}" width="36" height="36" alt="" loading="lazy" onerror="this.remove()">`
       : '';
-    return `<li class="match match-${m.result}">
+    return `<li class="match match-${m.result}" id="match-${esc(m.id)}">
       <details>
         <summary>
           <span class="m-res" aria-label="${RESULT_LABEL[m.result]}">${RESULT_SHORT[m.result]}</span>
@@ -94,6 +94,7 @@
           ${compareBars(m)}
           ${groupTabs(m.id)}
           <div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>
+          <p class="table-hint">לחצו על שורה כדי לסמן שחקן. הסימון נשמר בכל הטבלאות, ושם השחקן נשאר במקום בזמן גלילה לצד.</p>
         </div>
       </details>
     </li>`;
@@ -143,5 +144,39 @@
     });
   }
 
-  window.HB = Object.assign(window.HB, { renderMatches });
+  /* Opens one match's box score from anywhere on the page (hero cards, chart columns, #match-<id> links). */
+  function openMatch(id, matches) {
+    if (!$(`#match-${CSS.escape(id)}`)) {
+      $('#match-tabs').querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === 'all')));
+      renderMatchList(matches, 'all');
+    }
+    const item = $(`#match-${CSS.escape(id)}`);
+    if (!item) return;
+    item.querySelector('details').open = true;
+    /* Jump after layout settles: the opened box and lazy crests change heights above and below. */
+    requestAnimationFrame(() => {
+      item.scrollIntoView({ block: 'start' });
+      item.querySelector('summary').focus({ preventScroll: true });
+    });
+    history.replaceState(null, '', `#match-${id}`);
+  }
+
+  function setupMatchLinks(matches) {
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-open-match]');
+      if (!link) return;
+      e.preventDefault();
+      openMatch(link.dataset.openMatch, matches);
+    });
+    document.addEventListener('keydown', (e) => {
+      const link = e.target.closest?.('[data-open-match]');
+      if (!link || link.tagName === 'A' || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      openMatch(link.dataset.openMatch, matches);
+    });
+    const fromHash = location.hash.match(/^#match-(.+)$/);
+    if (fromHash) openMatch(decodeURIComponent(fromHash[1]), matches);
+  }
+
+  window.HB = Object.assign(window.HB, { renderMatches, setupMatchLinks });
 })();

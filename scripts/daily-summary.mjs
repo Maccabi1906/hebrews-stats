@@ -1,12 +1,16 @@
 /*
  * Writes a Hebrew per-player summary for the last finished gaming day (and the last finished week)
  * with Claude Haiku, from our own performance index. Output: data/summaries.json + data/summaries.js.
- * Needs ANTHROPIC_API_KEY. Without it, it warns and exits cleanly so the hourly site keeps working.
+ * Auth, first match wins:
+ *   CLAUDE_CODE_OAUTH_TOKEN  from `claude setup-token`; runs on the Claude subscription, no extra cost.
+ *   ANTHROPIC_API_KEY        pay-as-you-go API key.
+ * With neither, it warns and exits cleanly so the hourly site keeps working.
  *
  * Usage: node scripts/daily-summary.mjs [--day YYYY-MM-DD] [--force] [--dry-run]
  * --dry-run prints what would be sent to the model and calls nothing.
  */
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
@@ -63,18 +67,49 @@ function matchList(matches) {
   return matches.map((m) => ({ opponent: m.opponent.name, score: `${m.gf}-${m.ga}`, result: m.result }));
 }
 
+/* An API key in the environment would take precedence over the subscription token, so drop it. */
+function subscriptionEnv() {
+  const { ANTHROPIC_API_KEY: _ignored, ...rest } = process.env;
+  return rest;
+}
+
+/* Claude Code in print mode, signed in with the subscription token. No tools, one turn, schema-checked JSON. */
+function summarizeWithSubscription(prompt) {
+  const schema = JSON.stringify(z.toJSONSchema(SummarySchema));
+  const run = spawnSync('claude', [
+    '-p', '--model', MODEL, '--output-format', 'json', '--tools', '', '--no-session-persistence',
+    '--system-prompt', SYSTEM, '--json-schema', schema,
+  ], { input: prompt, env: subscriptionEnv(), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: 5 * 60 * 1000 });
+  if (run.error) throw new Error(`Could not run the claude CLI: ${run.error.message}`);
+  let out;
+  try {
+    out = JSON.parse(run.stdout);
+  } catch {
+    throw new Error(`claude CLI returned no JSON (exit ${run.status}): ${(run.stderr || run.stdout).slice(0, 300)}`);
+  }
+  if (out.is_error) throw new Error(`claude CLI error: ${String(out.result).slice(0, 300)}`);
+  const raw = out.structured_output ?? JSON.parse(out.result);
+  const parsed = SummarySchema.safeParse(raw);
+  if (!parsed.success) throw new Error(`Summary did not match the schema: ${parsed.error.message.slice(0, 300)}`);
+  return parsed.data;
+}
+
 async function summarize(client, label, period, matches) {
   const body = { ...payload(period, label), games: matchList(matches) };
   if (!client) {
     console.log(JSON.stringify(body, null, 1));
     return null;
   }
+  const prompt = `נתוני ${label}:\n${JSON.stringify(body)}`;
+  if (client === 'subscription') {
+    return { ...summarizeWithSubscription(prompt), model: MODEL, generatedAt: new Date().toISOString() };
+  }
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: 16000,
     system: SYSTEM,
     output_config: { effort: 'low', format: zodOutputFormat(SummarySchema) },
-    messages: [{ role: 'user', content: `נתוני ${label}:\n${JSON.stringify(body)}` }],
+    messages: [{ role: 'user', content: prompt }],
   });
   if (response.stop_reason === 'refusal') throw new Error(`Refused: ${response.stop_details?.explanation || 'no detail'}`);
   if (response.stop_reason === 'max_tokens') throw new Error('Summary cut off at max_tokens');
@@ -106,8 +141,9 @@ async function main() {
   const dayArg = args.includes('--day') ? args[args.indexOf('--day') + 1] : null;
   const dryRun = args.includes('--dry-run');
 
-  if (!dryRun && !process.env.ANTHROPIC_API_KEY) {
-    console.log('::warning::ANTHROPIC_API_KEY is not set, skipping the daily summary.');
+  const useSubscription = Boolean(process.env.CLAUDE_CODE_OAUTH_TOKEN);
+  if (!dryRun && !useSubscription && !process.env.ANTHROPIC_API_KEY) {
+    console.log('::warning::Neither CLAUDE_CODE_OAUTH_TOKEN nor ANTHROPIC_API_KEY is set, skipping the daily summary.');
     return;
   }
 
@@ -117,7 +153,7 @@ async function main() {
   const today = HB.gamingDay(Date.now() / 1000);
   const thisWeek = HB.weekStart(today);
   const store = readStore();
-  const client = dryRun ? null : new Anthropic();
+  const client = dryRun ? null : useSubscription ? 'subscription' : new Anthropic();
 
   const day = dayArg ? awards.days.find((d) => d.key === dayArg) : awards.days.find((d) => d.key < today);
   if (day && (force || !store.days[day.key])) {

@@ -121,7 +121,7 @@
       const aria = sorted ? (state.dir === 'asc' ? 'ascending' : 'descending') : 'none';
       return `<th scope="col" aria-sort="${aria}"><button data-sort="${c.key}">${c.label}${sorted ? `<i aria-hidden="true">${state.dir === 'asc' ? '▲' : '▼'}</i>` : ''}</button></th>`;
     }).join('');
-    const body = rows.map((p) => `<tr>${cols.map((c, i) => {
+    const body = rows.map((p) => `<tr data-name="${esc(p.tag)}">${cols.map((c, i) => {
       const content = c.cell ? c.cell(p) : fmt(valueOf(c, p), c.digits || 0);
       return i === 0 ? `<th scope="row">${content}</th>` : `<td>${content}</td>`;
     }).join('')}</tr>`).join('');

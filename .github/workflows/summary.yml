@@ -1,5 +1,6 @@
 # Every morning at 06:30 Israel time: Claude Haiku writes the per-player summary of the gaming day that just ended
-# (and of the week, on Sunday), then the site is republished. Needs the ANTHROPIC_API_KEY repository secret.
+# (and of the week, on Sunday), then the site is republished.
+# Needs the CLAUDE_CODE_OAUTH_TOKEN secret (from `claude setup-token`, runs on the Claude subscription).
 name: Daily summary
 
 on:
@@ -36,8 +37,12 @@ jobs:
 
       - run: npm ci
 
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
       - name: Write summary with Claude Haiku
         env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DAY: ${{ inputs.day }}
           FORCE: ${{ inputs.force }}
