@@ -37,15 +37,30 @@
   const MIN_SHARE_OF_DAY = 0.5; /* to be day's standout, play at least half the club's matches that day */
 
   const round1 = (n) => Math.round(n * 10) / 10;
-  const isBack = (pos) => ['defender', 'goalkeeper'].includes(String(pos).toLowerCase());
+  /*
+   * EA sometimes lists an outfield player as "goalkeeper" for a match he barely played (0 saves, rating 3.0).
+   * Count a line as a real keeper only when he made a save.
+   */
+  const isRealKeeper = (line) => String(line.pos).toLowerCase() === 'goalkeeper' && (line.saves || 0) > 0;
+  const isBack = (line) => String(line.pos).toLowerCase() === 'defender' || isRealKeeper(line);
+
+  /* The position a player played most in a set of lines; placeholder keeper lines don't count. */
+  function mainPosition(lines) {
+    const counts = lines.reduce((acc, l) => {
+      const pos = String(l.pos).toLowerCase() === 'goalkeeper' && !isRealKeeper(l) ? null : l.pos;
+      return pos ? { ...acc, [pos]: (acc[pos] || 0) + 1 } : acc;
+    }, {});
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    return top ? top[0] : lines[0]?.pos;
+  }
 
   /** Index for one player line in one match, with points per group. */
   function performanceIndex(line, match) {
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
     WEIGHTS.forEach(([key, pts, group]) => { parts[group] += (line[key] || 0) * pts; });
     const resultBonus = match.result === 'W' ? WIN_BONUS : match.result === 'D' ? DRAW_BONUS : 0;
-    const cleanSheet = isBack(line.pos) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
-    const gk = String(line.pos).toLowerCase() === 'goalkeeper' ? (line.goalsconceded || 0) * GK_CONCEDED : 0;
+    const cleanSheet = isBack(line) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
+    const gk = isRealKeeper(line) ? (line.goalsconceded || 0) * GK_CONCEDED : 0;
     parts.team = resultBonus + cleanSheet + gk;
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
     return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded };
@@ -92,7 +107,7 @@
       const t = { ...totals, games };
       return {
         name,
-        pos: log[0].line.pos,
+        pos: mainPosition(log.map((e) => e.line)),
         games,
         wins: log.filter((e) => e.match.result === 'W').length,
         index: round1(log.reduce((s, e) => s + e.pi.score, 0) / games),

@@ -34,8 +34,8 @@ const SummarySchema = z.object({
       label: z.string().describe('שם הנתון בעברית, קצר'),
       value: z.string().describe('הערך כפי שמופיע בנתונים, למשל "63%" או "12"'),
     })).describe('4-6 הנתונים שעליהם נשענת המסקנה'),
-    strengths: z.array(z.string()).describe('1-3 נקודות חוזק, כל אחת עם מספר'),
-    critique: z.array(z.string()).describe('1-3 הערות ביקורת עניינית, כל אחת עם מספר'),
+    strengths: z.array(z.string()).describe('1-3 נקודות חוזק, כל אחת עם מספר ועם מה שזה נותן לקבוצה'),
+    critique: z.array(z.string()).describe('1-3 הערות ביקורת, כל אחת עם מספר ועם ההשפעה על הקבוצה: מה זה עולה לנו או מה זה נותן'),
     focus: z.array(z.string()).describe('1-3 דברים להמשיך להתמקד בהם ב-10 המשחקים הבאים, מעשיים'),
   })),
 });
@@ -48,6 +48,8 @@ const SYSTEM = `אתה אנליסט של קבוצת EA SPORTS FC Pro Clubs בש�
 - כל טענה נשענת על מספר מהנתונים. אסור להמציא נתון שלא קיים.
 - אחוזים מעתיקים מ-efficiency כמו שהם. tacklesLost הם תיקולים שנכשלו, כלומר ניסיונות התיקול הם tacklesWon ועוד tacklesLost.
 - שחקן עם מעט משחקים: לציין שהמדגם קטן.
+- לכל ביקורת ולכל חוזקה להסביר את ההשפעה על הקבוצה, בשפה מקצועית של מאמן. למשל: איבוד בשליש ההגנה פותח מתפרצת ליריבה קרוב לשער שלנו; איבוד בשליש ההתקפה עוצר מתקפה ומחזיר את היריבה למשחק; ניצול מצבים נמוך מבזבז את העבודה של הקבוצה שבנתה את המצב; כרטיס צהוב מגביל את השחקן בתיקולים ומסכן הרחקה; חטיפות וזכיות בכדור מתחילות מתקפות ומורידות לחץ מההגנה.
+- העמדה (position) היא העמדה שהשחקן שיחק בה הכי הרבה. לא לקרוא לשחקן שוער אם העמדה שלו אינה שוער, ולא לשפוט שחקן שדה לפי הצלות.
 - טון ענייני וחברי, בלי הגזמות ובלי אימוג'י. משפטים קצרים.
 - להחזיר שחקן אחד לכל שחקן בנתונים, באותו סדר.`;
 
@@ -57,13 +59,15 @@ const KEY_TOTALS = [
   'foulsConceded', 'yellows', 'redcards', 'saves', 'beats', 'dribbles',
 ];
 
+const POS_HE = { goalkeeper: 'שוער', defender: 'הגנה', midfielder: 'קישור', forward: 'התקפה' };
+
 function payload(period, label) {
   return {
     period: label,
     matchesPlayed: period.matches,
     standout: period.winner?.name || null,
     players: period.rows.map((r) => ({
-      name: r.name, position: r.pos, games: r.games, wins: r.wins, index: r.index, bestMatchIndex: r.best,
+      name: r.name, position: POS_HE[r.pos] || r.pos, games: r.games, wins: r.wins, index: r.index, bestMatchIndex: r.best,
       indexBreakdownPerMatch: r.parts,
       totals: Object.fromEntries(KEY_TOTALS.map((k) => [k, r.totals[k] || 0])),
       efficiency: r.efficiency,
