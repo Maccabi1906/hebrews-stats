@@ -1,0 +1,80 @@
+/* Shared helpers. Classic script (not a module) so index.html works from file://. */
+(function () {
+  'use strict';
+
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const fmt = (n, digits = 0) =>
+    Number(n).toLocaleString('he-IL', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+  const pct = (part, whole, digits = 0) => (whole > 0 ? fmt((part / whole) * 100, digits) + '%' : '—');
+
+  const per = (part, whole, digits = 2) => (whole > 0 ? fmt(part / whole, digits) : '—');
+
+  const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
+
+  /* EA stores kit colours as 24-bit integers. */
+  const intToHex = (v) => '#' + num(v).toString(16).padStart(6, '0');
+
+  const CREST_BASE =
+    'https://eafc24.content.easports.com/fifa/fltOnlineAssets/24B23FDE-7835-41C2-87A2-F453DFDB2E82/2024/fcweb/crests/256x256/l';
+  const crestUrl = (assetId) => CREST_BASE + encodeURIComponent(assetId) + '.png';
+
+  const DATE_FMT = new Intl.DateTimeFormat('he-IL', {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem',
+  });
+  const formatDate = (unixSeconds) => DATE_FMT.format(new Date(unixSeconds * 1000));
+
+  /* Hebrew relative time with the singular/dual forms Intl gets wrong ("לפני שעה (1)"). */
+  const HE_UNITS = [
+    { secs: 31557600, one: 'שנה', two: 'שנתיים', many: 'שנים' },
+    { secs: 2629800, one: 'חודש', two: 'חודשיים', many: 'חודשים' },
+    { secs: 604800, one: 'שבוע', two: 'שבועיים', many: 'שבועות' },
+    { secs: 86400, one: 'יום', two: 'יומיים', many: 'ימים' },
+    { secs: 3600, one: 'שעה', two: 'שעתיים', many: 'שעות' },
+    { secs: 60, one: 'דקה', two: 'שתי דקות', many: 'דקות' },
+  ];
+  const timeAgo = (unixSeconds) => {
+    const diff = Math.max(0, Date.now() / 1000 - unixSeconds);
+    const unit = HE_UNITS.find((u) => diff >= u.secs);
+    if (!unit) return 'עכשיו';
+    const n = Math.floor(diff / unit.secs);
+    if (n === 1) return unit.one === 'יום' ? 'אתמול' : `לפני ${unit.one}`;
+    if (n === 2) return `לפני ${unit.two}`;
+    return `לפני ${n} ${unit.many}`;
+  };
+
+  /* W-D-L as three labelled numbers, so the order never depends on text direction. */
+  const recordHtml = (w, d, l) =>
+    `<span class="wdl"><span class="wdl-w">${fmt(w)}<small>נ׳</small></span><span class="wdl-d">${fmt(d)}<small>ת׳</small></span><span class="wdl-l">${fmt(l)}<small>ה׳</small></span></span>`;
+
+  const POSITIONS = {
+    goalkeeper: 'שוער', defender: 'הגנה', midfielder: 'קישור', forward: 'התקפה',
+  };
+  const posLabel = (p) => POSITIONS[String(p).toLowerCase()] || p || '—';
+
+  /* EA nation ids for the nations present in this squad; unknown ids fall back to the number. */
+  const NATIONS = { 14: 'אנגליה', 18: 'צרפת', 21: 'גרמניה', 26: 'ישראל', 27: 'איטליה', 45: 'ספרד', 54: 'ברזיל' };
+  const nationLabel = (id) => NATIONS[num(id)] || `מדינה ${esc(id)}`;
+
+  const RESULT_LABEL = { W: 'ניצחון', D: 'תיקו', L: 'הפסד' };
+  const RESULT_SHORT = { W: 'נ', D: 'ת', L: 'ה' };
+
+  /* Score text that stays "ours–theirs" left-to-right inside Hebrew text. */
+  const scoreText = (gf, ga) => `\u2066${gf}–${ga}\u2069`;
+
+  const ratingClass = (r) => (r >= 8 ? 'r-high' : r >= 7 ? 'r-mid' : 'r-low');
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+
+  window.HB = Object.assign(window.HB || {}, {
+    esc, num, fmt, pct, per, signed, intToHex, crestUrl, formatDate, timeAgo,
+    posLabel, nationLabel, scoreText, recordHtml, RESULT_LABEL, RESULT_SHORT, ratingClass, $,
+  });
+})();

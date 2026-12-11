@@ -1,0 +1,65 @@
+# Every hour: pull fresh Pro Clubs data from EA, commit it, and publish the site to GitHub Pages.
+name: Update stats
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch EA data
+        id: fetch
+        continue-on-error: true
+        run: bash fetch-data.sh
+
+      - name: Commit new data
+        run: |
+          git config user.name "hebrews-stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "chore: update EA data"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+      # The site still deploys with the last good data; this only marks the run red so a block by EA is noticed.
+      - name: Report EA fetch failure
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "::error::Some EA endpoints failed. The page was published with the last good data."
+          exit 1

@@ -1,0 +1,128 @@
+/* Full player profile in a <dialog>: every career field EA returns, decoded stats from stored matches, match log. */
+(function () {
+  'use strict';
+  const { esc, fmt, per, pct, $, posLabel, nationLabel, ratingClass, formatDate, RESULT_SHORT, RESULT_LABEL, STAT_GROUPS, statValue } = window.HB;
+
+  const tile = (value, label) => `<div class="pp-tile"><b>${value}</b><span>${label}</span></div>`;
+
+  function careerTiles(p) {
+    return [
+      tile(fmt(p.games), 'משחקים במועדון'),
+      tile(fmt(p.goals), 'שערים'),
+      tile(fmt(p.assists), 'בישולים'),
+      tile(fmt(p.goals + p.assists), 'שערים + בישולים'),
+      tile(per(p.goals, p.games), 'שערים למשחק'),
+      tile(per(p.assists, p.games), 'בישולים למשחק'),
+      tile(`<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>`, 'ציון ממוצע'),
+      tile(fmt(p.motm), `שחקן המשחק (${pct(p.motm, p.games)})`),
+      tile(`${p.winRate}%`, 'אחוז ניצחונות'),
+      tile(fmt(p.passesMade), 'מסירות מוצלחות'),
+      tile(per(p.passesMade, p.games, 1), 'מסירות למשחק'),
+      tile(`${p.passPct}%`, 'דיוק מסירות'),
+      tile(fmt(p.tackles), 'תיקולים מוצלחים'),
+      tile(`${p.tacklePct}%`, 'הצלחת תיקולים'),
+      tile(`${p.shotPct}%`, 'הצלחת בעיטות'),
+      tile(fmt(p.cleanSheets), 'שערים נקיים'),
+      tile(fmt(p.redCards), 'כרטיסים אדומים'),
+      tile(fmt(p.careerGames), 'משחקים בקריירה (EA)'),
+    ].join('');
+  }
+
+  function groupCards(recent) {
+    const minutes = (recent.secondsPlayed || 0) / 60;
+    return STAT_GROUPS.filter((g) => g.key !== 'general').map((g) => {
+      const rows = g.stats.map(([key, label, isPct]) => {
+        const total = statValue(recent, key);
+        if (isPct) return `<tr><th scope="row">${label}</th><td colspan="3">${total}%</td></tr>`;
+        return `<tr><th scope="row">${label}</th><td>${fmt(total)}</td><td>${per(total, recent.games, 1)}</td><td>${minutes ? fmt((total / minutes) * 90, 1) : '—'}</td></tr>`;
+      }).join('');
+      return `<section class="pp-group" aria-label="${g.label}">
+        <h4>${g.label}</h4>
+        <table class="pp-table"><thead><tr><th scope="col">נתון</th><th scope="col">סה״כ</th><th scope="col">למשחק</th><th scope="col">ל-90 דק׳</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </section>`;
+    }).join('');
+  }
+
+  function ratingChart(log) {
+    const pts = [...log].reverse();
+    if (pts.length < 2) return '';
+    const W = 640, H = 170, pad = 28, lo = 5, hi = 10;
+    const x = (i) => W - pad - (i / (pts.length - 1)) * (W - pad * 2);
+    const y = (r) => H - pad - ((Math.min(hi, Math.max(lo, r)) - lo) / (hi - lo)) * (H - pad * 2);
+    const grid = [6, 7, 8, 9, 10].map((g) => `<line class="grid" x1="${pad}" x2="${W - pad}" y1="${y(g)}" y2="${y(g)}"/><text class="tick" x="${W - pad + 6}" y="${y(g) + 4}">${g}</text>`).join('');
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.line.rating).toFixed(1)}`).join('');
+    const dots = pts.map((p, i) => `<g class="mark" tabindex="0" data-tip="${esc(`${formatDate(p.match.timestamp)} · מול ${p.match.opponent.name} · ציון ${p.line.rating.toFixed(1)}`)}">
+      <circle class="hit" cx="${x(i)}" cy="${y(p.line.rating)}" r="14"/>
+      <circle class="pp-dot pp-dot-${p.match.result}" cx="${x(i)}" cy="${y(p.line.rating)}" r="5"/></g>`).join('');
+    return `<figure class="pp-chart chart"><figcaption>ציון בכל משחק, מהישן (ימין) לחדש</figcaption>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="ציונים לאורך המשחקים">${grid}<path class="pp-line" d="${line}"/>${dots}</svg></figure>`;
+  }
+
+  function matchLog(log) {
+    const rows = log.map(({ match: m, line: l }) => `<tr>
+      <td>${formatDate(m.timestamp)}</td>
+      <th scope="row"><bdi>${esc(m.opponent.name)}</bdi></th>
+      <td><span class="pp-res pp-res-${m.result}" aria-label="${RESULT_LABEL[m.result]}">${RESULT_SHORT[m.result]}</span> <bdi dir="ltr">${m.gf}–${m.ga}</bdi></td>
+      <td><span class="rating ${ratingClass(l.rating)}">${l.rating.toFixed(1)}</span>${l.mom ? ' <span class="motm">★</span>' : ''}</td>
+      <td>${l.goals}</td><td>${l.assists}</td>
+      <td>${l.shots} <small>(${l.shotsOn})</small></td>
+      <td>${l.passesmade}/${l.passattempts}</td>
+      <td>${l.dribbles}</td>
+      <td>${l.tacklesmade}/${l.tackleattempts}</td>
+      <td>${l.interceptions}</td>
+      <td>${l.possessionLost}</td>
+      <td>${Math.round(l.secondsPlayed / 60)}′</td>
+    </tr>`).join('');
+    return `<div class="table-wrap"><table class="stats-table pp-log">
+      <thead><tr><th scope="col">תאריך</th><th scope="col">יריב</th><th scope="col">תוצאה</th><th scope="col">ציון</th><th scope="col">ש׳</th><th scope="col">ב׳</th><th scope="col">בעיטות (למסגרת)</th><th scope="col">מסירות</th><th scope="col">דריבלים</th><th scope="col">תיקולים</th><th scope="col">חטיפות</th><th scope="col">איבודים</th><th scope="col">דקות</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }
+
+  function panelHtml(p) {
+    const r = p.recent;
+    return `
+      <header class="pp-head">
+        <span class="pc-ovr">${p.overall || '—'}</span>
+        <div>
+          <h2 id="pp-title"><bdi>${esc(p.proName)}</bdi></h2>
+          <p><bdi>${esc(p.tag)}</bdi>, ${posLabel(p.pos)}, ${nationLabel(p.nation)}${p.height ? `, ${p.height} ס״מ` : ''}</p>
+        </div>
+        <button class="pp-close" type="button" data-close aria-label="סגירה">✕</button>
+      </header>
+      <section class="pp-section"><h3>קריירה במועדון</h3><div class="pp-tiles">${careerTiles(p)}</div></section>
+      ${r ? `
+        <section class="pp-section">
+          <h3>מהמשחקים השמורים</h3>
+          <p class="pp-sub">${fmt(r.games)} משחקים, ${fmt(Math.round(r.secondsPlayed / 60))} דקות, ${fmt(r.wins)} ניצחונות. נתונים מפורטים מתוך אירועי המשחק של EA.</p>
+          ${ratingChart(r.log)}
+          <div class="pp-groups">${groupCards(r)}</div>
+        </section>
+        <section class="pp-section"><h3>משחק אחרי משחק</h3>${matchLog(r.log)}</section>`
+      : '<section class="pp-section"><p class="muted">השחקן לא שיחק באף אחד מהמשחקים השמורים, אז אין נתונים מפורטים.</p></section>'}`;
+  }
+
+  function setupPlayerPanel(squad) {
+    const dialog = $('#player-panel');
+    const body = $('#player-panel-body');
+    let opener = null;
+    const open = (tag, trigger) => {
+      const p = squad.find((s) => s.tag === tag);
+      if (!p) return;
+      opener = trigger;
+      body.innerHTML = panelHtml(p);
+      dialog.showModal();
+      body.scrollTop = 0;
+    };
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('[data-player]');
+      if (trigger) open(trigger.dataset.player, trigger);
+    });
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
+    });
+    dialog.addEventListener('close', () => opener?.focus());
+  }
+
+  window.HB = Object.assign(window.HB, { setupPlayerPanel });
+})();

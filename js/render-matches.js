@@ -1,0 +1,147 @@
+/* Recent matches: summary strip, goals chart, type tabs, and expandable box scores. */
+(function () {
+  'use strict';
+  const { esc, fmt, pct, per, $, recordHtml, STAT_GROUPS, statValue, RESULT_LABEL, RESULT_SHORT, formatDate, timeAgo, crestUrl, posLabel, ratingClass, MATCH_TYPES } = window.HB;
+
+  function renderSummary(matches) {
+    const count = (r) => matches.filter((m) => m.result === r).length;
+    const gf = matches.reduce((s, m) => s + m.gf, 0);
+    const ga = matches.reduce((s, m) => s + m.ga, 0);
+    const shots = matches.reduce((s, m) => s + m.ourTotals.shots, 0);
+    const pm = matches.reduce((s, m) => s + m.ourTotals.passesmade, 0);
+    const pa = matches.reduce((s, m) => s + m.ourTotals.passattempts, 0);
+    const items = [
+      [recordHtml(count('W'), count('D'), count('L')), 'מאזן'],
+      [per(gf, matches.length, 1), 'שערים למשחק'],
+      [per(ga, matches.length, 1), 'ספיגות למשחק'],
+      [pct(gf, shots), 'המרת בעיטות'],
+      [pct(pm, pa), 'דיוק מסירות'],
+    ];
+    $('#match-summary').innerHTML = items.map(([v, l]) =>
+      `<div class="ms-item"><span class="ms-value">${v}</span><span class="ms-label">${l}</span></div>`).join('');
+  }
+
+  /* [label, key, lowerIsBetter?] — values come from team totals via statValue. */
+  const COMPARE = [
+    ['בעיטות', 'shots'], ['בעיטות למסגרת', 'shotsOn'], ['מסירות מוצלחות', 'passesmade'],
+    ['דיוק מסירות %', 'passPct'], ['כדורי עומק', 'throughBalls'], ['דריבלים מוצלחים', 'dribbles'],
+    ['תיקולים מוצלחים', 'tacklesmade'], ['הצלחת תיקולים %', 'tacklePct'], ['חטיפות', 'interceptions'],
+    ['זכיות בכדור', 'possessionWon'], ['איבודים', 'possessionLost', true], ['עבירות', 'foulsConceded', true],
+    ['הצלות', 'saves'], ['ציון ממוצע', 'rating'],
+  ];
+
+  function compareBars(m) {
+    return `<div class="compare">${COMPARE.map(([label, key, lowerIsBetter]) => {
+      const us = statValue(m.ourTotals, key);
+      const them = statValue(m.oppTotals, key);
+      const total = us + them || 1;
+      const digits = key === 'rating' ? 1 : 0;
+      const better = lowerIsBetter ? us < them : us > them;
+      return `<div class="cmp-row${better ? ' cmp-better' : ''}">
+        <span class="cmp-us">${fmt(us, digits)}</span>
+        <span class="cmp-label">${label}</span>
+        <span class="cmp-them">${fmt(them, digits)}</span>
+        <span class="cmp-track"><i class="cmp-bar-us" style="width:${(us / total) * 100}%"></i><i class="cmp-bar-them" style="width:${(them / total) * 100}%"></i></span>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  function cell(p, key, isPct) {
+    const v = statValue(p, key);
+    if (key === 'rating') return `<span class="rating ${ratingClass(v)}">${v.toFixed(1)}</span>`;
+    return isPct ? `${v}%` : fmt(v);
+  }
+
+  /* One team's lineup for one stat group; the totals row sums the team (rating = average). */
+  function lineupTable(players, totals, caption, groupKey) {
+    if (!players.length) return '';
+    const group = STAT_GROUPS.find((g) => g.key === groupKey) || STAT_GROUPS[0];
+    const head = group.stats.map(([, label, isPct]) => `<th scope="col">${label}${isPct ? ' %' : ''}</th>`).join('');
+    const rows = players.map((p) => `<tr>
+      <th scope="row"><bdi>${esc(p.name)}</bdi>${p.mom ? ' <span class="motm" title="שחקן המשחק">★</span>' : ''}<small>${posLabel(p.pos)}</small></th>
+      ${group.stats.map(([key, , isPct]) => `<td>${cell(p, key, isPct)}</td>`).join('')}
+    </tr>`).join('');
+    const foot = `<tr class="lineup-total"><th scope="row">סה״כ</th>${group.stats.map(([key, , isPct]) =>
+      `<td>${key === 'minutes' ? '' : cell(totals, key, isPct)}</td>`).join('')}</tr>`;
+    return `<div class="lineup-wrap"><table class="lineup"><caption>${caption}</caption>
+      <thead><tr><th scope="col">שחקן</th>${head}</tr></thead>
+      <tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+  }
+
+  function lineups(m, groupKey) {
+    return lineupTable(m.ourPlayers, m.ourTotals, 'The Hebrews', groupKey) +
+      lineupTable(m.oppPlayers, m.oppTotals, esc(m.opponent.name), groupKey);
+  }
+
+  const groupTabs = (matchId) => `<div class="tabs tabs-sm" role="tablist" aria-label="קטגוריית סטטיסטיקה">${STAT_GROUPS.map((g, i) =>
+    `<button role="tab" class="tab" aria-selected="${i === 0}" data-group="${g.key}" data-match="${esc(matchId)}">${g.label}</button>`).join('')}</div>`;
+
+  function matchItem(m) {
+    const typeLabel = MATCH_TYPES.find((t) => t.key === m.type)?.label || '';
+    const oppCrest = m.opponent.crest
+      ? `<img class="opp-crest" src="${crestUrl(m.opponent.crest)}" width="36" height="36" alt="" loading="lazy" onerror="this.remove()">`
+      : '';
+    return `<li class="match match-${m.result}">
+      <details>
+        <summary>
+          <span class="m-res" aria-label="${RESULT_LABEL[m.result]}">${RESULT_SHORT[m.result]}</span>
+          <span class="m-score" dir="ltr">${m.gf}<i>–</i>${m.ga}</span>
+          <span class="m-opp">${oppCrest}<span><bdi>${esc(m.opponent.name)}</bdi><small>${typeLabel}${m.dnf ? ', הסתיים בעזיבה' : ''}</small></span></span>
+          <span class="m-when"><time datetime="${new Date(m.timestamp * 1000).toISOString()}">${formatDate(m.timestamp)}</time><small>${timeAgo(m.timestamp)}</small></span>
+          <span class="m-motm">${m.motm ? `<span class="motm">★</span> <bdi>${esc(m.motm.name)}</bdi>` : ''}</span>
+        </summary>
+        <div class="box">
+          ${compareBars(m)}
+          ${groupTabs(m.id)}
+          <div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>
+        </div>
+      </details>
+    </li>`;
+  }
+
+  function renderMatchList(matches, type) {
+    const list = type === 'all' ? matches : matches.filter((m) => m.type === type);
+    $('#match-list').innerHTML = list.length
+      ? list.map(matchItem).join('')
+      : '<li class="empty">אין משחקים מהסוג הזה בארכיון.</li>';
+  }
+
+  function renderMatches(matches) {
+    const oldest = matches[matches.length - 1];
+    $('#matches-sub').textContent = matches.length
+      ? `${fmt(matches.length)} משחקים שמורים בארכיון, מאז ${formatDate(oldest.timestamp)}. לחצו על משחק כדי לראות את הסטטיסטיקה המלאה.`
+      : 'עדיין אין משחקים שמורים.';
+    renderSummary(matches);
+    const shown = matches.slice(0, 12);
+    const gf = shown.reduce((s, x) => s + x.gf, 0);
+    const ga = shown.reduce((s, x) => s + x.ga, 0);
+    $('#goals-total').innerHTML = `ב-${fmt(shown.length)} המשחקים: כבשנו <b>${fmt(gf)}</b>, ספגנו <b>${fmt(ga)}</b>, הפרש <b><bdi>${gf - ga > 0 ? '+' : ''}${fmt(gf - ga)}</bdi></b>`;
+    $('#goals-chart').innerHTML = window.HB.goalsChart(shown);
+
+    const tabs = [{ key: 'all', label: 'הכול' }, ...MATCH_TYPES];
+    const tabRoot = $('#match-tabs');
+    tabRoot.innerHTML = tabs.map((t, i) => {
+      const n = t.key === 'all' ? matches.length : matches.filter((m) => m.type === t.key).length;
+      return `<button role="tab" class="tab" aria-selected="${i === 0}" data-type="${t.key}">${t.label} <span class="count">${n}</span></button>`;
+    }).join('');
+    tabRoot.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-type]');
+      if (!btn) return;
+      tabRoot.querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      renderMatchList(matches, btn.dataset.type);
+    });
+    renderMatchList(matches, 'all');
+
+    $('#match-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-group]');
+      if (!btn) return;
+      const m = matches.find((x) => String(x.id) === btn.dataset.match);
+      const box = btn.closest('.box');
+      if (!m || !box) return;
+      box.querySelectorAll('[data-group]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      box.querySelector('[data-lineups]').innerHTML = lineups(m, btn.dataset.group);
+    });
+  }
+
+  window.HB = Object.assign(window.HB, { renderMatches });
+})();

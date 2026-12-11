@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Hebrews · Pro Clubs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="https://eafc24.content.easports.com/fifa/fltOnlineAssets/24B23FDE-7835-41C2-87A2-F453DFDB2E82/2024/fcweb/crests/256x256/l99090705.png">
+</head>
+<body>
+  <a class="skip" href="#main">דילוג לתוכן</a>
+
+  <header class="hero" id="top" aria-labelledby="club-name">
+    <div class="hero-stripes" aria-hidden="true"></div>
+    <div class="hero-inner wrap">
+      <img class="crest" id="crest" width="168" height="168" alt="הסמל של The Hebrews" fetchpriority="high">
+      <div class="hero-text">
+        <p class="hero-meta" id="hero-meta"></p>
+        <h1 id="club-name" class="club-name" lang="en">The Hebrews</h1>
+        <p class="hero-record" id="hero-record"></p>
+      </div>
+      <aside class="hero-side" aria-label="מצב נוכחי">
+        <div class="hero-sr"><span class="hero-sr-num" id="hero-sr"></span><span class="hero-sr-label">דירוג כישורים</span></div>
+        <div class="hero-sr"><span class="hero-sr-num" id="hero-div"></span><span class="hero-sr-label">ליגה נוכחית</span></div>
+      </aside>
+    </div>
+    <div class="wrap form-strip">
+      <h2 class="form-title">10 המשחקים האחרונים</h2>
+      <ol class="form-pills" id="form-pills"></ol>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="ניווט בעמוד">
+    <div class="wrap nav-inner">
+      <a href="#overview">סקירה</a>
+      <a href="#standings">מיקום</a>
+      <a href="#matches">משחקים</a>
+      <a href="#squad">סגל</a>
+      <a href="#table">טבלת שחקנים</a>
+      <a href="#records">שיאים</a>
+      <span class="nav-fetched" id="nav-fetched"></span>
+    </div>
+  </nav>
+
+  <main id="main">
+    <section class="section wrap" id="overview" aria-labelledby="overview-h">
+      <div class="section-head">
+        <h2 id="overview-h">סקירת המועדון</h2>
+        <p class="section-sub">כל המשחקים של המועדון ב-EA, ליגה ופלייאוף יחד.</p>
+      </div>
+      <div class="bento" id="bento"></div>
+    </section>
+
+    <section class="section wrap" id="standings" aria-labelledby="standings-h">
+      <div class="section-head">
+        <h2 id="standings-h">מיקום בטבלאות</h2>
+        <p class="section-sub">הליגה שלנו, האזור והטבלאות העולמיות. בכל טבלה מתפרסמים רק 100 המובילים, אז מחוץ להם מוצג כמה חסר כדי להיכנס.</p>
+      </div>
+      <div class="st-cards" id="standings-cards"></div>
+      <div class="panel st-gauges" id="standings-gauges"></div>
+      <div class="panel st-table-panel">
+        <div class="tabs" role="tablist" aria-label="טבלת השוואה" id="standings-tabs"></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="טבלת מיקום">
+          <table class="stats-table st-table" id="standings-table"></table>
+        </div>
+        <p class="panel-sub st-table-note" id="standings-note"></p>
+      </div>
+      <div class="split">
+        <article class="panel" aria-labelledby="ladder-h">
+          <h3 id="ladder-h">סולם הליגות</h3>
+          <p class="panel-sub">ליגה 1 היא הגבוהה. ליד כל ליגה: כמה נקודות צריך בעונה כדי להישאר בה, לעלות ממנה ולזכות באליפות.</p>
+          <ol class="ladder" id="ladder"></ol>
+        </article>
+        <article class="panel" aria-labelledby="season-h">
+          <h3 id="season-h">הדירוג הרשמי של EA</h3>
+          <p class="panel-sub">העונה הנוכחית לצד המאזן המצטבר בטבלת הדירוג.</p>
+          <div id="season"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section wrap" id="matches" aria-labelledby="matches-h">
+      <div class="section-head">
+        <h2 id="matches-h">משחקים אחרונים</h2>
+        <p class="section-sub" id="matches-sub"></p>
+      </div>
+      <div class="match-summary" id="match-summary"></div>
+      <figure class="panel chart-panel">
+        <figcaption class="gc-head">
+          <span>תוצאות המשחקים: כמה כבשנו וכמה ספגנו</span>
+          <span class="legend"><span><i class="sw sw-gf"></i>שערים של The Hebrews</span><span><i class="sw sw-ga"></i>שערים של היריב</span></span>
+        </figcaption>
+        <p class="gc-total" id="goals-total"></p>
+        <div id="goals-chart" class="chart"></div>
+        <p class="gc-note">המשחק הכי ישן בצד ימין, החדש בצד שמאל. מעבר עם העכבר על משחק מציג את הפרטים.</p>
+      </figure>
+      <div class="tabs" role="tablist" aria-label="סוג משחק" id="match-tabs"></div>
+      <ol class="match-list" id="match-list"></ol>
+    </section>
+
+    <section class="section wrap" id="squad" aria-labelledby="squad-h">
+      <div class="section-head">
+        <h2 id="squad-h">הסגל</h2>
+        <p class="section-sub">נתוני קריירה מהמועדון. לחצו על "כל הנתונים" לפרופיל המלא של השחקן.</p>
+      </div>
+      <div class="squad" id="squad-grid"></div>
+    </section>
+
+    <section class="section wrap" id="table" aria-labelledby="table-h">
+      <div class="section-head">
+        <h2 id="table-h">טבלת שחקנים</h2>
+        <p class="section-sub">לחצו על כותרת עמודה כדי למיין.</p>
+      </div>
+      <div class="table-controls">
+        <div class="tabs" role="tablist" aria-label="טווח נתונים" id="table-scope"></div>
+        <div class="chips" role="group" aria-label="סינון לפי עמדה" id="table-pos"></div>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="table-h">
+        <table class="stats-table" id="stats-table"></table>
+      </div>
+    </section>
+
+    <section class="section wrap" id="records" aria-labelledby="records-h">
+      <div class="section-head">
+        <h2 id="records-h">שיאים ומובילים</h2>
+        <p class="section-sub">מובילי קטגוריה מתוך נתוני הקריירה (מינימום 20 משחקים), ושיאי משחק בודד מתוך המשחקים השמורים.</p>
+      </div>
+      <div class="leaders" id="leaders"></div>
+      <figure class="panel chart-panel">
+        <figcaption>שערים ובישולים לכל שחקן, כל הזמנים</figcaption>
+        <div class="legend" aria-hidden="true">
+          <span><i class="sw sw-goals"></i>שערים</span>
+          <span><i class="sw sw-assists"></i>בישולים</span>
+        </div>
+        <div id="ga-chart" class="chart"></div>
+      </figure>
+      <div class="single-records" id="single-records"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>הנתונים נמשכים מה-API הציבורי של EA SPORTS FC Pro Clubs. EA שומרת רק את 10 המשחקים האחרונים מכל סוג, ולכן הסקריפט שומר ארכיון משלו.</p>
+      <p>לרענון: <code dir="ltr">./fetch-data.sh</code> ואז לרענן את הדף.</p>
+      <p id="footer-fetched"></p>
+    </div>
+  </footer>
+
+  <dialog class="player-panel" id="player-panel" aria-labelledby="pp-title">
+    <div class="pp-body" id="player-panel-body"></div>
+  </dialog>
+
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+
+  <script src="data/hebrews.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/render-overview.js"></script>
+  <script src="js/render-matches.js"></script>
+  <script src="js/render-squad.js"></script>
+  <script src="js/render-standings.js"></script>
+  <script src="js/player-panel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
