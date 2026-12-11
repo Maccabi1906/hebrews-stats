@@ -43,6 +43,13 @@ export const FINISHING = `ניצול מצבים (שערים מתוך בעיטו�
 - בסיכום משחק, ניצול המצבים של שתי הקבוצות הוא חלק מההסבר לתוצאה.
 - ב-EA אין נתון של מצב אחד על אחד מול השוער, ולכן מסתמכים על בעיטות, בעיטות למסגרת ושערים.`;
 
+/* A number far from the rest of the squad, good or bad, is what the coach leads with. */
+export const EMPHASIS = `מספר חריג לעומת שאר השחקנים, לטובה או לרעה, חייב לקבל דגש. בנתונים של כל שחקן יש "מספרים חריגים לעומת שאר השחקנים", והם מחושבים בשבילך:
+- מספר חריג לרעה או לטובה נכנס למשפט הראשון של המסקנה על השחקן, ומקבל משקל מרכזי בחוזקות או בביקורת ובמשימה.
+- תמיד כותבים אותו בהשוואה לשאר, בשפה פשוטה: "45 איבודים, כמעט פי שניים מכל שחקן אחר בקבוצה", ולא רק המספר לבדו.
+- מספר חריג לטובה מקבל שבח ברור, ומספר חריג לרעה מקבל ביקורת חדה עם ההשפעה על הקבוצה ומשימה לתיקון.
+- אם אין לשחקן מספרים חריגים, אין צורך להמציא.`;
+
 export const SYSTEM = `אתה המאמן של The Hebrews, קבוצת EA SPORTS FC Pro Clubs. השחקנים קוראים את מה שאתה כותב כמו שיחת מאמן בחדר ההלבשה, ומקבלים ממך החלטות והכוונה.
 הקול: מאמן מקצועי, ישיר והוגן. מדבר בגוף ראשון אל הקבוצה ("אנחנו", "אני רוצה לראות"), ואל כל שחקן ישירות בגוף שני ("אתה"). דורש ולא מתחנף, מפרגן כשמגיע, ולא מקטין בעיות.
 כל ביקורת נגמרת במה שאני מצפה שישתנה, במשימה ברורה על המגרש. כל שבח אומר מה זה נותן לקבוצה ולמה להמשיך בזה.
@@ -52,6 +59,7 @@ export const SYSTEM = `אתה המאמן של The Hebrews, קבוצת EA SPORTS 
 הציון של EA לא משמש אותנו ואין להזכיר אותו.
 ${STYLE}
 ${FINISHING}
+${EMPHASIS}
 
 מילון מונחים (להשתמש במילים האלה בדיוק):
 - בישול: המסירה האחרונה לפני שער.
@@ -104,6 +112,47 @@ function percentages(t, games) {
   };
 }
 
+/*
+ * Numbers that stand out from the rest of the squad, for or against, computed here so the coach is handed them ready.
+ * A stat is exceptional when a player's value per match is far from the average of the OTHER players and the gap is
+ * big enough to matter. Whether high is good or bad depends on the stat.
+ */
+const GOOD_WHEN_HIGH = ['goals', 'assists', 'secondAssists', 'throughBalls', 'tacklesmade', 'interceptions', 'possessionWon', 'passesmade', 'shotsOn'];
+const BAD_WHEN_HIGH = ['possessionLost', 'lostDef', 'lostMid', 'lostAtt', 'foulsConceded', 'yellows'];
+const TOTAL_LABEL = Object.fromEntries(TOTALS_HE);
+const OUTLIER_RATIO = 1.5; /* this many times the others' average, or this fraction of it */
+
+/**
+ * @param items  [{ name, perMatch: { key: value } }]
+ * @param minDiff the smallest gap (per match) that counts, so tiny numbers aren't called exceptional
+ */
+export function outliers(items, minDiff) {
+  const round1 = (n) => Math.round(n * 10) / 10;
+  return Object.fromEntries(items.map((it) => {
+    const others = items.filter((o) => o.name !== it.name);
+    const found = [...GOOD_WHEN_HIGH, ...BAD_WHEN_HIGH].flatMap((key) => {
+      const v = it.perMatch[key] || 0;
+      const mean = others.reduce((t, o) => t + (o.perMatch[key] || 0), 0) / Math.max(1, others.length);
+      const highIsGood = GOOD_WHEN_HIGH.includes(key);
+      const high = v >= mean * OUTLIER_RATIO && v - mean >= Math.max(minDiff, mean * 0.3);
+      const low = mean > 0 && v <= mean / OUTLIER_RATIO && mean - v >= Math.max(minDiff, mean * 0.3);
+      if (!high && !low) return [];
+      const rank = items.every((o) => o.name === it.name || (high ? (o.perMatch[key] || 0) < v : (o.perMatch[key] || 0) > v)) ? (high ? 'הכי גבוה בקבוצה' : 'הכי נמוך בקבוצה') : '';
+      return [{ gap: Math.abs(v - mean) / Math.max(mean, 0.1) + (key === 'possessionLost' ? 10 : 0), entry: {
+        'נתון': TOTAL_LABEL[key] || key, 'אצלו (למשחק)': round1(v), 'ממוצע שאר השחקנים (למשחק)': round1(mean),
+        'כיוון': high === highIsGood ? 'חריג לטובה' : 'חריג לרעה', ...(rank ? { 'מקום': rank } : {}),
+      } }];
+    });
+    return [it.name, found.sort((a, b) => b.gap - a.gap).slice(0, 4).map((f) => f.entry)];
+  }));
+}
+
+/** Outliers across a period: per-match values from each player's totals; players with fewer than 3 matches are left out. */
+export function periodOutliers(rows) {
+  const eligible = rows.filter((r) => r.games >= 3);
+  return outliers(eligible.map((r) => ({ name: r.name, perMatch: Object.fromEntries(Object.keys(r.totals).map((k) => [k, r.totals[k] / r.games])) })), 0.7);
+}
+
 export function payload(period, label) {
   return {
     'תקופה': label,
@@ -123,6 +172,7 @@ export function payload(period, label) {
       'מה הוסיף או הוריד מהדירוג (בממוצע למשחק, לפי תחום)': Object.fromEntries(Object.entries(r.parts).map(([k, v]) => [PART_HE[k] || k, partInRating(v)])),
       'סכומים': Object.fromEntries(TOTALS_HE.map(([k, he]) => [he, r.totals[k] || 0])),
       'אחוזים': percentages(r.totals, r.games),
+      'מספרים חריגים לעומת שאר השחקנים': periodOutliers(period.rows)[r.name] || [],
     })),
   };
 }
@@ -160,6 +210,7 @@ export const MATCH_SYSTEM = `אתה המאמן של The Hebrews, קבוצת EA S
 הציון של EA לא משמש אותנו ואין להזכיר אותו.
 ${STYLE}
 ${FINISHING}
+${EMPHASIS}
 
 ${GLOSSARY}
 כללים:
@@ -186,6 +237,7 @@ function sideStats(t) {
 }
 
 export function matchPayload(m, performanceIndex, mainPos) {
+  const unusual = outliers(m.ourPlayers.map((p) => ({ name: p.name, perMatch: p })), 2);
   return {
     'יריבה': m.opponent.name,
     'סוג משחק': TYPE_HE[m.type] || m.type,
@@ -197,6 +249,7 @@ export function matchPayload(m, performanceIndex, mainPos) {
       'עמדה': POS_HE[mainPos(p.name) || p.pos] || p.pos,
       'דירוג ביצוע במשחק (מתוך 10)': rate(performanceIndex(p, m).score),
       'נתונים': sideStats(p),
+      'מספרים חריגים לעומת שאר השחקנים במשחק': unusual[p.name] || [],
     })),
   };
 }

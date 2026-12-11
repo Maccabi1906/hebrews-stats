@@ -4,7 +4,7 @@
  *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
-import { SYSTEM, GLOSSARY, STYLE, FINISHING, TOTALS_HE } from './summary-prompts.mjs';
+import { SYSTEM, GLOSSARY, STYLE, FINISHING, EMPHASIS, TOTALS_HE } from './summary-prompts.mjs';
 
 /* ---------- agent 1: the collector ---------- */
 
@@ -85,6 +85,7 @@ export const COACH_SYSTEM = `${COACH_VOICE}זה הדוח השבועי שלך, מ
 הציון של EA לא משמש אותנו ואין להזכיר אותו.
 ${STYLE}
 ${FINISHING}
+${EMPHASIS}
 ${GLOSSARY}
 ${RULES}
 - דוח שבועי: קודם התכלס של הקבוצה, אחר כך כל משחק במשפט אחד, ואחר כך כל שחקן.
