@@ -63,23 +63,23 @@
     ].join('');
   }
 
+  /* The current Clubs league: Elite on top, then leagues 1 (highest) to 5. EA's settings endpoint still returns the
+     old 10-division table with its points, which no longer applies, so it isn't used here. */
+  const LADDER = [{ id: 'elite', label: 'אליטה' }, 1, 2, 3, 4, 5].map((r) => (typeof r === 'number' ? { id: r, label: `ליגה ${r}` } : r));
+
   function renderLadder(club) {
     const current = num(club.season?.currentDivision);
-    const ids = Object.keys(club.divisions).map(Number).filter(Boolean).sort((a, b) => a - b);
-    const list = ids.length ? ids : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-    $('#ladder').innerHTML = list.map((id) => {
-      const d = club.divisions[id] || {};
+    $('#ladder').innerHTML = LADDER.map(({ id, label }) => {
+      const isNow = id === current;
+      const isBest = id === club.bestDivision;
       const tags = [
-        id === current ? '<span class="tag tag-now">אנחנו כאן</span>' : '',
-        id === club.bestDivision ? '<span class="tag tag-best">השיא שלנו</span>' : '',
+        isNow ? '<span class="tag tag-now">אנחנו כאן</span>' : '',
+        isBest ? '<span class="tag tag-best">השיא שלנו</span>' : '',
       ].join('');
-      const promo = d.pointsForPromotion && id > 1 ? `לעלות: ${d.pointsForPromotion}` : '';
-      const title = d.pointsToTitle ? `אליפות: ${d.pointsToTitle}` : '';
-      const hold = d.pointsToHoldDivision > 0 ? `להישאר: ${d.pointsToHoldDivision}` : '';
-      return `<li class="rung${id === current ? ' is-now' : ''}${id === club.bestDivision ? ' is-best' : ''}">
-        <span class="rung-num">${id}</span>
+      return `<li class="rung${isNow ? ' is-now' : ''}${isBest ? ' is-best' : ''}">
+        <span class="rung-num">${id === 'elite' ? '★' : id}</span>
+        <span class="rung-label">${label}</span>
         <span class="rung-tags">${tags}</span>
-        <span class="rung-points">${[hold, promo, title].filter(Boolean).join(' | ')}</span>
       </li>`;
     }).join('');
   }

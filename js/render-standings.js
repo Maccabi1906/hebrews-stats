@@ -4,31 +4,6 @@
   const MIN_WINS = 5; /* must match MIN_WINS_FOR_PACE in model.js */
   const { esc, fmt, $, crestUrl } = window.HB;
 
-  /* What a season in this division asks for: under "hold" = relegation, "promotion" = up, "title" = champions. */
-  function divisionScale(d, div) {
-    if (!d.pointsToTitle) return '';
-    const max = d.pointsToTitle;
-    const hold = Math.max(0, d.pointsToHoldDivision);
-    const at = (v) => `${(v / max) * 100}%`;
-    const zones = [
-      hold ? `<span class="ds-zone ds-down" style="inline-size:${at(hold)}"></span>` : '',
-      `<span class="ds-zone ds-stay" style="inline-size:${at(d.pointsForPromotion - hold)}"></span>`,
-      `<span class="ds-zone ds-up" style="inline-size:${at(max - d.pointsForPromotion)}"></span>`,
-    ].join('');
-    const rows = [
-      hold ? `<li><i class="ds-key ds-down"></i>פחות מ-${hold} נק׳: יורדים לליגה ${div + 1}</li>` : '',
-      `<li><i class="ds-key ds-stay"></i>${hold ? `${hold}–${d.pointsForPromotion - 1}` : `עד ${d.pointsForPromotion - 1}`} נק׳: נשארים בליגה ${div}</li>`,
-      div > 1 ? `<li><i class="ds-key ds-up"></i>${d.pointsForPromotion} נק׳ ומעלה: עולים לליגה ${div - 1}</li>` : '',
-      `<li><i class="ds-key ds-title"></i>${max} נק׳: זוכים באליפות הליגה</li>`,
-    ].join('');
-    return `<div class="ds">
-      <p class="ds-h">כמה נקודות צריך בכל עונה בליגה ${div}</p>
-      <div class="ds-bar" aria-hidden="true">${zones}</div>
-      <ul class="ds-legend">${rows}</ul>
-      <p class="st-note">ניצחון שווה 3 נק׳ ותיקו נקודה. EA לא מפרסמת כמה נקודות צברנו בעונה הנוכחית.</p>
-    </div>`;
-  }
-
   function boardStatus(b, unit) {
     if (b.entry) return { big: `#${fmt(b.entry.rank)}`, small: 'מתוך 100 המובילים' };
     return { big: 'מחוץ ל-100', small: `חסרים ${fmt(b.gap)} ${unit} כדי להיכנס` };
@@ -73,7 +48,6 @@
 
   function headCards(st, club) {
     const div = st.us.division;
-    const d = club.divisions[div] || {};
     const cur = boardStatus(st.currentBoard, 'ניצחונות');
     const all = boardStatus(st.allTimeBoard, 'נקודות דירוג');
     const regionRank = (b) => {
@@ -86,7 +60,6 @@
         <h3>הליגה שלנו העונה</h3>
         <div class="st-main"><span class="st-big">${div ? `ליגה ${fmt(div)}` : '—'}</span></div>
         <p>${club.bestDivision === div ? 'זו הליגה הכי גבוהה שהגענו אליה' : `השיא שלנו: ליגה ${fmt(club.bestDivision)}`}</p>
-        ${divisionScale(d, div)}
       </article>
       <article class="st-card">
         <h3>אזור</h3>

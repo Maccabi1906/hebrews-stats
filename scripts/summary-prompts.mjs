@@ -115,7 +115,7 @@ export const MatchSchema = z.object({
   })).describe('3-5 הנתונים שהכריעו את המשחק'),
   players: z.array(z.object({
     name: z.string().describe('שם השחקן בדיוק כפי שהופיע בנתונים'),
-    verdict: z.string().describe('משפט אחד או שניים על המשחק שלו, עם מספרים'),
+    verdict: z.string().describe('משפט אחד או שניים על המשחק שלו, עם מספרים, בגוף שני אליו ("אתה")'),
     positives: z.array(z.string()).describe('0-2 דברים טובים, כל אחד עם מספר ומה זה נתן לקבוצה'),
     critique: z.array(z.string()).describe('1-3 הערות ביקורת, כל אחת עם מספר ועם ההשפעה על הקבוצה'),
   })),

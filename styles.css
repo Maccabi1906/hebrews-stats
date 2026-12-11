@@ -211,19 +211,20 @@ a.pill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .rung {
   display: grid;
-  grid-template-columns: 4.25rem auto 1fr;
+  grid-template-columns: 2.5rem auto 1fr;
   align-items: center;
   gap: .75rem;
-  padding: .35rem .75rem;
+  padding: .5rem .75rem;
   border-radius: 6px;
   background: var(--paper);
   font-size: var(--step--1);
 }
 .rung-num { display: flex; align-items: center; gap: .35rem; font-family: var(--font-display); font-size: var(--step-1); font-weight: 700; color: var(--ink-2); }
-.rung-points { text-align: end; color: var(--ink-2); }
+.rung-label { font-weight: 700; font-size: var(--step-0); color: var(--navy); }
+.rung-tags { display: flex; gap: .35rem; justify-content: flex-end; flex-wrap: wrap; }
 .rung.is-best { background: var(--royal-soft); }
 .rung.is-now { background: var(--gold); }
-.rung.is-now .rung-num, .rung.is-now .rung-points { color: var(--navy); }
+.rung.is-now .rung-num { color: var(--navy); }
 .tag { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 700; }
 .tag-now { background: var(--navy); color: var(--gold); }
 .tag-best { background: var(--royal); color: #fff; margin-inline-start: .25rem; }
