@@ -59,10 +59,10 @@
     const head = group.stats.map(([, label, isPct]) => `<th scope="col">${label}${isPct ? ' %' : ''}</th>`).join('');
     const rows = players.map((p) => `<tr data-name="${esc(p.name)}">
       <th scope="row"><bdi>${esc(p.name)}</bdi>${p.mom ? ' <span class="motm" title="שחקן המשחק">★</span>' : ''}<small>${posLabel(p.pos)}</small></th>
-      ${group.stats.map(([key, , isPct]) => `<td>${cell(p, key, isPct)}</td>`).join('')}
+      ${group.stats.map(([key, label, isPct]) => `<td data-label="${esc(label)}">${cell(p, key, isPct)}</td>`).join('')}
     </tr>`).join('');
-    const foot = `<tr class="lineup-total"><th scope="row">סה״כ</th>${group.stats.map(([key, , isPct]) =>
-      `<td>${key === 'minutes' ? '' : cell(totals, key, isPct)}</td>`).join('')}</tr>`;
+    const foot = `<tr class="lineup-total"><th scope="row">סה״כ קבוצה</th>${group.stats.map(([key, label, isPct]) =>
+      (key === 'minutes' ? '<td class="lineup-empty"></td>' : `<td data-label="${esc(label)}">${cell(totals, key, isPct)}</td>`)).join('')}</tr>`;
     return `<div class="lineup-team"><h4 class="lineup-title" aria-hidden="true">${caption}</h4><div class="lineup-wrap"><table class="lineup"><caption class="sr-only">${caption}</caption>
       <thead><tr><th scope="col">שחקן</th>${head}</tr></thead>
       <tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div></div>`;

@@ -524,6 +524,25 @@ tr.is-picked th, tr.is-picked td, .stats-table tbody tr.is-picked:hover th, .sta
 tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--line), -6px 0 8px -6px rgb(15 37 87 / .25); }
 .aw-rank-n { display: inline-block; min-width: 1.4em; color: var(--ink-2); font-weight: 400; }
 .table-hint { margin: .5rem 0 0; font-size: .75rem; color: var(--ink-2); }
+/* iPhone Safari can push a sticky column out of view inside a right-to-left scroller, so names vanished.
+   On phones the tables fit the width instead, and nothing is pinned. */
+@media (max-width: 760px) {
+  .stats-table tbody th, .lineup tbody th, .lineup tfoot th, .lineup thead th:first-child, .stats-table thead th:first-child,
+  tr.is-picked th { position: static; box-shadow: none; }
+  tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold); }
+  /* Match lineups: each player is a card, the name on top and his numbers below in rows of four, each with its label. */
+  .lineup-wrap { overflow: visible; }
+  .lineup thead { display: none; }
+  .lineup, .lineup tbody, .lineup tfoot { display: block; }
+  .lineup tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem .5rem; padding: .6rem .25rem; border-bottom: 1px solid var(--line); }
+  .lineup th[scope="row"] { grid-column: 1 / -1; max-inline-size: none; padding: 0; border: 0; font-size: var(--step-0); white-space: normal; }
+  .lineup tbody th small { display: inline; margin-inline-start: .4rem; }
+  .lineup td { display: flex; flex-direction: column; padding: 0; border: 0; white-space: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lineup td::before { content: attr(data-label); font-size: .68rem; font-weight: 400; color: var(--ink-2); line-height: 1.2; }
+  .lineup td.lineup-empty { display: none; }
+  .lineup tfoot tr { border-top: 2px solid var(--line); border-bottom: 0; }
+  .lineup tfoot th, .lineup tfoot td { border-top: 0; }
+}
 
 /* ---------- records ---------- */
 .leaders { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
