@@ -865,3 +865,8 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 @keyframes hb-fade { from { opacity: 0; } to { opacity: 1; } }
 .fade-in { animation: hb-fade .22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+
+/* ---------- 3D section icons ---------- */
+.section-head h2 { display: inline-flex; align-items: center; gap: .55rem; }
+.ic3d { inline-size: 3rem; block-size: 3rem; flex: none; filter: drop-shadow(0 6px 6px rgb(15 37 87 / .22)); }
+@media (max-width: 760px) { .ic3d { inline-size: 2.5rem; block-size: 2.5rem; } }

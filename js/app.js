@@ -77,6 +77,7 @@
       HB.renderAwards(rated, squad);
       HB.setupMatchLinks(matches);
       HB.setupRowPick();
+      HB.renderIcons();
       renderFetched(club);
       setupTooltip();
     } catch (err) {
