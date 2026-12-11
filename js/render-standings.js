@@ -103,11 +103,33 @@
     </div>`;
   }
 
+  /* What EA lets us see of the other clubs: the divisions of the 100 best clubs this season, and how many are from our region. */
+  function spreadBlock(st) {
+    const clubs = st.currentBoard.list;
+    if (!clubs.length) return '';
+    const divisions = [...new Set(clubs.map((c) => c.division))].sort((a, b) => a - b);
+    const max = Math.max(...divisions.map((d) => clubs.filter((c) => c.division === d).length));
+    const rows = divisions.map((d) => {
+      const n = clubs.filter((c) => c.division === d).length;
+      return `<li class="sp-row${d === st.us.division ? ' is-us' : ''}"><span class="sp-name">ליגה ${fmt(d)}${d === st.us.division ? ' (אנחנו)' : ''}</span>
+        <span class="sp-bar"><i style="inline-size:${(n / max) * 100}%"></i></span><b>${fmt(n)}</b></li>`;
+    }).join('');
+    const here = clubs.filter((c) => c.division === st.us.division).length;
+    return `<div class="sp">
+      <h4>איפה שאר המועדונים נמצאים</h4>
+      <p class="st-note">מתוך 100 המועדונים עם הכי הרבה ניצחונות העונה, ${fmt(here)} נמצאים בליגה שלנו (ליגה ${fmt(st.us.division)}).
+      מהאזור שלנו (${esc(st.region)}) יש ${fmt(st.currentBoard.regionClubs.length)} ב-100 המובילים העונה ו-${fmt(st.allTimeBoard.regionClubs.length)} ב-100 המובילים של כל הזמנים.</p>
+      <ol class="sp-list" aria-label="מועדונים מ-100 המובילים לפי ליגה">${rows}</ol>
+      <p class="st-note">EA לא מפרסמת כמה מועדונים משחקים בסך הכל, כמה מהם באזור שלנו או בכל ליגה, ואת המקום שלנו בטבלת הליגה. האחוז שמופיע במשחק עצמו לא נחשף בנתונים שלהם, לכן כאן רק מה שאפשר לראות: 100 המובילים.</p>
+    </div>`;
+  }
+
   function renderStandings(st, club) {
     $('#standings-cards').innerHTML = headCards(st, club);
     $('#standings-gauges').innerHTML =
       gauge('עונה נוכחית: ניצחונות', st.currentBoard, st.us.seasonWins, 'wins', 'סף הכניסה ל-100 המובילים') +
-      gauge('כל הזמנים: דירוג כישורים', st.allTimeBoard, st.us.skillRating, 'skillRating', 'סף הכניסה ל-100 המובילים');
+      gauge('כל הזמנים: דירוג כישורים', st.allTimeBoard, st.us.skillRating, 'skillRating', 'סף הכניסה ל-100 המובילים') +
+      spreadBlock(st);
   }
 
   window.HB = Object.assign(window.HB, { renderStandings });
