@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-11T21:49:26Z",
+  "fetchedAt": "2026-12-11T21:56:19Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -485,8 +485,8 @@
         "matchId": "247124589000396",
         "timestamp": 1797025422,
         "timeAgo": {
-          "number": 17,
-          "unit": "seconds"
+          "number": 12,
+          "unit": "minutes"
         },
         "clubs": {
           "482660": {
@@ -964,7 +964,7 @@
         "matchId": "247064522570005",
         "timestamp": 1797024234,
         "timeAgo": {
-          "number": 20,
+          "number": 32,
           "unit": "minutes"
         },
         "clubs": {
@@ -1484,7 +1484,7 @@
         "matchId": "245652091420399",
         "timestamp": 1796950249,
         "timeAgo": {
-          "number": 20,
+          "number": 21,
           "unit": "hours"
         },
         "clubs": {
@@ -3085,7 +3085,7 @@
         "matchId": "245154920440066",
         "timestamp": 1796946928,
         "timeAgo": {
-          "number": 21,
+          "number": 22,
           "unit": "hours"
         },
         "clubs": {
@@ -4727,7 +4727,7 @@
         "matchId": "245418246730061",
         "timestamp": 1796943348,
         "timeAgo": {
-          "number": 22,
+          "number": 23,
           "unit": "hours"
         },
         "clubs": {
@@ -5935,12 +5935,12 @@
         "rank": 2,
         "clubId": "1233654",
         "clubName": "123edc",
-        "skillRating": "2156",
-        "wins": "1074",
+        "skillRating": "2158",
+        "wins": "1076",
         "ties": "3",
         "losses": "13",
-        "gamesPlayed": "1090",
-        "goals": "4413",
+        "gamesPlayed": "1092",
+        "goals": "4425",
         "goalsAgainst": "63",
         "currentDivision": "1",
         "regionId": 5719381,
@@ -6685,13 +6685,13 @@
         "rank": 52,
         "clubId": "1779838",
         "clubName": "ViperX GG",
-        "skillRating": "2077",
+        "skillRating": "2018",
         "wins": "253",
         "ties": "2",
-        "losses": "154",
-        "gamesPlayed": "409",
+        "losses": "156",
+        "gamesPlayed": "411",
         "goals": "759",
-        "goalsAgainst": "462",
+        "goalsAgainst": "468",
         "currentDivision": "1",
         "regionId": 5064001,
         "crest": "99160129"
@@ -6745,12 +6745,12 @@
         "rank": 56,
         "clubId": "2393505",
         "clubName": "GRIFO GG",
-        "skillRating": "1991",
-        "wins": "239",
+        "skillRating": "2050",
+        "wins": "241",
         "ties": "2",
         "losses": "234",
-        "gamesPlayed": "475",
-        "goals": "719",
+        "gamesPlayed": "477",
+        "goals": "725",
         "goalsAgainst": "709",
         "currentDivision": "1",
         "regionId": 5064001,
@@ -7975,6 +7975,21 @@
       },
       {
         "rank": 38,
+        "clubId": "26940",
+        "clubName": "AC WeOwning",
+        "skillRating": "2519",
+        "wins": "273",
+        "ties": "42",
+        "losses": "54",
+        "gamesPlayed": "369",
+        "goals": "1039",
+        "goalsAgainst": "384",
+        "currentDivision": "2",
+        "regionId": 4344147,
+        "crest": "99160725"
+      },
+      {
+        "rank": 39,
         "clubId": "1008201",
         "clubName": "xRocinha",
         "skillRating": "2517",
@@ -7989,7 +8004,7 @@
         "crest": "99161112"
       },
       {
-        "rank": 39,
+        "rank": 40,
         "clubId": "15841",
         "clubName": "Aetheria FC",
         "skillRating": "2513",
@@ -8002,21 +8017,6 @@
         "currentDivision": "3",
         "regionId": 5457237,
         "crest": "99031138"
-      },
-      {
-        "rank": 40,
-        "clubId": "26940",
-        "clubName": "AC WeOwning",
-        "skillRating": "2509",
-        "wins": "272",
-        "ties": "42",
-        "losses": "54",
-        "gamesPlayed": "368",
-        "goals": "1036",
-        "goalsAgainst": "384",
-        "currentDivision": "2",
-        "regionId": 4344147,
-        "crest": "99160725"
       },
       {
         "rank": 41,
@@ -8052,12 +8052,12 @@
         "rank": 43,
         "clubId": "578004",
         "clubName": "WESTCOAST 2",
-        "skillRating": "2504",
-        "wins": "138",
+        "skillRating": "2507",
+        "wins": "139",
         "ties": "11",
         "losses": "13",
-        "gamesPlayed": "162",
-        "goals": "632",
+        "gamesPlayed": "163",
+        "goals": "637",
         "goalsAgainst": "121",
         "currentDivision": "5",
         "regionId": 4407629,
