@@ -1,4 +1,4 @@
-# Claude Haiku writes a summary for every finished block of 10 matches and for every new match, then the site
+# Claude Sonnet writes a summary for every finished block of 10 matches and for every new match, then the site
 # is republished. The hourly update starts this job when something new is in; the daily run is only a fallback.
 # A weekly token cap (WEEKLY_TOKEN_CAP below) keeps it to a small share of the subscription's weekly usage.
 # Needs the CLAUDE_CODE_OAUTH_TOKEN secret (from `claude setup-token`, runs on the Claude subscription).
@@ -47,13 +47,13 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.341  # pinned; bump on purpose
 
-      - name: Write summary with Claude Haiku
+      - name: Write summary with Claude Sonnet
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           BLOCK: ${{ inputs.block }}
           MATCH: ${{ inputs.match }}
-          WEEKLY_TOKEN_CAP: "400000"
+          WEEKLY_TOKEN_CAP: "570000"
           FORCE: ${{ inputs.force }}
         run: |
           args=()

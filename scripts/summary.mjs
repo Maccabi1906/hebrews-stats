@@ -1,5 +1,5 @@
 /*
- * Writes Hebrew summaries with Claude Haiku from our own performance index:
+ * Writes Hebrew summaries with Claude Sonnet from our own performance index:
  *   - one per finished block of 10 matches (matches 1-10, 11-20, ...): per player, conclusion, stats, strengths, critique, focus;
  *   - one per match, from the 5 newest matches when this started and every match after them: why the result, per-player critique.
  * Output: data/summaries.json + data/summaries.js.
@@ -24,8 +24,8 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { loadModel, loadMatches, root } from './load-model.mjs';
 import { SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 
-const MODEL = 'claude-haiku-5-5';
-const EFFORT = 'high'; /* more thinking before writing gives clearer sentences; costs more tokens per summary */
+const MODEL = 'claude-sonnet-5-5';
+const EFFORT = 'medium';
 const OUT_JSON = path.join(root, 'data/summaries.json');
 const OUT_JS = path.join(root, 'data/summaries.js');
 const KEEP_BLOCKS = 60;
@@ -34,7 +34,7 @@ const KEEP_WEEKS = 12;
 const MAX_BLOCKS_PER_RUN = 3;
 const MAX_MATCHES_PER_RUN = 12;
 const FIRST_MATCHES = 5; /* on the first run, summarize the 5 newest matches; after that every newer one */
-const WEEKLY_TOKEN_CAP = Number(process.env.WEEKLY_TOKEN_CAP) || 400000;
+const WEEKLY_TOKEN_CAP = Number(process.env.WEEKLY_TOKEN_CAP) || 570000;
 
 /* An API key in the environment would take precedence over the subscription token, so drop it. */
 function subscriptionEnv() {
