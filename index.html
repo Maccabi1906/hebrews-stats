@@ -64,14 +64,6 @@
         <p class="section-sub">דירוג מ-1 עד 10 לפי מה שנעשה על המגרש. שערים, בישולים ובישולים שניים, כדורי עומק, תיקולים וחטיפות מעלים אותו. איבודים, מסירות שנכשלו, בעיטות שלא הפכו לשער, עבירות וכרטיסים מורידים אותו. הציון של EA לא נכנס.</p>
       </header>
       <div class="aw-cards" id="awards-cards"></div>
-      <div class="panel aw-rank">
-        <div class="aw-rank-head">
-          <h3>דירוג הביצוע של השחקנים</h3>
-          <label class="aw-select"><span>תקופה</span><select id="awards-period"></select></label>
-        </div>
-        <div class="table-wrap"><table class="stats-table aw-table" id="awards-table"></table></div>
-        <div id="awards-summary"></div>
-      </div>
       <div class="panel" id="awards-hall"></div>
       <div id="awards-formula"></div>
     </section>
@@ -79,12 +71,15 @@
     <section class="section wrap" id="coach" aria-labelledby="coach-h">
       <header class="section-head">
         <h2 id="coach-h">דברי המאמן</h2>
-        <p class="section-sub">הסיכום השבועי של המאמן על כל המשחקים של ראשון עד חמישי. נכתב בכל יום חמישי ב-18:00.</p>
+        <p class="section-sub">הדירוג של כל שחקן וניתוח המאמן, יחד, לכל תקופה: דוח שבועי (ראשון עד חמישי, נכתב בכל חמישי ב-18:00), כל 10 משחקים, או יום אחד.</p>
       </header>
-      <div class="panel coach-panel">
-        <label class="aw-select coach-pick" id="coach-pick" hidden><span>שבוע</span><select id="coach-week"></select></label>
-        <p class="coach-written" id="coach-written"></p>
-        <div id="coach-report"></div>
+      <div class="panel aw-rank">
+        <div class="aw-rank-head">
+          <h3>דירוג וניתוח</h3>
+          <label class="aw-select"><span>תקופה</span><select id="awards-period"></select></label>
+        </div>
+        <div class="table-wrap"><table class="stats-table aw-table" id="awards-table"></table></div>
+        <div id="awards-summary"></div>
       </div>
     </section>
 
@@ -199,7 +194,6 @@
   <script src="js/render-standings.js"></script>
   <script src="js/performance.js"></script>
   <script src="js/render-awards.js"></script>
-  <script src="js/render-coach.js"></script>
   <script src="js/row-pick.js"></script>
   <script src="js/player-panel.js"></script>
   <script src="js/auto-refresh.js"></script>

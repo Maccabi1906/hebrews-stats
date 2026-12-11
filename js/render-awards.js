@@ -151,6 +151,17 @@
     </div>`;
   }
 
+  const GLOSSARY = [
+    ['כדור עומק', 'מסירה אל מאחורי קו ההגנה של היריבה. הרבה כדורי עומק פירושם שאנחנו שוברים את ההגנה שלהם, ומעט פירושם שהם עושים לנו את זה.'],
+    ['בישול', 'המסירה האחרונה לפני שער.'],
+    ['בישול שני', 'המסירה שלפני הבישול.'],
+    ['ניצול מצבים', 'כמה בעיטות הפכו לשער.'],
+    ['איבוד בשליש ההתקפה', 'כדור שאיבדנו קרוב לשער של היריבה. הוא עוצר מתקפה ומחזיר אותה למשחק.'],
+    ['איבוד בשליש ההגנה', 'כדור שאיבדנו קרוב לשער שלנו. הוא מסוכן הכי הרבה, כי היריבה כבר קרובה לשער.'],
+    ['חטיפה', 'כדור שלקחנו מהיריבה באמצע מסירה שלה.'],
+  ];
+  const glossary = `<details class="aw-glossary"><summary>מילון קצר: מה כל מונח אומר</summary><dl>${GLOSSARY.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl></details>`;
+
   function hallOfFame(awards, squad) {
     const item = (p, label) => (p.winner ? `<li><span>${esc(label)}</span>${playerBtn(squad, p.winner.name)}<b>${ratingText(p.rule === 'week' ? p.winner.weighted : p.winner.index)}</b></li>` : '');
     return `<div class="aw-hall">
@@ -219,22 +230,22 @@
       })),
       ...awards.days.map((d) => ({ id: `d:${d.key}`, group: 'd', label: `יום ${dayLabel(d.key)}`, period: d, note: 'סיכום מילולי נכתב לכל 10 משחקים. בחרו בלוק משחקים מהרשימה.' })),
       ...awards.weeks.map((w) => ({
-        id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w,
-        note: 'הדוח השבועי של המאמן נמצא ב<a href="#coach">דברי המאמן</a>.',
+        id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w, summary: (store.weeks || {})[w.key],
+        note: 'הדוח השבועי של המאמן ייכתב ביום חמישי ב-18:00, על המשחקים של ראשון עד חמישי.',
       })),
     ];
     const select = $('#awards-period');
     const opts = (g) => periods.filter((p) => p.group === g).map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join('');
-    select.innerHTML = `<optgroup label="כל 10 משחקים">${opts('b')}</optgroup><optgroup label="ימים">${opts('d')}</optgroup><optgroup label="שבועות">${opts('w')}</optgroup>`;
+    select.innerHTML = `<optgroup label="שבועות (דוח שבועי)">${opts('w')}</optgroup><optgroup label="כל 10 משחקים">${opts('b')}</optgroup><optgroup label="ימים">${opts('d')}</optgroup>`;
     const show = (id) => {
       const p = periods.find((x) => x.id === id);
       if (!p) return;
       $('#awards-table').innerHTML = rankingTable(p.period, squad);
-      $('#awards-summary').innerHTML = summaryBlock(p.summary, squad, p.label, p.note);
+      $('#awards-summary').innerHTML = (p.summary ? glossary : '') + summaryBlock(p.summary, squad, p.label, p.note);
     };
     select.addEventListener('change', () => show(select.value));
     /* Open on the newest block that has a summary, else the newest block. */
-    const first = periods.find((p) => p.group === 'b' && p.summary) || periods[0];
+    const first = periods.find((p) => p.group === 'w' && p.summary) || periods.find((p) => p.group === 'b' && p.summary) || periods[0];
     if (first) {
       select.value = first.id;
       show(first.id);
@@ -245,5 +256,5 @@
     $('#awards-formula').innerHTML = formulaBlock();
   }
 
-  window.HB = Object.assign(window.HB, { renderAwards, summaryBlock });
+  window.HB = Object.assign(window.HB, { renderAwards });
 })();

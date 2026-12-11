@@ -796,10 +796,6 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
 .aw-f-all { margin-top: 1rem; }
 .aw-f-all summary { font-weight: 500; color: var(--royal); }
 
-/* ---------- coach's weekly words ---------- */
-.coach-panel { display: grid; gap: .75rem; }
-.coach-pick { justify-self: start; }
-.coach-written { margin: 0; font-size: var(--step--1); color: var(--ink-2); }
 
 /* Very small phones (320px): the record tile spans the row, so the page doesn't grow wider than the screen. */
 @media (max-width: 400px) {
