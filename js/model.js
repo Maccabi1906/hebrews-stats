@@ -17,7 +17,11 @@
   /** @returns {object} one player's line in one match, numbers parsed */
   function parsePlayerLine(id, raw) {
     const base = { id, name: raw.playername || id, pos: raw.pos, rating: num(raw.rating), ...eventStats(raw) };
-    return PLAYER_NUMERIC.reduce((acc, k) => ({ ...acc, [k]: num(raw[k]) }), base);
+    const line = PLAYER_NUMERIC.reduce((acc, k) => ({ ...acc, [k]: num(raw[k]) }), base);
+    /* EA's event counters sometimes miss shots that ended in a goal (a player with 2 goals and "0 on target").
+       Every goal is a shot on target, and a shot is on or off target, so repair the counters from those facts. */
+    const shotsOn = Math.max(line.shotsOn, line.goals);
+    return { ...line, shotsOn, shots: Math.max(line.shots, shotsOn + line.shotsOff) };
   }
 
   const SUM_KEYS = [...PLAYER_NUMERIC, ...EVENT_KEYS];
