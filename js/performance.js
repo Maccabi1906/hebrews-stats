@@ -108,22 +108,34 @@
    *  - Scale: the whole score is stretched a little (22 points to a 10 became 19), because the ratings came out much lower than
    *    EA's even in good matches. A 0-point match is still a 1.
    */
-  const RATING_V2_FROM = 1797025422; /* timestamp (s) of the oldest of the 10 newest matches when this was introduced */
+  const RATING_V2_FROM = 1797025422; /* timestamp (s) of the oldest of the 10 newest matches when version 2 was introduced */
+  const RATING_V3_FROM = 1797043159; /* version 3: from the first match after the newest one saved when it was introduced */
   const RATING_V2_FACTOR = 22 / 19;
-  const ROLE_WEIGHTS = {
+  /* Role weights per version, kept side by side so any version can be recomputed and compared. A version changes only what is listed here. */
+  const ROLE_WEIGHTS_V2 = {
     forward: { attack: 1, passing: 1, defense: 0.5, possession: 0.8 },
     midfielder: { attack: 0.9, passing: 1.2, defense: 1, possession: 1 },
     defender: { attack: 0.8, passing: 1, defense: 1.3, possession: 1 },
     goalkeeper: { attack: 1, passing: 1, defense: 1, possession: 1 },
   };
+  /* Version 3 changes the midfielder only: passing 1.2 -> 1.3 and defending 1.0 -> 1.15 (see CLAUDE.md for the reasoning). */
+  const ROLE_WEIGHTS_V3 = { ...ROLE_WEIGHTS_V2, midfielder: { ...ROLE_WEIGHTS_V2.midfielder, passing: 1.3, defense: 1.15 } };
+  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3 };
+  const RATING_VERSIONS = [
+    { version: 1, from: 0, note: 'role-less points, scale 22 points = 10' },
+    { version: 2, from: RATING_V2_FROM, note: 'role weights, scale stretched to 19 points = 10' },
+    { version: 3, from: RATING_V3_FROM, note: 'version 2 with midfielder passing 1.3 and defending 1.15' },
+  ];
+  /** The version a match is rated with by its date. */
+  const ratingVersionOf = (match) => (match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
   /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
   function roleOf(line) {
     const pos = String(line.pos).toLowerCase();
     if (pos === 'goalkeeper') return isRealKeeper(line) ? 'goalkeeper' : 'midfielder';
-    return ROLE_WEIGHTS[pos] ? pos : 'midfielder';
+    return ROLE_WEIGHTS_V2[pos] ? pos : 'midfielder';
   }
 
-  /** Index for one player line in one match, with points per group. opts.version forces 1 or 2 (default: by the match's date). */
+  /** Index for one player line in one match, with points per group. opts.version forces 1, 2 or 3 (default: by the match's date). */
   function performanceIndex(raw, match, opts = {}) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
@@ -136,14 +148,14 @@
     const cleanSheet = isBack(line) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
     const gk = isRealKeeper(line) ? (line.goalsconceded || 0) * GK_CONCEDED : 0;
     parts.team = resultBonus + cleanSheet + gk;
-    const v2 = opts.version === 2 || (opts.version !== 1 && match.timestamp >= RATING_V2_FROM);
-    if (v2) {
-      const role = ROLE_WEIGHTS[roleOf(line)];
+    const version = opts.version || ratingVersionOf(match);
+    if (version >= 2) {
+      const role = ROLE_WEIGHTS_BY_VERSION[version][roleOf(line)];
       Object.keys(role).forEach((g) => { parts[g] *= role[g]; });
       Object.keys(parts).forEach((g) => { parts[g] *= RATING_V2_FACTOR; });
     }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
-    return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded, version: v2 ? 2 : 1 };
+    return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded, version };
   }
 
   /** "YYYY-MM-DD" of the gaming day a timestamp (seconds) belongs to, in Israel time. */
@@ -269,7 +281,9 @@
   window.HB = Object.assign(window.HB || {}, {
     BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
-    RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS }, roleOf,
+    /* RATING_V2 keeps its name for the callers; ROLES are the current (version 3) weights. */
+    RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3 },
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 3, roleOf,
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });

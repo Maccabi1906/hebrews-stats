@@ -12,7 +12,7 @@ const HB = loadModel();
 const matches = loadMatches(HB);
 const WEIGHTS = HB.PERF_WEIGHTS; /* same array the rating reads, so changing an entry here changes the rating */
 const F = HB.RATING_V2.FACTOR;
-const rating = (m, p, opts = { version: 2 }) => HB.performanceIndex(p, m, opts);
+const rating = (m, p, opts = { version: HB.CURRENT_RATING_VERSION }) => HB.performanceIndex(p, m, opts);
 
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
 const pearson = (xs, ys) => {
@@ -72,7 +72,7 @@ say(`- Reading: the bonus is small next to the actions, but it is the same for e
 say();
 
 say('## 3. Does the rating reward simple passes?');
-const passShare = lines.map((l) => { const parts = HB.performanceIndex(l.p, l.m, { version: 2 }).parts; return parts.passing / Math.max(Math.abs(base(l)), 1); });
+const passShare = lines.map((l) => { const parts = HB.performanceIndex(l.p, l.m, { version: HB.CURRENT_RATING_VERSION }).parts; return parts.passing / Math.max(Math.abs(base(l)), 1); });
 say(`- Successful passes are worth ${WEIGHTS.find(([k]) => k === 'passOk')[1]} each, failed ${WEIGHTS.find(([k]) => k === 'passFail')[1]}, a through ball ${WEIGHTS.find(([k]) => k === 'throughBalls')[1]}.`);
 const volume = lines.map((l) => l.p.passesmade || 0);
 say(`- Pass volume vs rating: Pearson ${f2(pearson(volume, ours))}. Average share of the score coming from the passing group: ${f2(mean(passShare) * 100)}%.`);
