@@ -35,7 +35,7 @@ const mids = lines.filter((l) => l.role === 'midfielder');
 const otherParts = ['attack', 'possession', 'position', 'discipline', 'team'];
 say(`- Midfielder lines: ${mids.length}. Parts other than passing and defense that differ (${otherParts.join(', ')}): ${mids.filter((l) => otherParts.some((g) => l.v2.parts[g] !== l.v3.parts[g])).length} (must be 0).`);
 say('- The point weights per action (goal 4, assist 3, pass 0.2 and so on), the win bonus, the scale (19 points = 10) and the out-of-position rule are untouched: this version only multiplies two groups for midfielders.');
-say(`- Matches already saved keep the version of their date: lines rated with v1 ${lines.filter((l) => l.cur.version === 1).length}, v2 ${lines.filter((l) => l.cur.version === 2).length}, v3 ${lines.filter((l) => l.cur.version === 3).length} (none yet; v3 starts with the next match). Nothing already shown on the site changes.`);
+say(`- Matches already saved keep the version of their date: lines rated with v1 ${lines.filter((l) => l.cur.version === 1).length}, v2 ${lines.filter((l) => l.cur.version === 2).length}, v3 ${lines.filter((l) => l.cur.version === 3).length} (v3 covers the 10 newest matches at the time of the change and every match after them; older matches stay on v1).`);
 say();
 
 say('## 2. Effect on the midfielder lines (v2 vs v3, as if v3 had always applied)');

@@ -1,13 +1,13 @@
 # Rating version 3 vs version 2: test before release
 
-Data: 21 matches, 82 player lines. Versions: v1 from the start (role-less points, scale 22 points = 10); v2 from 2026-12-11T21:43:42.000Z (role weights, scale stretched to 19 points = 10); v3 from 2026-12-12T02:39:19.000Z (version 2 with midfielder passing 1.3 and defending 1.15).
+Data: 21 matches, 82 player lines. Versions: v1 from the start (role-less points, scale 22 points = 10); v2 from 2026-12-11T21:43:42.000Z (role weights, scale stretched to 19 points = 10); v3 from 2026-12-11T21:43:42.000Z (version 2 with midfielder passing 1.3 and defending 1.15).
 
 ## 1. What changed in the engine, and what did not
 - Role weights that differ between v2 and v3: midfielder.passing: 1.2 -> 1.3; midfielder.defense: 1 -> 1.15. Forward, defender and goalkeeper weights are identical.
 - Lines that are not midfielders: 28; score or any part different between v2 and v3: 0 (must be 0).
 - Midfielder lines: 54. Parts other than passing and defense that differ (attack, possession, position, discipline, team): 0 (must be 0).
 - The point weights per action (goal 4, assist 3, pass 0.2 and so on), the win bonus, the scale (19 points = 10) and the out-of-position rule are untouched: this version only multiplies two groups for midfielders.
-- Matches already saved keep the version of their date: lines rated with v1 50, v2 32, v3 0 (none yet; v3 starts with the next match). Nothing already shown on the site changes.
+- Matches already saved keep the version of their date: lines rated with v1 50, v2 0, v3 32 (v3 covers the 10 newest matches at the time of the change and every match after them; older matches stay on v1).
 
 ## 2. Effect on the midfielder lines (v2 vs v3, as if v3 had always applied)
 - midfielder average rating: v2 6.17, v3 6.60

@@ -109,7 +109,7 @@
    *    EA's even in good matches. A 0-point match is still a 1.
    */
   const RATING_V2_FROM = 1797025422; /* timestamp (s) of the oldest of the 10 newest matches when version 2 was introduced */
-  const RATING_V3_FROM = 1797043159; /* version 3: from the first match after the newest one saved when it was introduced */
+  const RATING_V3_FROM = 1797025422; /* version 3: the 10 newest matches when it was introduced and every match after them (the same cut as version 2, so version 2 now covers no match) */
   const RATING_V2_FACTOR = 22 / 19;
   /* Role weights per version, kept side by side so any version can be recomputed and compared. A version changes only what is listed here. */
   const ROLE_WEIGHTS_V2 = {
