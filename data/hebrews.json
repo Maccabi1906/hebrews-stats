@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-12T19:45:06Z",
+  "fetchedAt": "2026-12-12T20:45:48Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -485,7 +485,7 @@
         "matchId": "247524905840475",
         "timestamp": 1797043158,
         "timeAgo": {
-          "number": 17,
+          "number": 18,
           "unit": "hours"
         },
         "clubs": {
@@ -923,7 +923,7 @@
         "matchId": "247458940290492",
         "timestamp": 1797042102,
         "timeAgo": {
-          "number": 17,
+          "number": 18,
           "unit": "hours"
         },
         "clubs": {
@@ -1361,7 +1361,7 @@
         "matchId": "247426872530443",
         "timestamp": 1797040938,
         "timeAgo": {
-          "number": 17,
+          "number": 18,
           "unit": "hours"
         },
         "clubs": {
@@ -1758,7 +1758,7 @@
         "matchId": "247552735740420",
         "timestamp": 1797040429,
         "timeAgo": {
-          "number": 17,
+          "number": 18,
           "unit": "hours"
         },
         "clubs": {
@@ -2196,7 +2196,7 @@
         "matchId": "247562660980303",
         "timestamp": 1797039383,
         "timeAgo": {
-          "number": 18,
+          "number": 19,
           "unit": "hours"
         },
         "clubs": {
@@ -2798,7 +2798,7 @@
         "matchId": "247474701940077",
         "timestamp": 1797038059,
         "timeAgo": {
-          "number": 18,
+          "number": 19,
           "unit": "hours"
         },
         "clubs": {
@@ -3236,7 +3236,7 @@
         "matchId": "247388663280027",
         "timestamp": 1797036957,
         "timeAgo": {
-          "number": 18,
+          "number": 19,
           "unit": "hours"
         },
         "clubs": {
@@ -3797,7 +3797,7 @@
         "matchId": "247398577350096",
         "timestamp": 1797035889,
         "timeAgo": {
-          "number": 19,
+          "number": 20,
           "unit": "hours"
         },
         "clubs": {
@@ -4235,7 +4235,7 @@
         "matchId": "247012807190242",
         "timestamp": 1797026644,
         "timeAgo": {
-          "number": 21,
+          "number": 22,
           "unit": "hours"
         },
         "clubs": {
@@ -4755,7 +4755,7 @@
         "matchId": "247124589000396",
         "timestamp": 1797025422,
         "timeAgo": {
-          "number": 22,
+          "number": 23,
           "unit": "hours"
         },
         "clubs": {
@@ -5429,11 +5429,11 @@
         "clubId": "1233654",
         "clubName": "123edc",
         "skillRating": "2202",
-        "wins": "1302",
+        "wins": "1305",
         "ties": "3",
         "losses": "13",
-        "gamesPlayed": "1318",
-        "goals": "5300",
+        "gamesPlayed": "1321",
+        "goals": "5309",
         "goalsAgainst": "64",
         "currentDivision": "1",
         "regionId": 5719381,
@@ -6041,6 +6041,21 @@
       },
       {
         "rank": 42,
+        "clubId": "2322632",
+        "clubName": "TikiTaMa",
+        "skillRating": "1554",
+        "wins": "312",
+        "ties": "0",
+        "losses": "306",
+        "gamesPlayed": "618",
+        "goals": "936",
+        "goalsAgainst": "918",
+        "currentDivision": "4",
+        "regionId": 5128531,
+        "crest": "99161101"
+      },
+      {
+        "rank": 43,
         "clubId": "2308096",
         "clubName": "5deng1",
         "skillRating": "1556",
@@ -6055,7 +6070,7 @@
         "crest": "99160314"
       },
       {
-        "rank": 43,
+        "rank": 44,
         "clubId": "1779838",
         "clubName": "ViperX GG",
         "skillRating": "2025",
@@ -6068,21 +6083,6 @@
         "currentDivision": "1",
         "regionId": 5064001,
         "crest": "99160129"
-      },
-      {
-        "rank": 44,
-        "clubId": "2322632",
-        "clubName": "TikiTaMa",
-        "skillRating": "1374",
-        "wins": "302",
-        "ties": "0",
-        "losses": "300",
-        "gamesPlayed": "602",
-        "goals": "906",
-        "goalsAgainst": "900",
-        "currentDivision": "5",
-        "regionId": 1128353075,
-        "crest": "99161101"
       },
       {
         "rank": 45,
@@ -6206,6 +6206,21 @@
       },
       {
         "rank": 53,
+        "clubId": "2489019",
+        "clubName": "TT001",
+        "skillRating": "1332",
+        "wins": "271",
+        "ties": "0",
+        "losses": "274",
+        "gamesPlayed": "545",
+        "goals": "813",
+        "goalsAgainst": "822",
+        "currentDivision": "6",
+        "regionId": 5128531,
+        "crest": "99160506"
+      },
+      {
+        "rank": 54,
         "clubId": "643624",
         "clubName": "heiqie888",
         "skillRating": "1600",
@@ -6220,7 +6235,7 @@
         "crest": "99160812"
       },
       {
-        "rank": 54,
+        "rank": 55,
         "clubId": "2580274",
         "clubName": "Perseus NH",
         "skillRating": "1310",
@@ -6233,21 +6248,6 @@
         "currentDivision": "5",
         "regionId": 4281153,
         "crest": "99160918"
-      },
-      {
-        "rank": 55,
-        "clubId": "2489019",
-        "clubName": "TT001",
-        "skillRating": "1512",
-        "wins": "265",
-        "ties": "0",
-        "losses": "264",
-        "gamesPlayed": "529",
-        "goals": "795",
-        "goalsAgainst": "792",
-        "currentDivision": "5",
-        "regionId": 1128353075,
-        "crest": "99160506"
       },
       {
         "rank": 56,
@@ -7498,6 +7498,21 @@
       },
       {
         "rank": 39,
+        "clubId": "1836457",
+        "clubName": "VINDICTA",
+        "skillRating": "2520",
+        "wins": "110",
+        "ties": "1",
+        "losses": "9",
+        "gamesPlayed": "120",
+        "goals": "466",
+        "goalsAgainst": "64",
+        "currentDivision": "2",
+        "regionId": 1112101682,
+        "crest": "99150509"
+      },
+      {
+        "rank": 40,
         "clubId": "664450",
         "clubName": "C A P O",
         "skillRating": "2520",
@@ -7512,7 +7527,7 @@
         "crest": "99160624"
       },
       {
-        "rank": 40,
+        "rank": 41,
         "clubId": "388064",
         "clubName": "SWAG 96",
         "skillRating": "2519",
@@ -7527,7 +7542,7 @@
         "crest": "99160728"
       },
       {
-        "rank": 41,
+        "rank": 42,
         "clubId": "159947",
         "clubName": "CT FC",
         "skillRating": "2519",
@@ -7542,7 +7557,7 @@
         "crest": "99160213"
       },
       {
-        "rank": 42,
+        "rank": 43,
         "clubId": "55043",
         "clubName": "Pasa La Pelota",
         "skillRating": "2508",
@@ -7557,7 +7572,7 @@
         "crest": "99161221"
       },
       {
-        "rank": 43,
+        "rank": 44,
         "clubId": "843863",
         "clubName": "Aetheria FC 2",
         "skillRating": "2507",
@@ -7572,7 +7587,7 @@
         "crest": "99031138"
       },
       {
-        "rank": 44,
+        "rank": 45,
         "clubId": "2137732",
         "clubName": "TOYOTA  FC",
         "skillRating": "2503",
@@ -7587,7 +7602,7 @@
         "crest": "99151107"
       },
       {
-        "rank": 45,
+        "rank": 46,
         "clubId": "1851705",
         "clubName": "Cancel",
         "skillRating": "2503",
@@ -7602,7 +7617,7 @@
         "crest": "99160121"
       },
       {
-        "rank": 46,
+        "rank": 47,
         "clubId": "845379",
         "clubName": "Simplicity XI",
         "skillRating": "2501",
@@ -7617,7 +7632,7 @@
         "crest": "99160211"
       },
       {
-        "rank": 47,
+        "rank": 48,
         "clubId": "1163840",
         "clubName": "Lucid",
         "skillRating": "2500",
@@ -7632,7 +7647,7 @@
         "crest": "99160314"
       },
       {
-        "rank": 48,
+        "rank": 49,
         "clubId": "578004",
         "clubName": "WESTCOAST 2",
         "skillRating": "2500",
@@ -7645,21 +7660,6 @@
         "currentDivision": "5",
         "regionId": 4407629,
         "crest": "99110716"
-      },
-      {
-        "rank": 49,
-        "clubId": "1836457",
-        "clubName": "VINDICTA",
-        "skillRating": "2499",
-        "wins": "107",
-        "ties": "1",
-        "losses": "9",
-        "gamesPlayed": "117",
-        "goals": "459",
-        "goalsAgainst": "62",
-        "currentDivision": "2",
-        "regionId": 1112101682,
-        "crest": "99150509"
       },
       {
         "rank": 50,
@@ -8071,11 +8071,11 @@
         "clubId": "2484",
         "clubName": "Phoenix Fire XI",
         "skillRating": "2464",
-        "wins": "153",
+        "wins": "154",
         "ties": "7",
         "losses": "14",
-        "gamesPlayed": "174",
-        "goals": "582",
+        "gamesPlayed": "175",
+        "goals": "587",
         "goalsAgainst": "101",
         "currentDivision": "3",
         "regionId": 5719381,
@@ -8368,6 +8368,21 @@
       },
       {
         "rank": 97,
+        "clubId": "2260207",
+        "clubName": "a a j",
+        "skillRating": "2446",
+        "wins": "270",
+        "ties": "43",
+        "losses": "96",
+        "gamesPlayed": "409",
+        "goals": "1255",
+        "goalsAgainst": "646",
+        "currentDivision": "1",
+        "regionId": 1296384306,
+        "crest": "99161126"
+      },
+      {
+        "rank": 98,
         "clubId": "2182248",
         "clubName": "VILA 2",
         "skillRating": "2446",
@@ -8382,7 +8397,7 @@
         "crest": "99030104"
       },
       {
-        "rank": 98,
+        "rank": 99,
         "clubId": "1170389",
         "clubName": "inazuma Vi",
         "skillRating": "2446",
@@ -8397,7 +8412,7 @@
         "crest": "99160610"
       },
       {
-        "rank": 99,
+        "rank": 100,
         "clubId": "266478",
         "clubName": "United States 2",
         "skillRating": "2446",
@@ -8410,21 +8425,6 @@
         "currentDivision": "3",
         "regionId": 4543827,
         "crest": "99160406"
-      },
-      {
-        "rank": 100,
-        "clubId": "357380",
-        "clubName": "Hustle yh",
-        "skillRating": "2445",
-        "wins": "105",
-        "ties": "3",
-        "losses": "4",
-        "gamesPlayed": "112",
-        "goals": "569",
-        "goalsAgainst": "148",
-        "currentDivision": "5",
-        "regionId": 4344147,
-        "crest": "99160622"
       }
     ]
   },
