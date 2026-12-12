@@ -35,6 +35,7 @@ async function main() {
   const dryRun = args.includes('--dry-run');
   const redo = args.includes('--redo'); /* rewrite every existing summary; nothing is saved unless the whole run succeeds */
   const ignoreCap = args.includes('--ignore-cap'); /* a manual run you asked for may go past the cap */
+  const redoLast = Number(arg('--redo-last')) || 0; /* rewrite the summaries of only the N newest matches */
   const blockArg = arg('--block');
   const matchArg = arg('--match');
 
@@ -62,7 +63,9 @@ async function main() {
 
   /* Blocks of 10 first: they are the bigger picture and come once per 10 matches. */
   const blocks = HB.buildBlocks(matches).filter((b) => b.complete);
-  const blockTodo = redo
+  const blockTodo = redoLast
+    ? []
+    : redo
     ? blocks.filter((b) => store.blocks[b.key])
     : blockArg
     ? blocks.filter((b) => b.key === blockArg && (force || !store.blocks[b.key]))
@@ -73,7 +76,9 @@ async function main() {
   if (!store.matchesSince && newestFirst.length) {
     store.matchesSince = newestFirst[Math.min(FIRST_MATCHES, newestFirst.length) - 1].timestamp;
   }
-  const matchTodo = redo
+  const matchTodo = redoLast
+    ? newestFirst.slice(0, redoLast).filter((m) => store.matches[m.id])
+    : redo
     ? newestFirst.filter((m) => store.matches[m.id])
     : matchArg
     ? newestFirst.filter((m) => String(m.id) === matchArg && (force || !store.matches[m.id]))

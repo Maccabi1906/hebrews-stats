@@ -19,6 +19,9 @@ on:
         description: "Rewrite every existing block and match summary (kept as they are if the run fails)"
         type: boolean
         default: false
+      redo_last:
+        description: "Rewrite the summaries of only the N newest matches (empty = off)"
+        required: false
       ignore_cap:
         description: "Run even if the weekly token cap is used up"
         type: boolean
@@ -65,6 +68,7 @@ jobs:
           FORCE: ${{ inputs.force }}
           IGNORE_CAP: ${{ inputs.ignore_cap }}
           REDO: ${{ inputs.redo }}
+          REDO_LAST: ${{ inputs.redo_last }}
         run: |
           args=()
           [ -n "$BLOCK" ] && args+=(--block "$BLOCK")
@@ -72,6 +76,7 @@ jobs:
           [ "$FORCE" = "true" ] && args+=(--force)
           [ "$IGNORE_CAP" = "true" ] && args+=(--ignore-cap)
           [ "$REDO" = "true" ] && args+=(--redo)
+          [ -n "$REDO_LAST" ] && args+=(--redo-last "$REDO_LAST")
           node scripts/summary.mjs "${args[@]}"
 
       - name: Commit and republish
