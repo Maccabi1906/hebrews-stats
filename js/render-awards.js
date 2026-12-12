@@ -41,16 +41,41 @@
   /* The parts of the index in rating units: 1 + the parts (+ the games adjustment for a week) is the rating. */
   const inRating = (points) => Math.round(points * POINTS_TO_RATING * 10) / 10;
 
-  function partsBar(parts, adjustment = 0) {
+  function partsBar(parts, adjustment = 0, positiveOnly = false) {
     const adjust = inRating(adjustment);
-    const all = [...PERF_GROUPS.map((g) => ({ label: g.label, value: inRating(parts[g.key]), info: PART_INFO[g.key] })),
+    const every = [...PERF_GROUPS.map((g) => ({ label: g.label, value: inRating(parts[g.key]), info: PART_INFO[g.key] })),
       ...(Math.abs(adjust) >= 0.05 ? [{ label: 'התאמה לכמות המשחקים', value: adjust, info: 'מי ששיחק פחות משחקים מקבל דירוג קרוב יותר לממוצע הקבוצה, כדי שמשחק טוב אחד לא יכריע.' }] : [])];
+    /* A standout card shows only what added to the rating; the full breakdown, with the deductions, is in the table below. */
+    const all = positiveOnly ? every.filter((c) => c.value > 0) : every;
     const chips = all.map((c) => `<li class="${c.value < 0 ? 'neg' : ''}" data-tip="${esc(c.info)}" tabindex="0">
       <span>${c.label}</span><b><bdi>${signed(c.value)}</bdi></b></li>`).join('');
     const help = all.map((c) => `<li><b>${c.label}</b> ${esc(c.info)}</li>`).join('');
-    return `<p class="aw-parts-h">כך הדירוג מורכב: מתחילים מ-1 ומוסיפים או מורידים לפי כל סעיף.</p>
+    return `<p class="aw-parts-h">${positiveOnly ? 'מה הוסיף לדירוג שלו. הפירוט המלא, כולל מה שהוריד, בטבלה למטה.' : 'כך הדירוג מורכב: מתחילים מ-1 ומוסיפים או מורידים לפי כל סעיף.'}</p>
       <ul class="aw-parts">${chips}</ul>
       <details class="aw-parts-help"><summary>מה כל סעיף אומר</summary><ul>${help}</ul></details>`;
+  }
+
+  /*
+   * The four facts a standout card shows: where the winner is furthest above the other players, so the card shows what he
+   * excelled at (goals and assists, finishing, passing, through balls, defending) and never a weakness like losses.
+   */
+  function strengthFacts(w, rows) {
+    const per = (r, f) => (r.games ? f(r) / r.games : 0);
+    const t = (r) => r.totals;
+    const candidates = [
+      { label: 'שערים ובישולים', own: per(w, (r) => t(r).goals + t(r).assists), of: (r) => per(r, (x) => t(x).goals + t(x).assists), show: `${fmt(t(w).goals)} ש׳, ${fmt(t(w).assists)} ב׳` },
+      { label: 'ניצול מצבים', own: w.efficiency.shotConversion, of: (r) => r.efficiency.shotConversion, show: pctText(w.efficiency.shotConversion) },
+      { label: 'דיוק מסירות', own: w.efficiency.passAccuracy, of: (r) => r.efficiency.passAccuracy, show: pctText(w.efficiency.passAccuracy) },
+      { label: 'כדורי עומק', own: per(w, (r) => t(r).throughBalls), of: (r) => per(r, (x) => t(x).throughBalls), show: fmt(t(w).throughBalls) },
+      { label: 'תיקולים וחטיפות', own: per(w, (r) => t(r).tacklesWon + t(r).interceptions), of: (r) => per(r, (x) => t(x).tacklesWon + t(x).interceptions), show: fmt(t(w).tacklesWon + t(w).interceptions) },
+      { label: 'זכיות בכדור', own: per(w, (r) => t(r).possessionWon), of: (r) => per(r, (x) => t(x).possessionWon), show: fmt(t(w).possessionWon) },
+    ].filter((c) => c.own !== null && c.own !== undefined);
+    const lead = (c) => {
+      const others = rows.filter((r) => r.name !== w.name).map(c.of).filter((v) => v !== null && v !== undefined);
+      const mean = others.length ? others.reduce((a, b) => a + b, 0) / others.length : 0;
+      return (c.own - mean) / Math.max(Math.abs(mean), 1);
+    };
+    return candidates.map((c) => ({ c, lead: lead(c) })).sort((a, b) => b.lead - a.lead).slice(0, 4).map(({ c }) => [c.label, c.show]);
   }
 
   function winnerCard(kind, period, squad, summary) {
@@ -82,12 +107,9 @@
         <div class="aw-score" data-tip="דירוג הביצוע מ-1 עד 10${kind === 'week' ? ', מותאם לכמות המשחקים' : ''}"><b>${ratingText(score)}</b><span>דירוג מתוך 10</span></div>
       </div>
       <dl class="aw-facts">
-        <div><dt>שערים ובישולים</dt><dd>${fmt(w.totals.goals)} ש׳, ${fmt(w.totals.assists)} ב׳</dd></div>
-        <div><dt>ניצול מצבים</dt><dd>${pctText(e.shotConversion)}</dd></div>
-        <div><dt>דיוק מסירות</dt><dd>${pctText(e.passAccuracy)}</dd></div>
-        <div><dt>איבודים למשחק</dt><dd>${e.lossesPerMatch === null ? '—' : dec(e.lossesPerMatch)}</dd></div>
+        ${strengthFacts(w, period.rows).map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
       </dl>
-      ${partsBar(w.parts, kind === 'week' ? w.weighted - w.index : 0)}
+      ${partsBar(w.parts, kind === 'week' ? w.weighted - w.index : 0, true)}
       ${line ? `<p class="aw-quote">${esc(line.strength)}</p>` : ''}
       <p class="aw-small">${rule}</p>
     </article>`;
