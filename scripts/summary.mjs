@@ -95,8 +95,9 @@ async function main() {
 
   /* A player's position over all stored matches, so one odd line doesn't name him a keeper. */
   const posByName = Object.fromEntries(HB.playerPeriod(matches).map((r) => [r.name, r.pos]));
+  /* Match summaries are not held back by the weekly cap: they run on Haiku (a few thousand tokens each) and every new match
+     must get one right away, at the owner's request. Only the 10-match blocks and the weekly report respect the cap. */
   for (const m of matchTodo) {
-    if (!ignoreCap && spent() >= CAP) break;
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name]);
     const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`);
     if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };

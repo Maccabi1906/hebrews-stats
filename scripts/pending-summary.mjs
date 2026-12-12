@@ -37,5 +37,6 @@ const weekKey = (d = new Date()) => {
 const spent = store.usage?.[weekKey()]?.tokens || 0;
 const hasBudget = spent < CAP;
 
-console.log((blockPending || matchPending) && hasBudget ? 'yes' : 'no');
+/* A new match is always started; a block of 10 waits for budget (matches are exempt from the cap, see summary.mjs). */
+console.log(matchPending || (blockPending && hasBudget) ? 'yes' : 'no');
 if (blockPending || matchPending) console.error(hasBudget ? `Summary pending, ${CAP - spent} tokens of budget left this week` : `Summary pending, but the weekly cap is used (${spent} of ${CAP}); it starts on its own after the reset`);
