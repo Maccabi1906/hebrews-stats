@@ -318,3 +318,38 @@ export function matchPayload(m, performanceIndex, mainPos, memory = {}) {
 export function ratioClaims(data) {
   return JSON.stringify(data).match(/פי\s+(?:שניים|שתיים|שלושה|שלוש|ארבעה|ארבע|חמישה|חמש|עשרה|\d+(?:\.\d+)?)/g) || [];
 }
+
+/* ---------- the day's and the week's standout: a warm write-up about the winner, from that period's matches only ---------- */
+
+export const StandoutSchema = z.object({
+  praise: z.string().describe('3-4 משפטים קצרים אל המצטיין בגוף שני, מפרגנים וחמים, על מה שעשה בתקופה הזו בלבד. עד שני מספרים בכל משפט'),
+  highlights: z.array(z.object({
+    label: z.string().describe('שם הנתון בעברית, קצר'),
+    value: z.string().describe('הערך כפי שמופיע בנתונים'),
+  })).describe('3-4 הנתונים שבגללם הוא המצטיין'),
+});
+
+export const STANDOUT_SYSTEM = `אתה המאמן של The Hebrews, קבוצת EA SPORTS FC Pro Clubs. אתה כותב למצטיין של התקופה (יום משחקים או שבוע) כמה משפטים של פרגון, כמו מאמן שניגש לשחקן אחרי יום טוב ואומר לו מה בדיוק עשה.
+- הכל על התקופה הזו בלבד: רק על המשחקים שבנתונים ועל מה שהשחקן עשה בהם. לא על הקריירה, לא על משחקים אחרים ולא על משימות לשבוע הבא.
+- הטון חם ומפרגן, וגם מקצועי: אומרים מה השחקן עשה ומה זה נתן לקבוצה, עם המספרים. אפשר משפט אחד קצר שמעודד אותו להמשיך בדיוק את זה. לא ביקורת.
+- מסבירים למה הוא המצטיין: מה בלט אצלו לעומת שאר השחקנים בתקופה, לפי הנתונים.
+- אם היו משחקים עם פער במספר השחקנים בין הקבוצות, מציינים את זה כשזה משנה את ההערכה: מצטיין שהצליח כשהיינו פחות שחקנים, זה שבח גדול יותר.
+- דירוג הביצוע נכתב "דירוג הביצוע" במלואו, עם "מתוך 10".
+${STYLE}
+${FINISHING}
+${EMPHASIS}
+${META}
+${PLAYER_COUNT}
+${MEMORY}`;
+
+/** The winner's full numbers for the period, plus a short line per other player so the praise can compare. */
+export function standoutPayload(kind, period, label, memory = {}, games = []) {
+  const base = payload(period, label, memory);
+  const winner = base['שחקנים'].find((p) => p['שם'] === period.winner.name);
+  const others = base['שחקנים'].filter((p) => p['שם'] !== period.winner.name).map((p) => ({
+    'שם': p['שם'], 'משחקים': p['משחקים'], 'דירוג ביצוע (מתוך 10, ממוצע)': p['דירוג ביצוע (מתוך 10, ממוצע)'],
+    'שערים': p['סכומים']['שערים'], 'בישולים': p['סכומים']['בישולים'], 'כדורי עומק': p['סכומים']['כדורי עומק'], 'איבודים': p['סכומים']['איבודים'],
+  }));
+  return { 'סוג': kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע', 'תקופה': label, 'משחקים בתקופה': period.matches, 'המצטיין': winner, 'שאר השחקנים בתקופה': others,
+    'משחקי התקופה': matchList(games) };
+}

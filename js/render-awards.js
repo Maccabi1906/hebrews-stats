@@ -22,8 +22,9 @@
     return p ? p.proName : tag;
   }
 
-  function playerBtn(squad, tag) {
-    return `<button class="link-btn" type="button" data-player="${esc(tag)}"><bdi>${esc(nameOf(squad, tag))}</bdi></button>`;
+  /* scope ("day:<key>" or "week:<key>") opens the profile on that period only, from a standout card. */
+  function playerBtn(squad, tag, scope = '') {
+    return `<button class="link-btn" type="button" data-player="${esc(tag)}"${scope ? ` data-scope="${esc(scope)}"` : ''}><bdi>${esc(nameOf(squad, tag))}</bdi></button>`;
   }
 
   /* What each part of the index counts, shown under the chips so none of them needs explaining in chat. */
@@ -77,7 +78,7 @@
         <p>${esc(when)}, ${fmt(period.matches)} משחקים</p>
       </header>
       <div class="aw-main">
-        <div class="aw-name">${window.HB.avatarHtml(w.name, 'aw-avatar')}${playerBtn(squad, w.name)}</div>
+        <div class="aw-name">${window.HB.avatarHtml(w.name, 'aw-avatar')}${playerBtn(squad, w.name, `${kind}:${period.key}`)}</div>
         <div class="aw-score" data-tip="דירוג הביצוע מ-1 עד 10${kind === 'week' ? ', מותאם לכמות המשחקים' : ''}"><b>${ratingText(score)}</b><span>דירוג מתוך 10</span></div>
       </div>
       <dl class="aw-facts">

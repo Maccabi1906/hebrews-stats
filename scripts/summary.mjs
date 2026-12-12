@@ -18,7 +18,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
-import { ratioClaims, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { ratioClaims, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -94,7 +94,17 @@ async function main() {
     ? newestFirst.filter((m) => String(m.id) === matchArg && (force || !store.matches[m.id]))
     : newestFirst.filter((m) => m.timestamp >= store.matchesSince && !store.matches[m.id]).slice(0, MAX_MATCHES_PER_RUN);
 
-  if (!blockTodo.length && !matchTodo.length) {
+  /* The day's and the week's standout each get a warm write-up, rewritten when a match joins the period or the winner changes. */
+  const awards = HB.buildAwards(matches);
+  const standoutTodo = [['day', awards.days[0]], ['week', awards.weeks[0]]]
+    .filter(([, period]) => period?.winner)
+    .map(([kind, period]) => ({ kind, period, id: `${kind}:${period.key}` }))
+    .filter(({ id, period }) => {
+      const cur = store.standouts?.[id];
+      return redo || redoLast || !cur || cur.matches !== period.matches || cur.winner !== period.winner.name;
+    });
+
+  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length) {
     console.log('Nothing new to summarize');
     return;
   }
@@ -117,6 +127,15 @@ async function main() {
     const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`);
     if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
     console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`);
+  }
+
+  for (const { kind, period, id } of standoutTodo) {
+    const inPeriod = matches.filter((m) => (kind === 'day' ? HB.gamingDay(m.timestamp) === period.key : HB.weekStart(HB.gamingDay(m.timestamp)) === period.key));
+    const label = kind === 'day' ? `יום המשחקים ${period.key}` : `השבוע שמתחיל ב-${period.key}`;
+    const body = standoutPayload(kind, period, label, buildMemory(HB, matches, store, Math.min(...inPeriod.map((m) => m.timestamp))), inPeriod);
+    const result = await ask(STANDOUT_SYSTEM, StandoutSchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
+    if (result) store.standouts = { ...(store.standouts || {}), [id]: { ...result, kind, key: period.key, winner: period.winner.name, matches: period.matches } };
+    console.log(`Standout ${id} (${period.winner.name}) done`);
   }
 
   if (!ignoreCap && spent() >= CAP) {

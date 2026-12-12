@@ -106,6 +106,48 @@
     return `<section class="pp-section pp-coach"><h3>דברי המאמן</h3>${mainCard}${matchLine}</section>`;
   }
 
+  /* Profile of a standout, from their card: only the matches of that day or week, with a warm write-up from the coach about them. */
+  function scopedHtml(p, scope) {
+    const [kind, key] = scope.split(':');
+    const inScope = (m) => (kind === 'day' ? window.HB.gamingDay(m.timestamp) === key : window.HB.weekStart(window.HB.gamingDay(m.timestamp)) === key);
+    const matches = (p.recent?.log || []).map((x) => x.match).filter(inScope);
+    const rec = matches.length ? window.HB.aggregateRecent(matches).find((r) => r.name === p.tag) : null;
+    if (!rec) return panelHtml(p);
+    const row = window.HB.playerPeriod(matches).find((r) => r.name === p.tag);
+    const text = (window.HEBREWS_SUMMARIES?.standouts || {})[scope];
+    const DAY = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const when = kind === 'day' ? DAY.format(new Date(`${key}T12:00:00Z`)) : `השבוע שמתחיל ב-${DAY.format(new Date(`${key}T12:00:00Z`))}`;
+    const title = kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע';
+    const praise = text
+      ? `<article class="pp-cw"><h4>דברי המאמן: ${title}, ${esc(when)}</h4><p class="pp-cw-main">${esc(text.praise)}</p>
+          ${text.highlights?.length ? `<div class="pp-tiles">${text.highlights.map((h) => tile(esc(h.value), esc(h.label))).join('')}</div>` : ''}</article>`
+      : `<p class="muted">סיכום המאמן על ${esc(when)} ייכתב בדקות הקרובות.</p>`;
+    const tiles = [
+      tile(fmt(rec.games), 'משחקים בתקופה'), tile(fmt(rec.wins), 'ניצחונות'),
+      tile(window.HB.toRating(row.index).toLocaleString('he-IL', { minimumFractionDigits: 1 }), 'דירוג ביצוע ממוצע (מתוך 10)'),
+      tile(fmt(rec.goals), 'שערים'), tile(fmt(rec.assists), 'בישולים'),
+      tile(fmt(statValue(rec, 'throughBalls')), 'כדורי עומק'),
+      tile(fmt(rec.passesMade ?? rec.passesmade), 'מסירות מוצלחות'),
+      tile(fmt(rec.tacklesmade), 'תיקולים מוצלחים'),
+      tile(fmt(statValue(rec, 'possessionLost')), 'איבודים'),
+    ].join('');
+    return `
+      <header class="pp-head">
+        <span class="pc-ovr" aria-label="דירוג EA כללי ${p.overall}"><small>OVR EA</small>${p.overall || '—'}</span>
+        ${window.HB.avatarHtml(p.tag, 'pp-avatar')}
+        <div>
+          <h2 id="pp-title"><bdi>${esc(p.proName)}</bdi></h2>
+          <p>${title}, ${esc(when)}</p>
+        </div>
+        <button class="pp-close" type="button" data-close aria-label="סגירה">✕</button>
+      </header>
+      <section class="pp-section pp-coach"><h3>דברי המאמן</h3>${praise}</section>
+      <section class="pp-section"><h3>הנתונים של ${kind === 'day' ? 'היום' : 'השבוע'}</h3><div class="pp-tiles">${tiles}</div></section>
+      <section class="pp-section"><h3>מפורט</h3><div class="pp-groups">${groupCards(rec)}</div></section>
+      <section class="pp-section"><h3>משחק אחרי משחק</h3>${matchLog(rec.log)}</section>
+      <p class="pp-full"><button class="link-btn" type="button" data-full="${esc(p.tag)}">לפרופיל המלא של השחקן</button></p>`;
+  }
+
   function panelHtml(p) {
     const r = p.recent;
     return `
@@ -159,11 +201,11 @@
     const dialog = $('#player-panel');
     const body = $('#player-panel-body');
     let opener = null;
-    const open = (tag, trigger) => {
+    const open = (tag, trigger, scope = '') => {
       const p = squad.find((s) => s.tag === tag);
       if (!p) return;
       opener = trigger;
-      body.innerHTML = panelHtml(p);
+      body.innerHTML = scope ? scopedHtml(p, scope) : panelHtml(p);
       if (!dialog.open) dialog.showModal();
       body.scrollTop = 0;
       /* A link to this player can be shared: #player=<gamertag>. */
@@ -177,8 +219,10 @@
     fromHash();
     setupFinder(squad);
     document.addEventListener('click', (e) => {
+      const full = e.target.closest('[data-full]');
+      if (full) { open(full.dataset.full, opener); return; }
       const trigger = e.target.closest('[data-player]');
-      if (trigger) open(trigger.dataset.player, trigger);
+      if (trigger) open(trigger.dataset.player, trigger, trigger.dataset.scope || '');
     });
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();

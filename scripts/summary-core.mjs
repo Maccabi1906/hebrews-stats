@@ -22,7 +22,7 @@ export const REPORT_RESERVE = 120000;
 
 const OUT_JSON = path.join(root, 'data/summaries.json');
 const OUT_JS = path.join(root, 'data/summaries.js');
-const KEEP = { blocks: 60, matches: 200, usage: 12, weeks: 26 };
+const KEEP = { blocks: 60, matches: 200, usage: 12, weeks: 26, standouts: 30 };
 
 /* An API key in the environment would take precedence over the subscription token, so drop it. */
 function subscriptionEnv() {
@@ -88,9 +88,9 @@ export function weekKey(date = new Date()) {
 export function readStore() {
   try {
     const s = JSON.parse(fs.readFileSync(OUT_JSON, 'utf8'));
-    return { blocks: s.blocks || {}, matches: s.matches || {}, matchesSince: s.matchesSince || null, usage: s.usage || {}, weeks: s.weeks || {} };
+    return { blocks: s.blocks || {}, matches: s.matches || {}, matchesSince: s.matchesSince || null, usage: s.usage || {}, weeks: s.weeks || {}, standouts: s.standouts || {} };
   } catch {
-    return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {} };
+    return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {}, standouts: {} };
   }
 }
 
@@ -121,6 +121,7 @@ export function writeStore(store) {
     matches: withDisplayNames(newest(store.matches, KEEP.matches, ([, a], [, b]) => (b.timestamp || 0) - (a.timestamp || 0)), pairs),
     matchesSince: store.matchesSince,
     weeks: withDisplayNames(newest(store.weeks, KEEP.weeks, ([a], [b]) => b.localeCompare(a)), pairs),
+    standouts: withDisplayNames(newest(store.standouts || {}, KEEP.standouts, ([, a], [, b]) => (b.generatedAt || '').localeCompare(a.generatedAt || '')), pairs),
     usage: newest(store.usage, KEEP.usage, ([a], [b]) => b.localeCompare(a)),
   };
   fs.writeFileSync(OUT_JSON, `${JSON.stringify(clean, null, 2)}\n`);
