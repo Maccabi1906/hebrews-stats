@@ -29,6 +29,7 @@
     { key: 'possession', label: 'איבודים' },
     { key: 'discipline', label: 'משמעת' },
     { key: 'position', label: 'עמדה' },
+    { key: 'scale', label: 'התאמת סקאלה' },
     { key: 'team', label: 'תוצאה ושער נקי' },
   ];
 
@@ -113,6 +114,15 @@
   const RATING_V2_FROM = 1797025422; /* timestamp (s) of the oldest of the 10 newest matches when version 2 was introduced */
   const RATING_V3_FROM = 1797025422; /* version 3: the 10 newest matches when it was introduced and every match after them (the same cut as version 2, so version 2 now covers no match) */
   const RATING_V4_FROM = 1797025422; /* version 4: the same cut as version 2 and 3 (the 10 newest matches at the time, and every match after them) */
+  const RATING_V5_FROM = 1797025422; /* version 5: the same cut again (the 10 newest matches at the time, and every match after them) */
+  /*
+   * Version 5, the curve: the points of a match go to the 1-10 rating through an S-curve instead of a straight line cut at 1 and 10.
+   * The order of players never changes (the curve only rises), but the rating no longer jumps 3 points between two ordinary matches
+   * and no longer piles up at 10 or at 1. Centre and width were chosen on all 82 saved lines so that the average stays where it was
+   * (6.8) while the spread falls from 3.0 to about 1.7 (EA's own spread is 1.3).
+   */
+  const CURVE_WIDTH = 10;
+  const CURVE_CENTRE = 15.2 - CURVE_WIDTH * Math.log(2); /* 15.2 points, the median saved match, lands on 7 */
   const RATING_V2_FACTOR = 22 / 19;
   /* Role weights per version, kept side by side so any version can be recomputed and compared. A version changes only what is listed here. */
   const ROLE_WEIGHTS_V2 = {
@@ -123,15 +133,16 @@
   };
   /* Version 3 changes the midfielder only: passing 1.2 -> 1.3 and defending 1.0 -> 1.15 (see CLAUDE.md for the reasoning). */
   const ROLE_WEIGHTS_V3 = { ...ROLE_WEIGHTS_V2, midfielder: { ...ROLE_WEIGHTS_V2.midfielder, passing: 1.3, defense: 1.15 } };
-  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3 };
+  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3 };
   const RATING_VERSIONS = [
     { version: 1, from: 0, note: 'role-less points, scale 22 points = 10' },
     { version: 2, from: RATING_V2_FROM, note: 'role weights, scale stretched to 19 points = 10' },
     { version: 3, from: RATING_V3_FROM, note: 'version 2 with midfielder passing 1.3 and defending 1.15' },
     { version: 4, from: RATING_V4_FROM, note: 'version 3 with pass credit by direction (forward 0.3, backward or sideways 0.1) and a creative-risk allowance on midfield and attacking-third losses for midfielders' },
+    { version: 5, from: RATING_V5_FROM, note: 'version 4 with an S-curve from points to the 1-10 rating instead of a straight line cut at 1 and 10' },
   ];
   /** The version a match is rated with by its date. */
-  const ratingVersionOf = (match) => (match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
+  const ratingVersionOf = (match) => (match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
   /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
   function roleOf(line) {
     const pos = String(line.pos).toLowerCase();
@@ -177,6 +188,12 @@
       const role = ROLE_WEIGHTS_BY_VERSION[version][roleOf(line)];
       Object.keys(role).forEach((g) => { parts[g] *= role[g]; });
       Object.keys(parts).forEach((g) => { parts[g] *= RATING_V2_FACTOR; });
+    }
+    if (version >= 5) {
+      /* The curve, as one more part, so 1 + the parts is still the rating shown. */
+      const raw = Object.values(parts).reduce((t, v) => t + v, 0);
+      const rating = RATING_AT_MIN + (RATING_AT_MAX - RATING_AT_MIN) / (1 + Math.exp(-(raw - CURVE_CENTRE) / CURVE_WIDTH));
+      parts.scale = ((rating - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
     }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
     return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded, version };
@@ -307,7 +324,7 @@
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     /* RATING_V2 keeps its name for the callers; ROLES are the current (version 3) weights. */
     RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
-    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 4, roleOf,
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 5, roleOf,
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });
