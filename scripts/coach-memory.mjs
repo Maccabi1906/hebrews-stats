@@ -9,7 +9,8 @@ import path from 'node:path';
 import { periodOutliers, TOTALS_HE } from './summary-prompts.mjs';
 import { root } from './load-model.mjs';
 
-const RECENT_GAMES = 5; /* the "lately" window */
+const RECENT_GAMES = 5;
+const ROLE_HE = { forward: 'חלוץ', midfielder: 'קשר', defender: 'מגן', goalkeeper: 'שוער' }; /* the "lately" window */
 const TREND_STEP = 0.5; /* rating points of change before the trend is called rising or falling */
 const MIN_GAMES = 3; /* fewer matches than this and the coach doesn't claim to know the player yet */
 const LAST_TALKS = 2; /* how many of his own past remarks the coach is reminded of */
@@ -18,7 +19,8 @@ const avg = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.leng
 const TYPE_HE = Object.fromEntries(TOTALS_HE);
 
 /** @returns {Record<string, object>} gamertag -> what the coach knows about him; players the coach doesn't know yet are left out. */
-export function buildMemory(HB, matches, store, before = Infinity) {
+/* rolesNow: gamertag -> role in the match being written about, so his memory is the memory of that role. Without it, his usual role. */
+export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}) {
   const known = matches.filter((m) => m.timestamp < before);
   if (!known.length) return {};
   const rows = HB.playerPeriod(known);
@@ -36,11 +38,19 @@ export function buildMemory(HB, matches, store, before = Infinity) {
   const safest = [...regular].sort((a, b) => perGame(a, 'possessionLost') - perGame(b, 'possessionLost'))[0]?.name;
 
   return Object.fromEntries(rows.filter((r) => r.games >= MIN_GAMES).map((r) => {
-    const mine = known.filter((m) => m.ourPlayers.some((p) => p.name === r.name)).sort((a, b) => b.timestamp - a.timestamp);
+    const lineIn = (m, name = r.name) => m.ourPlayers.find((p) => p.name === name);
+    const allMine = known.filter((m) => lineIn(m)).sort((a, b) => b.timestamp - a.timestamp);
+    /* Roles he played, and the one his memory is about: trends, comparisons and past requests come only from matches in that role,
+       so what he was told as a midfielder is not held against him as a forward. */
+    const roleCount = allMine.reduce((o, m) => { const k = HB.roleOf(lineIn(m)); return { ...o, [k]: (o[k] || 0) + 1 }; }, {});
+    const usualRole = Object.entries(roleCount).sort((a, b) => b[1] - a[1])[0][0];
+    const roleNow = rolesNow[r.name] || usualRole;
+    const inRole = allMine.filter((m) => HB.roleOf(lineIn(m)) === roleNow);
+    const mine = inRole.length >= MIN_GAMES ? inRole : [];
     const scores = mine.map((m) => HB.performanceIndex(m.ourPlayers.find((p) => p.name === r.name), m, { version: HB.CURRENT_RATING_VERSION }).score);
     const recent = avg(scores.slice(0, RECENT_GAMES));
     const earlier = scores.length > RECENT_GAMES ? avg(scores.slice(RECENT_GAMES)) : null;
-    const trend = earlier === null ? 'עדיין מעט משחקים להשוואה' : recent - earlier >= TREND_STEP * 1 ? 'בעלייה' : earlier - recent >= TREND_STEP ? 'בירידה' : 'יציב';
+    const trend = !mine.length ? 'מעט משחקים בעמדה הזו, אין מגמה' : earlier === null ? 'עדיין מעט משחקים להשוואה' : recent - earlier >= TREND_STEP * 1 ? 'בעלייה' : earlier - recent >= TREND_STEP ? 'בירידה' : 'יציב';
 
     const others = rows.filter((o) => o.name !== r.name && o.games >= MIN_GAMES);
     const otherPos = avg(others.map(posPerGame).filter((v) => v !== null));
@@ -61,7 +71,7 @@ export function buildMemory(HB, matches, store, before = Infinity) {
     /* Role metrics, per 90 minutes and against players of the same role. Context for the coach only: they are built from actions the
        rating already counts, so they are not added to the rating again. */
     const roleStats = (row) => {
-      const g = known.flatMap((m) => m.ourPlayers.filter((p) => p.name === row.name));
+      const g = known.flatMap((m) => m.ourPlayers.filter((p) => p.name === row.name && HB.roleOf(p) === roleNow));
       const sec = g.reduce((n, p) => n + (p.secondsPlayed || 0), 0) || 1;
       const sum = (f) => g.reduce((n, p) => n + f(p), 0);
       const p90 = (f) => (sum(f) / sec) * 5400;
@@ -75,7 +85,8 @@ export function buildMemory(HB, matches, store, before = Infinity) {
       };
     };
     const mine90 = roleStats(r);
-    const peers = rows.filter((o) => o.name !== r.name && o.games >= MIN_GAMES && o.pos === r.pos);
+    const linesInRole = (name) => known.filter((m) => { const l = lineIn(m, name); return l && HB.roleOf(l) === roleNow; }).length;
+    const peers = rows.filter((o) => o.name !== r.name && linesInRole(o.name) >= MIN_GAMES);
     const peerPool = peers.length ? peers : others;
     const peerAvg = (key) => avg(peerPool.map((o) => roleStats(o)[key]).filter((v) => v !== null));
     const sd = (list) => { const m = avg(list); return Math.sqrt(avg(list.map((v) => (v - m) ** 2))); };
@@ -105,6 +116,7 @@ export function buildMemory(HB, matches, store, before = Infinity) {
     const talks = Object.entries(store.matches || {})
       .map(([id, s]) => ({ ts: s.timestamp || 0, line: (s.players || []).find((p) => p.name === r.name), id }))
       .filter((t) => t.line && t.ts < before)
+      .filter((t) => { const m = known.find((x) => String(x.id) === String(t.id)); const l = m && lineIn(m); return l && HB.roleOf(l) === roleNow; })
       .sort((a, b) => b.ts - a.ts).slice(0, LAST_TALKS)
       .map((t) => ({
         'מתי': new Date(t.ts * 1000).toISOString().slice(0, 10),
@@ -114,16 +126,18 @@ export function buildMemory(HB, matches, store, before = Infinity) {
 
     return [r.name, {
       'משחקים שהמאמן מכיר': r.games,
-      'עמדה רגילה': r.pos,
-      'דירוג ביצוע ממוצע': rate(avg(scores)), /* one scale for all matches, so the trend compares like with like */
+      'עמדות שבהן שיחק (משחקים)': Object.fromEntries(Object.entries(roleCount).map(([k, n]) => [ROLE_HE[k] || k, n])),
+      'העמדה שהזיכרון הזה מתאר': `${ROLE_HE[roleNow] || roleNow} (${inRole.length} משחקים בעמדה הזו)${roleNow !== usualRole ? `, לא העמדה הרגילה שלו (${ROLE_HE[usualRole] || usualRole})` : ''}`,
+      'עמדה רגילה': ROLE_HE[usualRole] || usualRole,
+      'דירוג ביצוע ממוצע בעמדה הזו': scores.length ? rate(avg(scores)) : null, /* one scale for all matches, so the trend compares like with like */
       [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
       'מגמה': trend,
       'מקומו בקבוצה (חריגים לעומת השאר)': standing[r.name] || [],
       'הזהות שלו בקבוצה': [...AREAS.filter(([k]) => leaderOf[k] === r.name).map(([, he]) => he), ...(safest === r.name ? ['שומר על הכדור (הכי מעט איבודים למשחק)'] : [])],
-      'מגמות אישיות': trends.length ? trends : (earlierM.length >= MIN_GAMES ? ['אין שינוי ברור באף נתון'] : ['עדיין מעט משחקים כדי לזהות מגמה']),
+      'מגמות אישיות (רק מהמשחקים בעמדה הזו)': !mine.length ? [`רק ${inRole.length} משחקים בעמדה הזו: אין מגמה, לא משווים להיסטוריה מעמדה אחרת`] : trends.length ? trends : (earlierM.length >= MIN_GAMES ? ['אין שינוי ברור באף נתון'] : ['עדיין מעט משחקים כדי לזהות מגמה']),
       'מדדי תפקיד (לא נספרים שוב בדירוג)': roleMetrics,
       ...(position ? { 'יציאות מעמדה': position } : {}),
-      'מה אמרתי לו בפעמים האחרונות': talks,
+      'מה אמרתי לו בפעמים האחרונות (כששיחק בעמדה הזו)': talks,
     }];
   }));
 }

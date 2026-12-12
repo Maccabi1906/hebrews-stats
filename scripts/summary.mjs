@@ -146,7 +146,7 @@ async function main() {
      must get one right away, at the owner's request. Only the 10-match blocks and the weekly report respect the cap. */
   for (const m of matchTodo) {
     const teamBefore = buildTeamMemory(HB, matches, m.timestamp);
-    const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) });
+    const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp, Object.fromEntries(m.ourPlayers.map((p) => [p.name, HB.roleOf(p)]))), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) });
     try {
       const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body);
       if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
