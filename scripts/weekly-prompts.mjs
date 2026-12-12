@@ -4,7 +4,7 @@
  *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
-import { SYSTEM, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, TOTALS_HE } from './summary-prompts.mjs';
+import { SYSTEM, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, TOTALS_HE } from './summary-prompts.mjs';
 
 /* ---------- agent 1: the collector ---------- */
 
@@ -94,6 +94,8 @@ ${STYLE}
 ${FINISHING}
 ${EMPHASIS}
 ${JUDGEMENT}
+${META}
+${PLAYER_COUNT}
 ${GLOSSARY}
 ${RULES}
 - דוח שבועי: קודם התכלס של הקבוצה, אחר כך כל משחק במשפט אחד, ואחר כך כל שחקן.
@@ -121,6 +123,8 @@ export function compactMatch(m, performanceIndex, toRating) {
     'סוג משחק': TYPE_HE[m.type] || m.type,
     'תוצאה': `${m.gf}-${m.ga}`,
     'סיום': resultHe,
+    'שחקנים אצלנו': m.ourPlayers.length,
+    'שחקנים אצל היריבה': m.oppPlayers.length,
     'אנחנו': pick(m.ourTotals, KEEP),
     'היריבה': pick(m.oppTotals, KEEP),
     'שחקנים שלנו': m.ourPlayers.map((p) => ({ 'שם': p.name, 'דירוג ביצוע במשחק (מתוך 10)': toRating(performanceIndex(p, m).score), ...pick(p, KEEP) })),
@@ -167,6 +171,7 @@ export function weekOverview(matches) {
       'אנחנו': ratio(sum(matches, 'gf'), shots('ourTotals')),
       'היריבות': ratio(sum(matches, 'ga'), shots('oppTotals')),
     },
+    'מספר שחקנים בכל משחק': matches.map((m) => `מול ${m.opponent.name} (${m.gf}-${m.ga}): אצלנו ${m.ourPlayers.length}, אצלם ${m.oppPlayers.length}`),
     'מאזן': { 'ניצחונות': count('W'), 'תיקו': count('D'), 'הפסדים': count('L') },
     'שערים': { 'כבשנו': sum(matches, 'gf'), 'ספגנו': sum(matches, 'ga') },
     'אנחנו': sides('ourTotals'),
