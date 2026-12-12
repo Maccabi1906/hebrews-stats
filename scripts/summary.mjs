@@ -18,7 +18,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
-import { ratioClaims, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { ratioClaims, unverifiedNumbers, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -62,12 +62,14 @@ async function main() {
       const { data, usage } = await callClaude(client, { model: MODEL, effort: EFFORT, system, schema, prompt: prompt + note });
       store = addUsage(store, week, usage, MODEL);
       const bad = ratioClaims(data);
+      const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
+      if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       /* A second try with the problem named; after that the text is kept (and the warning shows in the log). */
       if (!bad.length || attempt >= 3) {
-        if (bad.length) console.log(`::warning::Ratio wording kept after ${attempt} tries: ${bad.join(' | ')}`);
+        if (bad.length) console.log(`::warning::Unverified wording kept after ${attempt} tries: ${bad.join(' | ')}`);
         return { ...data, model: MODEL, generatedAt: new Date().toISOString() };
       }
-      note = `\n\nהטקסט הקודם שכתבת השתמש בניסוח "${bad.join('", "')}". אסור לכתוב "פי" כזה. כתוב מחדש את כל הסיכום עם המספרים עצמם (אצלו, ממוצע שאר השחקנים, והגבוה ביותר אצל שאר), ובדוק שאף משפט על שחקן אחד לא סותר מספר של שחקן אחר.`;
+      note = `\n\nהטקסט הקודם שכתבת נפסל: ${bad.map((b) => `"${b}"`).join(', ')}. אסור לכתוב "פי" ואסור לכתוב מספר שלא מופיע בנתונים (לא מחשבים אחוזים או סכומים חדשים). כתוב מחדש את כל הסיכום עם המספרים כמו שהם בנתונים, ובדוק שאף משפט על שחקן אחד לא סותר מספר של שחקן אחר.`;
     }
   }
 

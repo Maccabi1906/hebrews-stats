@@ -365,3 +365,17 @@ export function standoutPayload(kind, period, label, memory = {}, games = []) {
   return { 'סוג': kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע', 'תקופה': label, 'משחקים בתקופה': period.matches, 'המצטיין': winner, 'שאר השחקנים בתקופה': others,
     'משחקי התקופה': matchList(games) };
 }
+
+/**
+ * A partial fact check: numbers in the coach's text that appear nowhere in the data he was given. It catches an invented
+ * or mis-computed figure (a percentage he worked out himself, a count that is not in the data). It does NOT check that a
+ * number is attached to the right player, that a comparison is fair, or that the football reading is right: that stays a
+ * judgement of the prompt rules and of the owner's review. Single digits are skipped (too many harmless matches).
+ * @returns {string[]} the numbers that were not in the data
+ */
+export function unverifiedNumbers(data, source) {
+  const norm = (t) => String(t).replace(/,/g, '');
+  const known = new Set((norm(source).match(/\d+(?:\.\d+)?/g) || []).flatMap((n) => [n, String(Number(n))]));
+  const used = norm(JSON.stringify(data)).match(/\d+(?:\.\d+)?/g) || [];
+  return [...new Set(used)].filter((n) => (n.includes('.') || n.length >= 2) && !known.has(n) && !known.has(String(Number(n))));
+}
