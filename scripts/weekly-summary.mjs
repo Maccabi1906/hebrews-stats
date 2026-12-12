@@ -17,7 +17,7 @@ import { buildTeamMemory, updateTeamMemoryFile, learnedFindings } from './team-m
 import { WeeklyReportSchema, COACH_SYSTEM, compactMatch, weekOverview } from './weekly-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
-const COACH = { model: SUMMARY_MODEL, effort: 'medium' };
+const COACH = { model: SUMMARY_MODEL, effort: 'high' };
 const LAST_DAY_OF_WEEK = 4; /* Thursday, counting Sunday as 0 */
 
 /** Israel weekday (0 = Sunday) and hour right now. */
