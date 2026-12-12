@@ -379,3 +379,29 @@ export function unverifiedNumbers(data, source) {
   const used = norm(JSON.stringify(data)).match(/\d+(?:\.\d+)?/g) || [];
   return [...new Set(used)].filter((n) => (n.includes('.') || n.length >= 2) && !known.has(n) && !known.has(String(Number(n))));
 }
+
+/**
+ * Second layer of the fact check: a number in one player's text that belongs to ANOTHER player's data and appears nowhere in
+ * his own data or in the shared (team/match) data. That is the signature of a figure attributed to the wrong player. A number
+ * that two players share cannot be told apart, and a text that names the other player may quote his numbers, so those pass.
+ * Still partial: it cannot tell that a comparison is fair or a conclusion is right.
+ * @param data the model's output ({ players: [{ name, ... }] })
+ * @param body the payload he was given ({ 'שחקנים': [{ 'שם', ... }], ...shared })
+ * @returns {{ name: string, numbers: string[] }[]}
+ */
+export function misattributedNumbers(data, body) {
+  const nums = (t) => new Set((String(t).replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).filter((n) => n.includes('.') || n.length >= 2));
+  const { 'שחקנים': squad = [], ...shared } = body;
+  const sharedNums = nums(JSON.stringify(shared));
+  return (data.players || []).flatMap((p) => {
+    const mine = squad.find((x) => x['שם'] === p.name);
+    if (!mine) return [];
+    const own = nums(JSON.stringify(mine));
+    const text = JSON.stringify({ ...p, name: undefined });
+    const namesOthers = squad.filter((x) => x['שם'] !== p.name && text.includes(x['שם']));
+    const allowedFromOthers = new Set(namesOthers.flatMap((x) => [...nums(JSON.stringify(x))]));
+    const otherNums = new Set(squad.filter((x) => x['שם'] !== p.name).flatMap((x) => [...nums(JSON.stringify(x))]));
+    const bad = [...nums(text)].filter((n) => !own.has(n) && !sharedNums.has(n) && otherNums.has(n) && !allowedFromOthers.has(n));
+    return bad.length ? [{ name: p.name, numbers: bad }] : [];
+  });
+}

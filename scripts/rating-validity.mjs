@@ -96,6 +96,17 @@ const goalsPts = (l) => (l.p.goals || 0) * WEIGHTS.find(([k]) => k === 'goals')[
 say('- Right now a goal is worth 4 points in every role, and the role weights scale the attack group, goals included. Whether a defender\'s goal should count more than a striker\'s (it is rarer) is a judgement the data cannot answer; it is a choice to be made by the owner.');
 say();
 
+say('## 5b. Can a player with no goal or assist still rate high? (by role)');
+['forward', 'midfielder', 'defender'].forEach((r) => {
+  const g = lines.filter((l) => l.role === r);
+  if (!g.length) return;
+  const quiet = g.filter((l) => (l.p.goals || 0) + (l.p.assists || 0) === 0);
+  const high = (arr) => arr.filter((l) => toR(base(l)) >= 7.5).length;
+  say(`- ${r}: ${g.length} lines; ${quiet.length} with no goal or assist, average rating ${f2(mean(quiet.map((l) => toR(base(l)))))} (all lines ${f2(mean(g.map((l) => toR(base(l)))))}); ${high(quiet)} of the quiet ones reach 7.5 or more, ${high(g.filter((l) => !quiet.includes(l)))} of ${g.length - quiet.length} scorers/assisters do.`);
+});
+say('- There are no defenders in the saved matches (EA lists the club\'s players as forward or midfielder), so the defender weights (defending x1.3) have not been tested on real data at all.');
+say();
+
 say('## 6. Sensitivity to the weights');
 const setW = (mult) => WEIGHTS.forEach((w, i) => { w[1] = w.base * mult[i]; });
 WEIGHTS.forEach((w) => { w.base = w[1]; });

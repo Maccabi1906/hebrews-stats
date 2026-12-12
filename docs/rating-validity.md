@@ -31,6 +31,11 @@ EA's match rating is another model, not the truth, so agreement means "points th
 - midfielder: 54 lines, 0.39 goals per match; goals are 13.83% of the average score.
 - Right now a goal is worth 4 points in every role, and the role weights scale the attack group, goals included. Whether a defender's goal should count more than a striker's (it is rarer) is a judgement the data cannot answer; it is a choice to be made by the owner.
 
+## 5b. Can a player with no goal or assist still rate high? (by role)
+- forward: 28 lines; 1 with no goal or assist, average rating 1.60 (all lines 6.60); 0 of the quiet ones reach 7.5 or more, 11 of 27 scorers/assisters do.
+- midfielder: 54 lines; 20 with no goal or assist, average rating 4.45 (all lines 6.17); 3 of the quiet ones reach 7.5 or more, 15 of 34 scorers/assisters do.
+- There are no defenders in the saved matches (EA lists the club's players as forward or midfielder), so the defender weights (defending x1.3) have not been tested on real data at all.
+
 ## 6. Sensitivity to the weights
 - Every weight randomly moved by up to ±25%, 500 times: the same player stays first in 82% of runs; the player ranking keeps a Spearman of 0.90 on average (worst 0.71); the order of single player-matches keeps 0.99 (worst 0.94).
 - Taking one weight at a time out entirely (the ranking of players by their average, Spearman vs now):

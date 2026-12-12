@@ -18,7 +18,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
-import { ratioClaims, unverifiedNumbers, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { ratioClaims, unverifiedNumbers, misattributedNumbers, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -56,7 +56,7 @@ async function main() {
   const failures = [];
   const fail = (what, error) => { failures.push(what); console.error(`::error::${what} failed: ${error.message}`); };
 
-  async function ask(system, schema, prompt) {
+  async function ask(system, schema, prompt, body = null) {
     if (!client) {
       console.log(prompt);
       return null;
@@ -68,6 +68,10 @@ async function main() {
       const bad = ratioClaims(data);
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
+      if (body) {
+        const wrong = misattributedNumbers(data, body);
+        wrong.forEach((w) => bad.push(`אצל ${w.name} כתבת ${w.numbers.join(', ')}, מספרים שמופיעים רק בנתונים של שחקן אחר. השתמש רק במספרים מהנתונים של השחקן עצמו (כולל הממוצע והגבוה ביותר של שאר השחקנים שבמספרים החריגים שלו), או ציין בשם את השחקן האחר`));
+      }
       /* A second try with the problem named; after that the text is kept (and the warning shows in the log). */
       if (!bad.length || attempt >= 3) {
         if (bad.length) console.log(`::warning::Unverified wording kept after ${attempt} tries: ${bad.join(' | ')}`);
@@ -124,7 +128,7 @@ async function main() {
     const label = `משחקים ${block.first}-${block.last}`;
     const body = { ...payload(block, label, buildMemory(HB, matches, store, block.from)), 'המשחקים': matchList(block.games) };
     try {
-      const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
+      const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body);
       if (result) store.blocks[block.key] = { ...result, first: block.first, last: block.last };
       console.log(`Block ${block.key} (matches ${block.first}-${block.last}) done`);
     } catch (error) { fail(`Block ${block.key}`, error); }
@@ -137,7 +141,7 @@ async function main() {
   for (const m of matchTodo) {
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp));
     try {
-      const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`);
+      const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body);
       if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
       console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`);
     } catch (error) { fail(`Match ${m.id}`, error); }
