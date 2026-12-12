@@ -48,8 +48,10 @@ export const FINISHING = `ניצול מצבים (שערים מתוך בעיטו�
 /* A number far from the rest of the squad, good or bad, is what the coach leads with. */
 export const EMPHASIS = `מספר חריג לעומת שאר השחקנים, לטובה או לרעה, חייב לקבל דגש. בנתונים של כל שחקן יש "מספרים חריגים לעומת שאר השחקנים", והם מחושבים בשבילך:
 - מספר חריג לרעה או לטובה נכנס למשפט הראשון של המסקנה על השחקן, ומקבל משקל מרכזי בחוזקות או בביקורת ובמשימה.
-- תמיד כותבים אותו בהשוואה לשאר, בשפה פשוטה: "45 איבודים, כמעט פי שניים מכל שחקן אחר בקבוצה", ולא רק המספר לבדו.
+- תמיד כותבים אותו בהשוואה לשאר, בשפה פשוטה: "45 איבודים, כשהממוצע של שאר השחקנים 22 והגבוה ביניהם 26", ולא רק המספר לבדו.
 - מספר חריג לטובה מקבל שבח ברור, ומספר חריג לרעה מקבל ביקורת חדה עם ההשפעה על הקבוצה ומשימה לתיקון.
+- בהשוואה לשאר מציינים תמיד את שני המספרים של שאר השחקנים: הממוצע שלהם והגבוה ביותר מביניהם ("הגבוה ביותר אצל שאר השחקנים" בנתונים). אסור לכתוב "פי שניים", "פי שלושה" או כל "פי" אחר: כותבים את המספרים עצמם, "אצלך 5, אצל שאר השחקנים ממוצע 2.5 והגבוה ביניהם 4".
+- לפני שכותבים "הכי הרבה", "הכי מעט" או "חריג" בודקים בנתוני כל השחקנים שאין שחקן אחר עם מספר דומה. אם יש, אומרים את זה ("5 כדורי עומק, ויובל אחריך עם 4") ולא מציגים את הנתון כחריג. משפט על שחקן אחד לא יכול לסתור משפט על שחקן אחר.
 - אם אין לשחקן מספרים חריגים, אין צורך להמציא.`;
 
 /* A coach's judgement: what to leave out, how to balance praise for risky creativity, and what the data can't say. */
@@ -182,6 +184,7 @@ export function outliers(items, minDiff) {
       const rank = items.every((o) => o.name === it.name || (high ? (o.perMatch[key] || 0) < v : (o.perMatch[key] || 0) > v)) ? (high ? 'הכי גבוה בקבוצה' : 'הכי נמוך בקבוצה') : '';
       return [{ gap: Math.abs(v - mean) / Math.max(mean, 0.1) + (key === 'possessionLost' ? 10 : 0), entry: {
         'נתון': TOTAL_LABEL[key] || key, 'אצלו (למשחק)': round1(v), 'ממוצע שאר השחקנים (למשחק)': round1(mean),
+        'הגבוה ביותר אצל שאר השחקנים (למשחק)': round1(Math.max(...others.map((o) => o.perMatch[key] || 0), 0)),
         'כיוון': high === highIsGood ? 'חריג לטובה' : 'חריג לרעה', ...(rank ? { 'מקום': rank } : {}),
       } }];
     });
@@ -304,4 +307,14 @@ export function matchPayload(m, performanceIndex, mainPos, memory = {}) {
       'מספרים חריגים לעומת שאר השחקנים במשחק': unusual[p.name] || [],
     })),
   };
+}
+
+
+/**
+ * Wording the coach must not use: ratio claims ("פי שניים") compare one player with an average and contradict the
+ * next player's own number (one player with 5, another with 4, is not "twice the others").
+ * @returns {string[]} the offending phrases, empty when the text is fine
+ */
+export function ratioClaims(data) {
+  return JSON.stringify(data).match(/פי\s+(?:שניים|שתיים|שלושה|שלוש|ארבעה|ארבע|חמישה|חמש|עשרה|\d+(?:\.\d+)?)/g) || [];
 }

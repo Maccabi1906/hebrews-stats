@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
-import { payload, periodOutliers } from './summary-prompts.mjs';
+import { payload, periodOutliers, ratioClaims } from './summary-prompts.mjs';
 import { buildMemory } from './coach-memory.mjs';
 import { FactsSchema, COLLECTOR_SYSTEM, WeeklyReportSchema, COACH_SYSTEM, compactMatch, weekOverview, numbersIn } from './weekly-prompts.mjs';
 import { MODELS, SUMMARY_MODEL, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
@@ -118,8 +118,14 @@ async function main() {
   /* Agent 2: Sonnet, the coach, writes from the fact sheet. */
   const teamAvg = payload(period, label)['ממוצע הקבוצה במדד הביצוע (נקודות למשחק)'];
   const sheetText = JSON.stringify({ 'תקופה': label, 'משחקים בשבוע': inWeek.length, 'ממוצע הקבוצה במדד הביצוע (נקודות למשחק)': teamAvg, 'סיכום השבוע (מחושב, מדויק)': overview, 'מספרים חריגים לכל שחקן, לעומת שאר השחקנים (מחושב)': periodOutliers(period.rows), 'גיליון עובדות': sheet });
-  const coached = await callClaude(client, { ...COACH, system: COACH_SYSTEM, schema: WeeklyReportSchema, prompt: sheetText });
+  let coached = await callClaude(client, { ...COACH, system: COACH_SYSTEM, schema: WeeklyReportSchema, prompt: sheetText });
   store = addUsage(store, usageWeek, coached.usage, COACH.model);
+  const bad = ratioClaims(coached.data);
+  if (bad.length) {
+    /* One more try with the problem named: "פי" claims contradict another player's number. */
+    coached = await callClaude(client, { ...COACH, system: COACH_SYSTEM, schema: WeeklyReportSchema, prompt: `${sheetText}\n\nהטקסט הקודם השתמש בניסוח "${bad.join('", "')}". אסור לכתוב "פי". כתוב מחדש עם המספרים עצמם, ובדוק שאף משפט על שחקן אחד לא סותר מספר של שחקן אחר.` });
+    store = addUsage(store, usageWeek, coached.usage, COACH.model);
+  }
 
   store = {
     ...store,
