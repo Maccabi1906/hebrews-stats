@@ -30,7 +30,7 @@ export function buildMemory(HB, matches, store, before = Infinity) {
 
   return Object.fromEntries(rows.filter((r) => r.games >= MIN_GAMES).map((r) => {
     const mine = known.filter((m) => m.ourPlayers.some((p) => p.name === r.name)).sort((a, b) => b.timestamp - a.timestamp);
-    const scores = mine.map((m) => HB.performanceIndex(m.ourPlayers.find((p) => p.name === r.name), m).score);
+    const scores = mine.map((m) => HB.performanceIndex(m.ourPlayers.find((p) => p.name === r.name), m, { version: 2 }).score);
     const recent = avg(scores.slice(0, RECENT_GAMES));
     const earlier = scores.length > RECENT_GAMES ? avg(scores.slice(RECENT_GAMES)) : null;
     const trend = earlier === null ? 'עדיין מעט משחקים להשוואה' : recent - earlier >= TREND_STEP * 1 ? 'בעלייה' : earlier - recent >= TREND_STEP ? 'בירידה' : 'יציב';
@@ -64,7 +64,7 @@ export function buildMemory(HB, matches, store, before = Infinity) {
     return [r.name, {
       'משחקים שהמאמן מכיר': r.games,
       'עמדה רגילה': r.pos,
-      'דירוג ביצוע ממוצע': rate(r.index),
+      'דירוג ביצוע ממוצע': rate(avg(scores)), /* one scale for all matches, so the trend compares like with like */
       [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
       'מגמה': trend,
       'מקומו בקבוצה (חריגים לעומת השאר)': standing[r.name] || [],

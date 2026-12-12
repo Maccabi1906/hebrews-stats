@@ -212,9 +212,13 @@
     const b = PERF_BONUS;
     /* The biggest movers, with their points read from the real weights so this text can't drift from the calculation. */
     const pts = (key) => PERF_WEIGHTS.find(([k]) => k === key)[1];
-    const row = (label, v) => `<li><span>${label}</span><b><bdi>${signed(inRating(v))}</bdi></b></li>`;
+    const F = window.HB.RATING_V2.FACTOR; /* the current scale, so these numbers are what a match now adds */
+    const row = (label, v) => `<li><span>${label}</span><b><bdi>${signed(inRating(v * F))}</bdi></b></li>`;
     const adds = [['שער', pts('goals')], ['בישול', pts('assists')], ['בישול שני (המסירה שלפני הבישול)', pts('secondAssists')],
       ['תיקול מוצלח', pts('tacklesWon')], ['חטיפה', pts('interceptions')], ['כדור עומק', pts('throughBalls')], ['ניצחון', b.WIN_BONUS]];
+    const ROLE_NAME = { forward: 'חלוץ', midfielder: 'קשר', defender: 'מגן' };
+    const AREA = { attack: 'התקפה', passing: 'מסירות', defense: 'הגנה', possession: 'איבודים' };
+    const ROLE_ROWS = Object.entries(ROLE_NAME).map(([r, name]) => `<b>${name}</b>: ${Object.entries(AREA).map(([g, a]) => `${a} ${String(window.HB.RATING_V2.ROLES[r][g]).replace('.', ',')}`).join(', ')}`).join('. ');
     const cuts = [['איבוד כדור בשליש ההגנה', pts('lostDef')], ['איבוד כדור באמצע', pts('lostMid')], ['איבוד כדור בשליש ההתקפה', pts('lostAtt')],
       ['כרטיס אדום', pts('redcards')], ['כרטיס צהוב', pts('yellows')], ['בעיטה שלא הפכה לשער', pts('missedChances')], ['מסירה שנכשלה', pts('passFail')]];
     return `<details class="aw-formula">
@@ -225,6 +229,8 @@
         <div class="aw-f-down"><h4>מוריד מהדירוג</h4><ul>${cuts.map(([l, v]) => row(l, v)).join('')}</ul></div>
       </div>
       <p class="aw-f-note">כל מספר הוא כמה הפעולה מוסיפה או מורידה מהדירוג של שחקן במשחק אחד. דריבל מוצלח משפיע רק קצת, כדי שהרבה דריבלים לא יבטלו איבודים. מסירה שנכשלה ובעיטה שלא הפכה לשער מורידות מעט, והראשונה פוגעת פחות מאיבוד.</p>
+      <h4 class="aw-f-h">לפי העמדה</h4>
+      <p class="aw-f-note">כל שחקן נמדד לפי העמדה שלו במשחק, כי חלוץ לא נמדד על מה שקשר עושה. עמדה נותנת משקל גדול או קטן יותר לתחומים: ${ROLE_ROWS}. מספר גדול מ-1 אומר שהתחום חשוב יותר בעמדה הזו, ומספר קטן מ-1 אומר שהוא פחות. הדירוג גם נמתח מעט כלפי מעלה, כי יצא נמוך מדי גם במשחקים טובים. הדירוג החדש חל על 10 המשחקים שהיו כשהוא נכנס ועל כל משחק אחריהם, ומשחקים ישנים יותר נשארו בשיטה הקודמת.</p>
       <h4 class="aw-f-h">מי נבחר למצטיין</h4>
       <ul class="aw-f-rules">
         <li><b>מצטיין היום:</b> רק ביום שבו שוחקו יותר מ-5 משחקים, ורק מי ששיחק בכולם. אחרת אין מצטיין.</li>

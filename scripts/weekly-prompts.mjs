@@ -4,7 +4,7 @@
  *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
-import { SYSTEM, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, MEMORY, TOTALS_HE } from './summary-prompts.mjs';
+import { SYSTEM, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, ROLES, MEMORY, TOTALS_HE } from './summary-prompts.mjs';
 
 /* ---------- agent 1: the collector ---------- */
 
@@ -96,6 +96,7 @@ ${EMPHASIS}
 ${JUDGEMENT}
 ${META}
 ${PLAYER_COUNT}
+${ROLES}
 ${MEMORY}
 ${GLOSSARY}
 ${RULES}

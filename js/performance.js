@@ -100,8 +100,31 @@
     return Math.max(0, (line.outOfPosition || 0) - mateAvg - DEFENDING_ALLOWANCE * defending);
   }
 
-  /** Index for one player line in one match, with points per group. */
-  function performanceIndex(raw, match) {
+  /*
+   * Rating, second version: it applies to the 10 newest matches at the time of the change and to every match after them
+   * (older matches keep the first version, so nothing already shown changes behind anyone's back).
+   *  - Role: each player is measured by his role, so a striker is not measured by what a midfielder does. A role counts a group
+   *    of actions more or less, and a striker's defending, for example, counts for half. (EA gives only four groups per match.)
+   *  - Scale: the whole score is stretched a little (22 points to a 10 became 19), because the ratings came out much lower than
+   *    EA's even in good matches. A 0-point match is still a 1.
+   */
+  const RATING_V2_FROM = 1797025422; /* timestamp (s) of the oldest of the 10 newest matches when this was introduced */
+  const RATING_V2_FACTOR = 22 / 19;
+  const ROLE_WEIGHTS = {
+    forward: { attack: 1, passing: 1, defense: 0.5, possession: 0.8 },
+    midfielder: { attack: 0.9, passing: 1.2, defense: 1, possession: 1 },
+    defender: { attack: 0.8, passing: 1, defense: 1.3, possession: 1 },
+    goalkeeper: { attack: 1, passing: 1, defense: 1, possession: 1 },
+  };
+  /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
+  function roleOf(line) {
+    const pos = String(line.pos).toLowerCase();
+    if (pos === 'goalkeeper') return isRealKeeper(line) ? 'goalkeeper' : 'midfielder';
+    return ROLE_WEIGHTS[pos] ? pos : 'midfielder';
+  }
+
+  /** Index for one player line in one match, with points per group. opts.version forces 1 or 2 (default: by the match's date). */
+  function performanceIndex(raw, match, opts = {}) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
     const countPosition = positionMatters(match);
@@ -113,8 +136,14 @@
     const cleanSheet = isBack(line) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
     const gk = isRealKeeper(line) ? (line.goalsconceded || 0) * GK_CONCEDED : 0;
     parts.team = resultBonus + cleanSheet + gk;
+    const v2 = opts.version === 2 || (opts.version !== 1 && match.timestamp >= RATING_V2_FROM);
+    if (v2) {
+      const role = ROLE_WEIGHTS[roleOf(line)];
+      Object.keys(role).forEach((g) => { parts[g] *= role[g]; });
+      Object.keys(parts).forEach((g) => { parts[g] *= RATING_V2_FACTOR; });
+    }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
-    return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded };
+    return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded, version: v2 ? 2 : 1 };
   }
 
   /** "YYYY-MM-DD" of the gaming day a timestamp (seconds) belongs to, in Israel time. */
@@ -240,6 +269,7 @@
   window.HB = Object.assign(window.HB || {}, {
     BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
+    RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS }, roleOf,
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });
