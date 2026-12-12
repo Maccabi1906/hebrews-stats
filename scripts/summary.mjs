@@ -19,7 +19,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
-import { ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -69,7 +69,7 @@ async function main() {
     for (let attempt = 1; ; attempt++) {
       const { data, usage } = await callClaude(client, { model: MODEL, effort: EFFORT, system, schema, prompt: prompt + note });
       store = addUsage(store, week, usage, MODEL);
-      const bad = ratioClaims(data);
+      const bad = [...ratioClaims(data), ...hebrewTells(data)];
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       if (body) {

@@ -4,7 +4,7 @@
  *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
-import { SYSTEM, PERSONA, callName, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, ROLES, MEMORY, TEAM, TOTALS_HE } from './summary-prompts.mjs';
+import { SYSTEM, HEBREW, PERSONA, callName, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, ROLES, MEMORY, TEAM, TOTALS_HE } from './summary-prompts.mjs';
 
 /* ---------- the coach ---------- */
 
@@ -59,6 +59,7 @@ export const COACH_SYSTEM = `${COACH_VOICE}זה הדוח השבועי שלך, מ
 מקבלים JSON אחד עם נתוני השבוע, שחושבו בקוד: סיכום השבוע של הקבוצה, מספרים חריגים, ולכל שחקן סכומים, אחוזים, דירוג ביצוע, זיכרון המאמן עליו וכל משחק בנפרד. כל המספרים כבר מחושבים ובדוקים, מעתיקים אותם כמו שהם, ובוחרים מהם רק את החשובים.
 הציון של EA לא משמש אותנו ואין להזכיר אותו.
 ${STYLE}
+${HEBREW}
 ${FINISHING}
 ${EMPHASIS}
 ${JUDGEMENT}
