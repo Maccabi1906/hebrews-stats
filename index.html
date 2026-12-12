@@ -89,9 +89,12 @@
       <div class="panel aw-rank">
         <div class="aw-rank-head">
           <h3>דירוג וניתוח</h3>
-          <label class="aw-select"><span>תקופה</span><select id="awards-period"></select></label>
         </div>
-        <div class="table-wrap"><table class="stats-table aw-table" id="awards-table"></table></div>
+        <div class="aw-picker">
+          <div class="tabs tabs-sm" role="tablist" aria-label="סוג התקופה" id="awards-kind"></div>
+          <div class="aw-chips" id="awards-chips" role="group" aria-label="בחירת תקופה"></div>
+        </div>
+        <div id="awards-table"></div>
         <div id="awards-summary"></div>
       </div>
     </section>

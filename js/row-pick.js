@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const picked = new Set();
-  const ROW = 'tr[data-name]';
+  const ROW = 'tr[data-name], li.aw-item[data-name]';
 
   function apply(root = document) {
     root.querySelectorAll(ROW).forEach((tr) => {

@@ -1013,3 +1013,30 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .aw-identity { margin: .75rem 0; padding: .75rem 1rem; border-radius: 10px; background: rgb(15 37 87 / .04); }
 .aw-identity h4 { margin: 0 0 .4rem; color: var(--navy); }
 .aw-identity p { margin: .3rem 0; }
+
+/* Coach's corner: period picker (kind tabs, then period chips) and the ranking as a tap-to-open list. */
+.aw-picker { display: grid; gap: .6rem; }
+.aw-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.aw-chip { font: inherit; font-size: var(--step--1); min-block-size: 40px; padding: .35rem .85rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.aw-chip.has-sum::after { content: ''; display: inline-block; inline-size: .45rem; block-size: .45rem; margin-inline-start: .4rem; border-radius: 50%; background: #f5d90a; vertical-align: middle; }
+.aw-chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.aw-chip:focus-visible { outline: 2px solid var(--royal); outline-offset: 2px; }
+.aw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.aw-item details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.aw-item.is-top details { border-color: #f5d90a; box-shadow: inset 0 0 0 1px #f5d90a; }
+.aw-item summary { display: flex; align-items: center; gap: .6rem; padding: .55rem .75rem; cursor: pointer; list-style: none; min-block-size: 52px; }
+.aw-item summary::-webkit-details-marker { display: none; }
+.aw-item-av { inline-size: 2.2rem; block-size: 2.2rem; border-radius: 50%; object-fit: cover; flex: none; }
+.aw-item-name { flex: 1; min-inline-size: 0; display: grid; font-weight: 700; color: var(--navy); }
+.aw-item-name bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aw-item-name small { font-weight: 400; color: var(--ink-2); font-size: .75rem; }
+.aw-item-rating { font-size: 1.25rem; font-variant-numeric: tabular-nums; color: var(--navy); }
+.aw-item[open] .aw-item-rating, .aw-item details[open] .aw-item-rating { color: var(--royal); }
+.aw-item-body { padding: 0 .75rem .75rem; display: grid; gap: .55rem; }
+.aw-item-h { margin: 0; font-size: var(--step--1); color: var(--ink-2); }
+.aw-item-body .aw-parts li { background: rgb(63 211 142 / .18); color: var(--ink); }
+.aw-item-body .aw-parts li.neg { background: rgb(255 122 112 / .2); }
+.aw-item-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin: 0; }
+.aw-item-stats div { padding: .35rem .5rem; border-radius: 8px; background: rgb(15 37 87 / .05); }
+.aw-item-stats dt { font-size: .72rem; color: var(--ink-2); }
+.aw-item-stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }

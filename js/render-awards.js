@@ -116,23 +116,38 @@
     </article>`;
   }
 
+  /* The ranking as a short list: rank, avatar, name, rating. Tapping a player opens what makes up his rating and a few numbers. */
   function rankingTable(period, squad) {
     const isWeek = period.rule === 'week';
-    const cols = [
-      ['דירוג', (r) => `<b>${ratingText(isWeek ? r.weighted : r.index)}</b>`, ''],
-      ['משחקים', (r) => fmt(r.games), ''],
-      ...PERF_GROUPS.map((g) => [g.label, (r) => `<bdi>${signed(inRating(r.parts[g.key]))}</bdi>`, (r) => (r.parts[g.key] < 0 ? 'neg' : '')]),
-      ...(isWeek ? [['התאמה לכמות משחקים', (r) => `<bdi>${signed(inRating(r.weighted - r.index))}</bdi>`, (r) => (r.weighted < r.index ? 'neg' : '')]] : []),
-      ['ניצול מצבים', (r) => pctText(r.efficiency.shotConversion), ''],
-      ['דיוק מסירות', (r) => pctText(r.efficiency.passAccuracy), ''],
-      ['איבודים למשחק', (r) => (r.efficiency.lossesPerMatch === null ? '—' : dec(r.efficiency.lossesPerMatch)), ''],
-    ];
-    /* data-label lets the phone layout show each number with its name, as a card per player. */
-    const rows = period.rows.map((r, i) => `<tr class="${r === period.winner ? 'is-top' : ''}" data-name="${esc(r.name)}">
-      <th scope="row"><span class="aw-rank-n">${fmt(i + 1)}</span>${playerBtn(squad, r.name)}</th>
-      ${cols.map(([label, cell, cls]) => `<td data-label="${esc(label)}" class="${typeof cls === 'function' ? cls(r) : cls}">${cell(r)}</td>`).join('')}
-    </tr>`).join('');
-    return `<thead><tr><th scope="col">שחקן</th>${cols.map(([label]) => `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
+    const items = period.rows.map((r, i) => {
+      const adjust = isWeek ? inRating(r.weighted - r.index) : 0;
+      const chips = [...PERF_GROUPS.map((g) => ({ label: g.label, v: inRating(r.parts[g.key] || 0), info: PART_INFO[g.key] })),
+        ...(isWeek && Math.abs(adjust) >= 0.05 ? [{ label: 'התאמה לכמות משחקים', v: adjust, info: 'מי ששיחק פחות משחקים מקבל דירוג קרוב יותר לממוצע הקבוצה.' }] : [])]
+        .filter((c) => Math.abs(c.v) >= 0.05)
+        .map((c) => `<li class="${c.v < 0 ? 'neg' : ''}" data-tip="${esc(c.info || '')}" tabindex="0"><span>${c.label}</span><b><bdi>${signed(c.v)}</bdi></b></li>`).join('');
+      const e = r.efficiency;
+      return `<li class="aw-item${r === period.winner ? ' is-top' : ''}" data-name="${esc(r.name)}">
+        <details>
+          <summary>
+            <span class="aw-rank-n">${fmt(i + 1)}</span>
+            ${window.HB.avatarHtml(r.name, 'aw-item-av')}
+            <span class="aw-item-name"><bdi>${esc(nameOf(squad, r.name))}</bdi><small>${fmt(r.games)} משחקים</small></span>
+            <b class="aw-item-rating">${ratingText(isWeek ? r.weighted : r.index)}</b>
+          </summary>
+          <div class="aw-item-body">
+            <p class="aw-item-h">מה הוסיף ומה הוריד מהדירוג</p>
+            <ul class="aw-parts">${chips}</ul>
+            <dl class="aw-item-stats">
+              <div><dt>ניצול מצבים</dt><dd>${pctText(e.shotConversion)}</dd></div>
+              <div><dt>דיוק מסירות</dt><dd>${pctText(e.passAccuracy)}</dd></div>
+              <div><dt>איבודים למשחק</dt><dd>${e.lossesPerMatch === null ? '—' : dec(e.lossesPerMatch)}</dd></div>
+            </dl>
+            ${playerBtn(squad, r.name).replace('<bdi>', '<bdi>לפרופיל המלא של ').replace('</bdi>', '</bdi>')}
+          </div>
+        </details>
+      </li>`;
+    }).join('');
+    return `<ol class="aw-list">${items}</ol>`;
   }
 
   function pointList(cls, title, items) {
@@ -296,25 +311,34 @@
         note: 'הדוח השבועי של המאמן ייכתב ביום חמישי ב-18:00, על המשחקים של ראשון עד חמישי.',
       })),
     ];
-    const select = $('#awards-period');
-    const opts = (g) => periods.filter((p) => p.group === g).map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join('');
-    select.innerHTML = `<optgroup label="שבועות (דוח שבועי)">${opts('w')}</optgroup><optgroup label="כל 10 משחקים">${opts('b')}</optgroup><optgroup label="ימים">${opts('d')}</optgroup>`;
+    /* Period picker: first the kind (week, 10 matches, day), then the period itself as chips, newest first. */
+    const KINDS = [{ g: 'w', label: 'שבוע' }, { g: 'b', label: '10 משחקים' }, { g: 'd', label: 'יום' }].filter((k) => periods.some((p) => p.group === k.g));
+    const short = (p) => (p.group === 'w' ? weekLabel(p.period.key) : p.group === 'd' ? dayLabel(p.period.key) : `${fmt(p.period.first)}–${fmt(p.period.last)}${p.period.complete ? '' : ' (בתהליך)'}`);
+    const kindRoot = $('#awards-kind'), chipRoot = $('#awards-chips');
+    let current = null;
     const show = (id) => {
       const p = periods.find((x) => x.id === id);
       if (!p) return;
+      current = p;
+      kindRoot.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.kind === p.group)));
+      chipRoot.innerHTML = periods.filter((x) => x.group === p.group).map((x) => `<button type="button" class="aw-chip${x.summary ? ' has-sum' : ''}" data-period="${x.id}" aria-pressed="${x.id === p.id}"${x.summary ? ' title="יש דוח מאמן לתקופה הזו"' : ''}>${esc(short(x))}</button>`).join('');
       $('#awards-table').innerHTML = rankingTable(p.period, squad);
       $('#awards-summary').innerHTML = (p.summary ? glossary : '') + summaryBlock(p.summary, squad, p.label, p.note);
       window.HB.freshen($('#awards-table'));
       window.HB.freshen($('#awards-summary'));
     };
-    select.addEventListener('change', () => show(select.value));
-    /* Open on the newest block that has a summary, else the newest block. */
+    kindRoot.innerHTML = KINDS.map((k) => `<button role="tab" type="button" class="tab" data-kind="${k.g}" aria-selected="false">${k.label}</button>`).join('');
+    kindRoot.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-kind]');
+      if (!b || current?.group === b.dataset.kind) return;
+      const list = periods.filter((p) => p.group === b.dataset.kind);
+      show((list.find((p) => p.summary) || list[0]).id);
+    });
+    chipRoot.addEventListener('click', (e) => { const b = e.target.closest('[data-period]'); if (b) show(b.dataset.period); });
+    /* Open on the newest week with a report, else the newest 10 matches with a summary, else the newest period. */
     const first = periods.find((p) => p.group === 'w' && p.summary) || periods.find((p) => p.group === 'b' && p.summary) || periods[0];
-    if (first) {
-      select.value = first.id;
-      show(first.id);
-    }
-    else $('#awards-table').innerHTML = '<tbody><tr><td class="empty">אין עדיין משחקים שמורים.</td></tr></tbody>';
+    if (first) show(first.id);
+    else $('#awards-table').innerHTML = '<p class="empty">אין עדיין משחקים שמורים.</p>';
 
     $('#awards-hall').innerHTML = hallOfFame(awards, squad);
     $('#awards-formula').innerHTML = formulaBlock();
