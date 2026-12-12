@@ -1,0 +1,80 @@
+/*
+ * The coach's memory of each player: who he is on the pitch, how he compares with the others, how he has been trending,
+ * and what the coach told him last time. Built only from the saved matches and the saved summaries, so it needs no
+ * model call and never invents anything. Passed to every summary so the coach talks to players he knows.
+ * "before" limits it to matches older than a timestamp: what the coach knew before the match he is now writing about.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { periodOutliers, TOTALS_HE } from './summary-prompts.mjs';
+import { root } from './load-model.mjs';
+
+const RECENT_GAMES = 5; /* the "lately" window */
+const TREND_STEP = 0.5; /* rating points of change before the trend is called rising or falling */
+const MIN_GAMES = 3; /* fewer matches than this and the coach doesn't claim to know the player yet */
+const LAST_TALKS = 2; /* how many of his own past remarks the coach is reminded of */
+const round1 = (n) => Math.round(n * 10) / 10;
+const avg = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
+const TYPE_HE = Object.fromEntries(TOTALS_HE);
+
+/** @returns {Record<string, object>} gamertag -> what the coach knows about him; players the coach doesn't know yet are left out. */
+export function buildMemory(HB, matches, store, before = Infinity) {
+  const known = matches.filter((m) => m.timestamp < before);
+  if (!known.length) return {};
+  const rows = HB.playerPeriod(known);
+  const rate = HB.toRating;
+  const standing = periodOutliers(rows);
+  const perGame = (r, key) => (r.games ? (r.totals[key] || 0) / r.games : 0);
+  const defending = (r) => perGame(r, 'tacklesWon') + perGame(r, 'interceptions');
+  const posPerGame = (r) => (r.totals.positionGames ? r.totals.outOfPositionFair / r.totals.positionGames : null);
+
+  return Object.fromEntries(rows.filter((r) => r.games >= MIN_GAMES).map((r) => {
+    const mine = known.filter((m) => m.ourPlayers.some((p) => p.name === r.name)).sort((a, b) => b.timestamp - a.timestamp);
+    const scores = mine.map((m) => HB.performanceIndex(m.ourPlayers.find((p) => p.name === r.name), m).score);
+    const recent = avg(scores.slice(0, RECENT_GAMES));
+    const earlier = scores.length > RECENT_GAMES ? avg(scores.slice(RECENT_GAMES)) : null;
+    const trend = earlier === null ? 'עדיין מעט משחקים להשוואה' : recent - earlier >= TREND_STEP * 1 ? 'בעלייה' : earlier - recent >= TREND_STEP ? 'בירידה' : 'יציב';
+
+    const others = rows.filter((o) => o.name !== r.name && o.games >= MIN_GAMES);
+    const otherPos = avg(others.map(posPerGame).filter((v) => v !== null));
+    const myPos = posPerGame(r);
+    const myDef = defending(r);
+    const otherDef = avg(others.map(defending));
+    const aboveMates = myPos !== null && myPos > otherPos * 1.3 && myPos - otherPos >= 3;
+    const position = myPos === null ? null : {
+      'יציאות מעמדה למשחק (במשחקים שבהם העמדה נספרת)': round1(myPos),
+      'ממוצע שאר השחקנים': round1(otherPos),
+      'תיקולים וחטיפות למשחק': round1(myDef),
+      'ממוצע שאר השחקנים בתיקולים וחטיפות': round1(otherDef),
+      'הערה': aboveMates
+        ? (myDef > otherDef * 1.3 ? 'יוצא הרבה מהעמדה, אבל גם עושה הרבה הגנה ופינוי: זה בא מהתפקיד, לא ממנו. לא לבקר ולהעריך את העבודה.' : 'יוצא מהעמדה יותר מהאחרים ובלי עבודת הגנה שמסבירה את זה: זה משאיר חור.')
+        : 'ברמה של שאר הקבוצה',
+    };
+
+    const talks = Object.entries(store.matches || {})
+      .map(([id, s]) => ({ ts: s.timestamp || 0, line: (s.players || []).find((p) => p.name === r.name), id }))
+      .filter((t) => t.line && t.ts < before)
+      .sort((a, b) => b.ts - a.ts).slice(0, LAST_TALKS)
+      .map((t) => ({
+        'מתי': new Date(t.ts * 1000).toISOString().slice(0, 10),
+        'מה אמרתי': t.line.verdict,
+        'מה ביקשתי ממנו': (t.line.critique || []).slice(-1)[0] || null,
+      }));
+
+    return [r.name, {
+      'משחקים שהמאמן מכיר': r.games,
+      'עמדה רגילה': r.pos,
+      'דירוג ביצוע ממוצע': rate(r.index),
+      [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
+      'מגמה': trend,
+      'מקומו בקבוצה (חריגים לעומת השאר)': standing[r.name] || [],
+      ...(position ? { 'יציאות מעמדה': position } : {}),
+      'מה אמרתי לו בפעמים האחרונות': talks,
+    }];
+  }));
+}
+
+/** Saved next to the summaries so the memory can be read (and checked) on its own. */
+export function writeMemory(memory) {
+  fs.writeFileSync(path.join(root, 'data/coach-memory.json'), `${JSON.stringify({ updatedAt: new Date().toISOString(), players: memory }, null, 1)}\n`);
+}

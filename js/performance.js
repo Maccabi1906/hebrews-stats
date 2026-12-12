@@ -87,12 +87,28 @@
   const MAX_OUTNUMBERED_BY = 1;
   const positionMatters = (match) => !match.ourPlayers || !match.oppPlayers || match.ourPlayers.length >= match.oppPlayers.length - MAX_OUTNUMBERED_BY;
 
+  /*
+   * Only the part of a player's out-of-position count that his own role doesn't explain is held against him: what
+   * his teammates did in the same match, plus a share of his own defending (every tackle or interception pulls a player
+   * off his spot), so a player who defends and clears a lot is not marked down for it.
+   */
+  const DEFENDING_ALLOWANCE = 0.5; /* allowed out-of-position events per tackle won or interception */
+  function excessOutOfPosition(line, match) {
+    const mates = (match.ourPlayers || []).filter((p) => p.name !== line.name);
+    const mateAvg = mates.length ? mates.reduce((n, p) => n + (p.outOfPosition || 0), 0) / mates.length : 0;
+    const defending = (line.tacklesWon || 0) + (line.interceptions || 0);
+    return Math.max(0, (line.outOfPosition || 0) - mateAvg - DEFENDING_ALLOWANCE * defending);
+  }
+
   /** Index for one player line in one match, with points per group. */
   function performanceIndex(raw, match) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
     const countPosition = positionMatters(match);
-    WEIGHTS.forEach(([key, pts, group]) => { if (group !== 'position' || countPosition) parts[group] += (line[key] || 0) * pts; });
+    WEIGHTS.forEach(([key, pts, group]) => {
+      if (group === 'position') { if (countPosition) parts[group] += excessOutOfPosition(line, match) * pts; return; }
+      parts[group] += (line[key] || 0) * pts;
+    });
     const resultBonus = match.result === 'W' ? WIN_BONUS : match.result === 'D' ? DRAW_BONUS : 0;
     const cleanSheet = isBack(line) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
     const gk = isRealKeeper(line) ? (line.goalsconceded || 0) * GK_CONCEDED : 0;

@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
 import { payload, periodOutliers } from './summary-prompts.mjs';
+import { buildMemory } from './coach-memory.mjs';
 import { FactsSchema, COLLECTOR_SYSTEM, WeeklyReportSchema, COACH_SYSTEM, compactMatch, weekOverview, numbersIn } from './weekly-prompts.mjs';
 import { MODELS, SUMMARY_MODEL, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
@@ -88,7 +89,7 @@ async function main() {
   const label = `השבוע שמיום ראשון ${key} עד יום חמישי ${addDays(key, LAST_DAY_OF_WEEK)}`;
   const period = HB.buildAwards(inWeek).weeks[0];
   const overview = weekOverview(inWeek);
-  const rawData = { ...payload(period, label), 'סיכום השבוע': overview, 'המשחקים (לפי הסדר)': inWeek.map((m) => compactMatch(m, HB.performanceIndex, HB.toRating)) };
+  const rawData = { ...payload(period, label, buildMemory(HB, all, store, Math.min(...inWeek.map((m) => m.timestamp)))), 'סיכום השבוע': overview, 'המשחקים (לפי הסדר)': inWeek.map((m) => compactMatch(m, HB.performanceIndex, HB.toRating)) };
   const rawText = JSON.stringify(rawData);
 
   if (!client) {

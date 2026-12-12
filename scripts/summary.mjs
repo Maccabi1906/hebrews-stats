@@ -17,6 +17,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
+import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
@@ -92,7 +93,7 @@ async function main() {
   for (const block of blockTodo) {
     if (!ignoreCap && spent() >= CAP) break;
     const label = `משחקים ${block.first}-${block.last}`;
-    const body = { ...payload(block, label), 'המשחקים': matchList(block.games) };
+    const body = { ...payload(block, label, buildMemory(HB, matches, store, block.from)), 'המשחקים': matchList(block.games) };
     const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
     if (result) store.blocks[block.key] = { ...result, first: block.first, last: block.last };
     console.log(`Block ${block.key} (matches ${block.first}-${block.last}) done`);
@@ -103,7 +104,7 @@ async function main() {
   /* Match summaries are not held back by the weekly cap: they run on Haiku (a few thousand tokens each) and every new match
      must get one right away, at the owner's request. Only the 10-match blocks and the weekly report respect the cap. */
   for (const m of matchTodo) {
-    const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name]);
+    const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp));
     const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`);
     if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
     console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`);
@@ -113,7 +114,10 @@ async function main() {
     console.log(`::warning::Cap of ${CAP} tokens reached (${spent()}): the rest waits for next week.`);
   }
   console.log(`This week: ${spent()} tokens in ${store.usage[week]?.calls || 0} calls (cap ${WEEKLY_TOKEN_CAP}, ${REPORT_RESERVE} kept for the weekly report).`);
-  if (!dryRun) writeStore(store);
+  if (!dryRun) {
+    writeStore(store);
+    writeMemory(buildMemory(HB, matches, store)); /* the coach's memory as it stands now, saved for the next summary and to read */
+  }
 }
 
 main().catch((error) => {

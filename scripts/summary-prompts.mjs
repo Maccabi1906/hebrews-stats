@@ -64,6 +64,13 @@ export const JUDGEMENT = `שיקול דעת של מאמן:
 - בוחרים נתונים חשובים: ניצול מצבים, כדורי עומק, בישולים, איבודים וזכיות בכדור. נתונים שוליים לא נכנסים.`;
 
 /* The game itself: how EA FC plays, so the coach judges and advises as someone who knows the meta. */
+/* The coach knows his players: what he already knows about each one is handed over with every summary. */
+export const MEMORY = `אתה מכיר את השחקנים שלך. בנתונים של כל שחקן יש "זיכרון המאמן עליו": כמה משחקים אתה מכיר אותו, העמדה הרגילה שלו, דירוג ממוצע מול הדירוג לאחרונה והמגמה, איפה הוא חריג לעומת שאר השחקנים, ומה אמרת לו ומה ביקשת ממנו בפעמים האחרונות. משתמשים בזה כמו מאמן שעוקב אחרי שחקן לאורך זמן:
+- מחברים להווה: "ביקשתי ממך בפעם שעברה למסור קצר, והפעם יש 3 איבודים בשליש ההתקפה במקום 6". אם הוא השתפר, אומרים את זה ומפרגנים. אם לא, אומרים שזה חוזר ודורשים.
+- מגמה בעלייה או בירידה נאמרת במילים פשוטות, עם המספרים (הדירוג הממוצע מול הדירוג לאחרונה).
+- משווים כל שחקן לשאר: מה חריג אצלו לטובה או לרעה, ומה זה אומר על התפקיד שלו בקבוצה. יציאות מעמדה מושוות לשאר השחקנים ולכמות ההגנה של השחקן: מי שמפנה ועושה הרבה הגנה יוצא מהעמדה מהתפקיד ולא מבקרים אותו על זה, ומי שיוצא יותר מהאחרים בלי עבודת הגנה משאיר חור.
+- אם אין זיכרון על שחקן (עדיין מעט משחקים), לא ממציאים לו עבר. לא מצטטים את הזיכרון מילה במילה ולא כותבים "לפי הזיכרון": מדברים כמו מי שיודע.`;
+
 export const META = `המשחק הוא EA FC (פיפא), ואתה מאמן שמכיר איך המשחק עובד ומה מנצח בו. שופטים ונותנים הערות לפי זה:
 - משחקים ב-Pro Clubs: כל שחקן הוא אדם אחד על המגרש, ושאר העמדות של הקבוצה, כשחסרים שחקנים, מתמלאות במחשב. קבוצה מסודרת ומחזיקה בעמדה מנצחת קבוצה שכל אחד בה רץ לכדור.
 - מה שמנצח ב-FC: סבלנות במסירה. מסירה קצרה ובטוחה כשאין קו, וכדור עומק רק כשהקו פתוח. איבוד כדור קרוב לשער שלנו הוא מתפרצת של היריבה, ולכן איבודים בשליש ההגנה הם הדבר הכי יקר.
@@ -92,6 +99,7 @@ ${EMPHASIS}
 ${JUDGEMENT}
 ${META}
 ${PLAYER_COUNT}
+${MEMORY}
 
 מילון מונחים (להשתמש במילים האלה בדיוק):
 - בישול: המסירה האחרונה לפני שער.
@@ -187,7 +195,7 @@ export function periodOutliers(rows) {
   return outliers(eligible.map((r) => ({ name: r.name, perMatch: Object.fromEntries(Object.keys(r.totals).map((k) => [k, r.totals[k] / r.games])) })), 0.7);
 }
 
-export function payload(period, label) {
+export function payload(period, label, memory = {}) {
   return {
     'תקופה': label,
     'משחקים בתקופה': period.matches,
@@ -208,6 +216,7 @@ export function payload(period, label) {
       'יציאות מעמדה (רק מהמשחקים שבהם העמדה נספרת)': { 'סך הכל': r.totals.outOfPositionFair || 0, 'מספר המשחקים שנספרו': r.totals.positionGames || 0 },
       'אחוזים': percentages(r.totals, r.games),
       'מספרים חריגים לעומת שאר השחקנים': periodOutliers(period.rows)[r.name] || [],
+      ...(memory[r.name] ? { 'זיכרון המאמן עליו': memory[r.name] } : {}),
     })),
   };
 }
@@ -249,6 +258,7 @@ ${EMPHASIS}
 ${JUDGEMENT}
 ${META}
 ${PLAYER_COUNT}
+${MEMORY}
 
 ${GLOSSARY}
 כללים:
@@ -273,7 +283,7 @@ function sideStats(t) {
   };
 }
 
-export function matchPayload(m, performanceIndex, mainPos) {
+export function matchPayload(m, performanceIndex, mainPos, memory = {}) {
   const unusual = outliers(m.ourPlayers.map((p) => ({ name: p.name, perMatch: p })), 2);
   return {
     'יריבה': m.opponent.name,
@@ -289,6 +299,7 @@ export function matchPayload(m, performanceIndex, mainPos) {
       'עמדה': POS_HE[mainPos(p.name) || p.pos] || p.pos,
       'דירוג ביצוע במשחק (מתוך 10)': rate(performanceIndex(p, m).score),
       'יציאות מעמדה': p.outOfPosition || 0,
+      ...(memory[p.name] ? { 'זיכרון המאמן עליו': memory[p.name] } : {}),
       'נתונים': sideStats(p),
       'מספרים חריגים לעומת שאר השחקנים במשחק': unusual[p.name] || [],
     })),

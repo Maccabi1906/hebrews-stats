@@ -85,7 +85,7 @@ jobs:
         run: |
           git config user.name "hebrews-stats-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/summaries.json data/summaries.js
+          git add data/summaries.json data/summaries.js data/coach-memory.json
           if git diff --cached --quiet; then
             echo "No new summary"
             exit 0
