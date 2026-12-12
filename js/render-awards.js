@@ -30,9 +30,9 @@
   /* What each part of the index counts, shown under the chips so none of them needs explaining in chat. */
   const PART_INFO = {
     attack: 'שערים, בישולים, בעיטות ועקיפות שחקן. בעיטה שלא הפכה לשער מורידה קצת.',
-    passing: 'מסירות מוצלחות, כדורי עומק והגבהות. מסירה שנכשלה מורידה.',
+    passing: 'מסירות מוצלחות (קדימה שוות יותר מאחורה ולצד), כדורי עומק והגבהות. מסירה שנכשלה מורידה.',
     defense: 'תיקולים מוצלחים, חטיפות וזכיות בכדור.',
-    possession: 'איבודי כדור. איבוד בשליש ההגנה מוריד הכי הרבה ואיבוד בשליש ההתקפה הכי מעט.',
+    possession: 'איבודי כדור. איבוד בשליש ההגנה מוריד הכי הרבה ואיבוד בשליש ההתקפה הכי מעט. קשר שיוצר הרבה מצבים לא נענש על חלק קטן מהאיבודים באמצע ובהתקפה.',
     discipline: 'עבירות וכרטיסים: כל עבירה, כרטיס צהוב, כרטיס אדום ופנדל שספגנו מורידים מהדירוג.',
     position: 'יציאות מהעמדה שהמשחק סימן, אבל מוריד רק העודף: מעל מה שחבריך עשו באותו משחק ומעל מה שההגנה שלך מחייבת (תיקולים וחטיפות מוציאים מהעמדה). נספר רק כשהקבוצות שוות בערך. כשיש לנו 2 שחקנים או יותר פחות מהיריבה, יציאה מהעמדה היא טבעית ולא מורידה.',
     team: 'ניצחון או תיקו, ושער נקי לשחקני הגנה ושוער.',
@@ -204,10 +204,12 @@
     </div>`;
   }
 
+  const PASS_LABELS = { passFwdOk: 'מסירה מוצלחת קדימה', passBackOk: 'מסירה מוצלחת אחורה', passSideOk: 'מסירה מוצלחת לצד' };
+
   function formulaBlock() {
     const byGroup = PERF_GROUPS.filter((g) => g.key !== 'team').map((g) => {
-      const items = PERF_WEIGHTS.filter(([, , grp]) => grp === g.key);
-      return `<div><h4>${g.label}</h4><ul>${items.map(([key, pts]) => `<li><span>${esc(window.HB.statLabel(key))}</span><b><bdi>${signed(pts)}</bdi></b></li>`).join('')}</ul></div>`;
+      const items = PERF_WEIGHTS.filter(([key, , grp]) => grp === g.key && key !== 'passOk');
+      return `<div><h4>${g.label}</h4><ul>${items.map(([key, pts]) => `<li><span>${esc(PASS_LABELS[key] || window.HB.statLabel(key))}</span><b><bdi>${signed(pts)}</bdi></b></li>`).join('')}</ul></div>`;
     }).join('');
     const b = PERF_BONUS;
     /* The biggest movers, with their points read from the real weights so this text can't drift from the calculation. */

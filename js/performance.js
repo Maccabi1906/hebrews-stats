@@ -10,7 +10,9 @@
   const WEIGHTS = [
     ['goals', 4, 'attack'], ['assists', 3, 'attack'], ['secondAssists', 2, 'attack'],
     ['shotsOn', 0.5, 'attack'], ['shotsOff', -0.5, 'attack'], ['missedChances', -0.5, 'attack'], ['beats', 0.5, 'attack'], ['dribbles', 0.05, 'attack'],
-    ['passOk', 0.2, 'passing'], ['passFail', -0.4, 'passing'], ['throughBalls', 1, 'passing'],
+    ['passOk', 0.2, 'passing'], /* versions 1-3: every successful pass */
+    ['passFwdOk', 0.3, 'passing'], ['passBackOk', 0.1, 'passing'], ['passSideOk', 0.1, 'passing'], /* version 4 replaces passOk with these three */
+    ['passFail', -0.4, 'passing'], ['throughBalls', 1, 'passing'],
     ['crossOk', 0.5, 'passing'], ['wrongPass', -0.3, 'passing'],
     ['tacklesWon', 1.5, 'defense'], ['tacklesLost', -0.3, 'defense'], ['interceptions', 1.5, 'defense'],
     ['possessionWon', 0.5, 'defense'], ['crossesBlocked', 0.5, 'defense'], ['saves', 1.5, 'defense'],
@@ -110,6 +112,7 @@
    */
   const RATING_V2_FROM = 1797025422; /* timestamp (s) of the oldest of the 10 newest matches when version 2 was introduced */
   const RATING_V3_FROM = 1797025422; /* version 3: the 10 newest matches when it was introduced and every match after them (the same cut as version 2, so version 2 now covers no match) */
+  const RATING_V4_FROM = 1797025422; /* version 4: the same cut as version 2 and 3 (the 10 newest matches at the time, and every match after them) */
   const RATING_V2_FACTOR = 22 / 19;
   /* Role weights per version, kept side by side so any version can be recomputed and compared. A version changes only what is listed here. */
   const ROLE_WEIGHTS_V2 = {
@@ -120,14 +123,15 @@
   };
   /* Version 3 changes the midfielder only: passing 1.2 -> 1.3 and defending 1.0 -> 1.15 (see CLAUDE.md for the reasoning). */
   const ROLE_WEIGHTS_V3 = { ...ROLE_WEIGHTS_V2, midfielder: { ...ROLE_WEIGHTS_V2.midfielder, passing: 1.3, defense: 1.15 } };
-  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3 };
+  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3 };
   const RATING_VERSIONS = [
     { version: 1, from: 0, note: 'role-less points, scale 22 points = 10' },
     { version: 2, from: RATING_V2_FROM, note: 'role weights, scale stretched to 19 points = 10' },
     { version: 3, from: RATING_V3_FROM, note: 'version 2 with midfielder passing 1.3 and defending 1.15' },
+    { version: 4, from: RATING_V4_FROM, note: 'version 3 with pass credit by direction (forward 0.3, backward or sideways 0.1) and a creative-risk allowance on midfield and attacking-third losses for midfielders' },
   ];
   /** The version a match is rated with by its date. */
-  const ratingVersionOf = (match) => (match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
+  const ratingVersionOf = (match) => (match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
   /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
   function roleOf(line) {
     const pos = String(line.pos).toLowerCase();
@@ -135,20 +139,40 @@
     return ROLE_WEIGHTS_V2[pos] ? pos : 'midfielder';
   }
 
-  /** Index for one player line in one match, with points per group. opts.version forces 1, 2 or 3 (default: by the match's date). */
+  /*
+   * Version 4, creative risk: a midfielder who creates (through balls, assists, second assists) loses a few more balls in the
+   * middle and attacking thirds as part of it. On the saved matches a midfielder loses about 0.15 more balls per creative action
+   * (forwards do not: their losses do not rise with creativity, so they get no allowance). That many mid/attacking-third losses
+   * are not held against him. Losses in our own third never get an allowance, and nothing is added for the creative actions
+   * themselves (they are already rewarded), so nothing is counted twice.
+   */
+  const CREATIVE_RISK_LOSSES_PER_ACTION = 0.15;
+  function creativeRiskAllowance(line) {
+    if (roleOf(line) !== 'midfielder') return 0;
+    const creative = (line.throughBalls || 0) + (line.assists || 0) + (line.secondAssists || 0);
+    const forgiven = creative * CREATIVE_RISK_LOSSES_PER_ACTION;
+    const att = Math.min(forgiven, line.lostAtt || 0);
+    const mid = Math.min(forgiven - att, line.lostMid || 0);
+    return att * -WEIGHTS.find(([k]) => k === 'lostAtt')[1] + mid * -WEIGHTS.find(([k]) => k === 'lostMid')[1];
+  }
+
+  /** Index for one player line in one match, with points per group. opts.version forces 1, 2, 3 or 4 (default: by the match's date). */
   function performanceIndex(raw, match, opts = {}) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
     const countPosition = positionMatters(match);
+    const version = opts.version || ratingVersionOf(match);
+    const PASS_V4 = ['passFwdOk', 'passBackOk', 'passSideOk'];
     WEIGHTS.forEach(([key, pts, group]) => {
       if (group === 'position') { if (countPosition) parts[group] += excessOutOfPosition(line, match) * pts; return; }
+      if (PASS_V4.includes(key) ? version < 4 : (key === 'passOk' && version >= 4)) return;
       parts[group] += (line[key] || 0) * pts;
     });
+    if (version >= 4) parts.possession += creativeRiskAllowance(line);
     const resultBonus = match.result === 'W' ? WIN_BONUS : match.result === 'D' ? DRAW_BONUS : 0;
     const cleanSheet = isBack(line) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
     const gk = isRealKeeper(line) ? (line.goalsconceded || 0) * GK_CONCEDED : 0;
     parts.team = resultBonus + cleanSheet + gk;
-    const version = opts.version || ratingVersionOf(match);
     if (version >= 2) {
       const role = ROLE_WEIGHTS_BY_VERSION[version][roleOf(line)];
       Object.keys(role).forEach((g) => { parts[g] *= role[g]; });
@@ -282,8 +306,8 @@
     BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     /* RATING_V2 keeps its name for the callers; ROLES are the current (version 3) weights. */
-    RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3 },
-    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 3, roleOf,
+    RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 4, roleOf,
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });

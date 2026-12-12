@@ -51,6 +51,37 @@ export function buildMemory(HB, matches, store, before = Infinity) {
         : 'ברמה של שאר הקבוצה',
     };
 
+    /* Role metrics, per 90 minutes and against players of the same role. Context for the coach only: they are built from actions the
+       rating already counts, so they are not added to the rating again. */
+    const roleStats = (row) => {
+      const g = known.flatMap((m) => m.ourPlayers.filter((p) => p.name === row.name));
+      const sec = g.reduce((n, p) => n + (p.secondsPlayed || 0), 0) || 1;
+      const sum = (f) => g.reduce((n, p) => n + f(p), 0);
+      const p90 = (f) => (sum(f) / sec) * 5400;
+      const creative = sum((p) => (p.throughBalls || 0) + (p.assists || 0) + (p.secondAssists || 0));
+      const lossesMidAtt = sum((p) => (p.lostMid || 0) + (p.lostAtt || 0));
+      return {
+        defending: p90((p) => (p.tacklesWon || 0) + (p.interceptions || 0) + (p.possessionWon || 0)),
+        progression: p90((p) => (p.passFwdOk || 0) + (p.throughBalls || 0)),
+        creation: p90((p) => (p.throughBalls || 0) + (p.assists || 0) + (p.secondAssists || 0)),
+        riskEfficiency: lossesMidAtt ? creative / lossesMidAtt : null,
+      };
+    };
+    const mine90 = roleStats(r);
+    const peers = rows.filter((o) => o.name !== r.name && o.games >= MIN_GAMES && o.pos === r.pos);
+    const peerPool = peers.length ? peers : others;
+    const peerAvg = (key) => avg(peerPool.map((o) => roleStats(o)[key]).filter((v) => v !== null));
+    const sd = (list) => { const m = avg(list); return Math.sqrt(avg(list.map((v) => (v - m) ** 2))); };
+    const spread = scores.length >= 5 ? sd(scores.map((x) => rate(x))) : null;
+    const roleMetrics = {
+      'מול שחקנים באותה עמדה': peers.length ? 'שחקנים באותה עמדה' : 'שאר השחקנים (אין עוד שחקן באותה עמדה)',
+      'תרומה הגנתית (תיקולים, חטיפות וזכיות בכדור ל-90 דקות)': { 'אצלו': round1(mine90.defending), 'ממוצע': round1(peerAvg('defending')) },
+      'קידום המשחק (מסירות קדימה וכדורי עומק ל-90 דקות)': { 'אצלו': round1(mine90.progression), 'ממוצע': round1(peerAvg('progression')) },
+      'יצירת מצבים (כדורי עומק, בישולים ובישולים שניים ל-90 דקות)': { 'אצלו': round1(mine90.creation), 'ממוצע': round1(peerAvg('creation')) },
+      ...(mine90.riskEfficiency !== null ? { 'יעילות סיכון יצירתי (פעולות יצירה על כל איבוד באמצע או בהתקפה)': { 'אצלו': round1(mine90.riskEfficiency), 'ממוצע': round1(peerAvg('riskEfficiency')) } } : {}),
+      ...(spread !== null ? { 'עקביות (פיזור הדירוג בין משחקים, נמוך יותר יציב יותר)': round1(spread) } : {}),
+    };
+
     const talks = Object.entries(store.matches || {})
       .map(([id, s]) => ({ ts: s.timestamp || 0, line: (s.players || []).find((p) => p.name === r.name), id }))
       .filter((t) => t.line && t.ts < before)
@@ -68,6 +99,7 @@ export function buildMemory(HB, matches, store, before = Infinity) {
       [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
       'מגמה': trend,
       'מקומו בקבוצה (חריגים לעומת השאר)': standing[r.name] || [],
+      'מדדי תפקיד (לא נספרים שוב בדירוג)': roleMetrics,
       ...(position ? { 'יציאות מעמדה': position } : {}),
       'מה אמרתי לו בפעמים האחרונות': talks,
     }];
