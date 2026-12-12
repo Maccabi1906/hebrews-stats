@@ -1006,3 +1006,10 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .ms-rating { display: inline-block; margin-inline-start: .4rem; padding: .05rem .45rem; border-radius: 6px; background: var(--navy); color: #fff; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; vertical-align: middle; }
 .ms-rec { margin: .35rem 0 0; }
 .ms-spark { margin: .35rem 0 0; color: var(--ink-2); font-style: italic; }
+
+.ms-pattern { margin: .4rem 0 0; color: var(--ink-2); }
+.ms-keepfix { display: grid; gap: .25rem; margin: .5rem 0 0; padding: .5rem .75rem; border-inline-start: 3px solid var(--navy); background: rgb(15 37 87 / .04); border-radius: 6px; }
+.ms-keepfix p { margin: 0; }
+.aw-identity { margin: .75rem 0; padding: .75rem 1rem; border-radius: 10px; background: rgb(15 37 87 / .04); }
+.aw-identity h4 { margin: 0 0 .4rem; color: var(--navy); }
+.aw-identity p { margin: .3rem 0; }

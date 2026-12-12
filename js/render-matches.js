@@ -89,6 +89,8 @@
       ${window.HB.coachByline()}
       <h4 class="ms-head">${esc(s.headline)}</h4>
       <p class="ms-why">${esc(s.why)}</p>
+      ${s.pattern ? `<p class="ms-pattern">${esc(s.pattern)}</p>` : ''}
+      ${s.keep || s.fix ? `<div class="ms-keepfix">${s.keep ? `<p><b>לשמר:</b> ${esc(s.keep)}</p>` : ''}${s.fix ? `<p><b>לתקן:</b> ${esc(s.fix)}</p>` : ''}</div>` : ''}
       ${s.factors?.length ? `<table class="ms-factors"><thead><tr><th scope="col">מה הכריע</th><th scope="col">אנחנו</th><th scope="col">היריבה</th></tr></thead>
         <tbody>${s.factors.map((f) => `<tr><th scope="row">${esc(f.label)}</th><td><bdi>${esc(f.ours)}</bdi></td><td><bdi>${esc(f.theirs)}</bdi></td></tr>`).join('')}</tbody></table>` : ''}
       <div class="ms-players">${(s.players || []).map((p) => `<article class="ms-player">

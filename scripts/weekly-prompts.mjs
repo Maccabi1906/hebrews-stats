@@ -4,7 +4,7 @@
  *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
-import { SYSTEM, PERSONA, callName, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, ROLES, MEMORY, TOTALS_HE } from './summary-prompts.mjs';
+import { SYSTEM, PERSONA, callName, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, ROLES, MEMORY, TEAM, TOTALS_HE } from './summary-prompts.mjs';
 
 /* ---------- the coach ---------- */
 
@@ -17,6 +17,15 @@ export const WeeklyReportSchema = z.object({
     goals: z.array(z.string()).describe('3 יעדים לשבוע הבא. כל אחד משפט קצר אחד עם מספר יעד אחד'),
   }),
   exceptions: z.array(z.string()).describe('כל המשחקים שהנתונים שלהם חריגים מאוד לעומת שאר השבוע, כמה שיש: משחק אחד, שניים, שלושה או יותר, לפי כמות המשחקים בשבוע. כל אחד משפט אחד עם המספר החריג והממוצע לעומתו. רשימה ריקה רק אם אין משחק חריג באמת'),
+  teamIdentity: z.object({
+    changed: z.string().describe('מה השתנה אצלנו בתקופה האחרונה, והאם אנחנו משתפרים או נסוגים. 2-3 משפטים, לפי זיכרון הקבוצה'),
+    strengths: z.array(z.string()).describe('עד 3 חוזקות מרכזיות שלנו לאורך זמן, כל אחת משפט אחד'),
+    problems: z.array(z.string()).describe('עד 3 בעיות מרכזיות שחוזרות, כל אחת משפט אחד'),
+    winsLookLike: z.string().describe('משפט אחד: מה מאפיין את הניצחונות שלנו, כדפוס ולא כרשימת מספרים'),
+    lossesLookLike: z.string().describe('משפט אחד: מה מאפיין את ההפסדים שלנו'),
+    dependency: z.string().describe('משפט אחד: האם יש תלות גבוהה מדי בשחקן מסוים, לפי הנתונים. מחרוזת ריקה אם אין'),
+    mainFocus: z.string().describe('הדבר החשוב ביותר לעבוד עליו כקבוצה, משפט אחד'),
+  }).describe('הזהות של הקבוצה, מצטברת לאורך זמן מזיכרון הקבוצה ומה שלמדת, לא רק מהשבוע'),
   gamePlan: z.object({
     idea: z.string().describe('2-3 משפטים בגוף ראשון רבים, כמו בשיחה לפני משחק: איך אנחנו בונים את המשחק בשבוע הבא ולמה, לפי המסקנות מהשבוע'),
     withBall: z.array(z.string()).describe('2-3 הנחיות קצרות לבניית התקפה כשהכדור אצלנו, כל אחת פעולה ברורה על המגרש'),
@@ -57,6 +66,7 @@ ${META}
 ${PLAYER_COUNT}
 ${ROLES}
 ${MEMORY}
+${TEAM}
 ${GLOSSARY}
 ${RULES}
 - דוח שבועי: קודם התכלס של הקבוצה, אחר כך כל משחק במשפט אחד, ואחר כך כל שחקן.

@@ -18,6 +18,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
+import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
 import { ratioClaims, unverifiedNumbers, misattributedNumbers, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
@@ -28,6 +29,9 @@ const MAX_MATCHES_PER_RUN = 12;
 const FIRST_MATCHES = 5; /* on the first run, summarize the 5 newest matches; after that every newer one */
 /* The weekly coach report keeps the last REPORT_RESERVE tokens of the cap for itself. */
 const CAP = WEEKLY_TOKEN_CAP - REPORT_RESERVE;
+
+/* The team memory as the coach reads it: without the internal fields. */
+const teamShown = ({ _findings, _perf, ...shown }) => shown;
 
 async function main() {
   const args = process.argv.slice(2);
@@ -126,7 +130,8 @@ async function main() {
   for (const block of blockTodo) {
     if (!ignoreCap && spent() >= CAP) break;
     const label = `משחקים ${block.first}-${block.last}`;
-    const body = { ...payload(block, label, buildMemory(HB, matches, store, block.from)), 'המשחקים': matchList(block.games) };
+    const blockTeam = buildTeamMemory(HB, matches, block.to + 1);
+    const body = { ...payload(block, label, buildMemory(HB, matches, store, block.from), blockTeam && { memory: teamShown(blockTeam), learned: learnedFindings() }), 'המשחקים': matchList(block.games) };
     try {
       const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body);
       if (result) store.blocks[block.key] = { ...result, first: block.first, last: block.last };
@@ -139,7 +144,8 @@ async function main() {
   /* Match summaries are not held back by the weekly cap: they run on Haiku (a few thousand tokens each) and every new match
      must get one right away, at the owner's request. Only the 10-match blocks and the weekly report respect the cap. */
   for (const m of matchTodo) {
-    const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp));
+    const teamBefore = buildTeamMemory(HB, matches, m.timestamp);
+    const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) });
     try {
       const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body);
       if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
@@ -165,6 +171,7 @@ async function main() {
   if (!dryRun) {
     writeStore(store);
     writeMemory(buildMemory(HB, matches, store)); /* the coach's memory as it stands now, saved for the next summary and to read */
+    updateTeamMemoryFile(buildTeamMemory(HB, matches)); /* the team memory, with what the coach has learned over time */
   }
   if (failures.length) throw new Error(`${failures.length} failed (${failures.join(', ')}); the rest was saved`);
 }

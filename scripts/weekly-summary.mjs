@@ -13,6 +13,7 @@ import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
 import { payload, periodOutliers, ratioClaims } from './summary-prompts.mjs';
 import { buildMemory } from './coach-memory.mjs';
+import { buildTeamMemory, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
 import { WeeklyReportSchema, COACH_SYSTEM, compactMatch, weekOverview } from './weekly-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
@@ -74,7 +75,9 @@ async function main() {
   const label = `השבוע שמיום ראשון ${key} עד יום חמישי ${addDays(key, LAST_DAY_OF_WEEK)}`;
   const period = HB.buildAwards(inWeek).weeks[0];
   const overview = weekOverview(inWeek);
-  const rawData = { ...payload(period, label, buildMemory(HB, all, store, Math.min(...inWeek.map((m) => m.timestamp)))), 'סיכום השבוע': overview, 'המשחקים (לפי הסדר)': inWeek.map((m) => compactMatch(m, HB.performanceIndex, HB.toRating)) };
+  const teamNow = buildTeamMemory(HB, all, Math.max(...inWeek.map((m) => m.timestamp)) + 1);
+  const teamShown = teamNow && (({ _findings, _perf, ...shown }) => shown)(teamNow);
+  const rawData = { ...payload(period, label, buildMemory(HB, all, store, Math.min(...inWeek.map((m) => m.timestamp))), teamShown && { memory: teamShown, learned: learnedFindings() }), 'סיכום השבוע': overview, 'המשחקים (לפי הסדר)': inWeek.map((m) => compactMatch(m, HB.performanceIndex, HB.toRating)) };
   const rawText = JSON.stringify(rawData);
 
   if (!client) {
@@ -92,7 +95,7 @@ async function main() {
 
   /* The coach writes from the calculated data. */
   const teamAvg = payload(period, label)['ממוצע הקבוצה במדד הביצוע (נקודות למשחק)'];
-  const sheetText = JSON.stringify({ 'תקופה': label, 'משחקים בשבוע': inWeek.length, 'ממוצע הקבוצה במדד הביצוע (נקודות למשחק)': teamAvg, 'סיכום השבוע (מחושב, מדויק)': overview, 'מספרים חריגים לכל שחקן, לעומת שאר השחקנים (מחושב)': periodOutliers(period.rows), 'נתוני השחקנים והמשחקים (מחושב)': sheet });
+  const sheetText = JSON.stringify({ 'תקופה': label, 'משחקים בשבוע': inWeek.length, 'ממוצע הקבוצה במדד הביצוע (נקודות למשחק)': teamAvg, 'סיכום השבוע (מחושב, מדויק)': overview, 'מספרים חריגים לכל שחקן, לעומת שאר השחקנים (מחושב)': periodOutliers(period.rows), 'נתוני השחקנים והמשחקים (מחושב)': sheet, ...(teamShown ? { 'זיכרון המאמן על הקבוצה': teamShown, 'מה למדתי עד עכשיו על הקבוצה': learnedFindings() } : {}) });
   let coached = await callClaude(client, { ...COACH, system: COACH_SYSTEM, schema: WeeklyReportSchema, prompt: sheetText });
   store = addUsage(store, usageWeek, coached.usage, COACH.model);
   const bad = ratioClaims(coached.data);
@@ -114,6 +117,7 @@ async function main() {
     },
   };
   writeStore(store);
+  if (teamNow) updateTeamMemoryFile(teamNow);
   console.log(`Weekly report for ${key}: ${inWeek.length} matches, ${coached.data.players.length} players. This week's usage: ${spent()} tokens (cap ${WEEKLY_TOKEN_CAP}).`);
 }
 

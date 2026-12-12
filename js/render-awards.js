@@ -161,6 +161,23 @@
       `<li><b><bdi>${esc(m.opponent)}</bdi> <bdi dir="ltr">${esc(m.result)}</bdi></b> ${esc(m.lesson)}</li>`).join('')}</ul></details>`;
   }
 
+  /* Weekly report: who we are as a team, built up over time from the team memory. */
+  function teamIdentity(summary) {
+    const t = summary.teamIdentity;
+    if (!t) return '';
+    const line = (title, text) => (text ? `<p><b>${title}</b> ${esc(text)}</p>` : '');
+    return `<section class="aw-identity" aria-label="הזהות של הקבוצה">
+      <h4>מי אנחנו כקבוצה</h4>
+      ${line('מה השתנה:', t.changed)}
+      ${pointList('aw-plus', 'החוזקות שלנו', t.strengths || [])}
+      ${pointList('aw-minus', 'הבעיות שחוזרות', t.problems || [])}
+      ${line('כשאנחנו מנצחים:', t.winsLookLike)}
+      ${line('כשאנחנו מפסידים:', t.lossesLookLike)}
+      ${line('תלות:', t.dependency)}
+      ${line('הדבר הכי חשוב לעבוד עליו:', t.mainFocus)}
+    </section>`;
+  }
+
   function summaryBlock(summary, squad, label, note) {
     if (!summary) {
       return `<p class="aw-nosum">${esc(label)}. ${note}</p>`;
@@ -170,6 +187,7 @@
       <h3>${esc(summary.headline)}</h3>
       ${summary.from ? `<p class="aw-small">דוח שבועי של המאמן: ראשון עד חמישי, ${fmt(summary.games)} משחקים.</p>` : ''}
       <p class="aw-team">${esc(summary.team)}</p>
+      ${teamIdentity(summary)}
       ${teamPoints(summary)}
       ${gamePlan(summary)}
       ${matchLessons(summary)}
