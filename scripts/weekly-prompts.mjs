@@ -125,9 +125,10 @@ export function compactMatch(m, performanceIndex, toRating) {
     'סיום': resultHe,
     'שחקנים אצלנו': m.ourPlayers.length,
     'שחקנים אצל היריבה': m.oppPlayers.length,
+    'העמדה נספרת בדירוג': m.oppPlayers.length - m.ourPlayers.length <= 1 ? 'כן' : 'לא, חסרו לנו שחקנים',
     'אנחנו': pick(m.ourTotals, KEEP),
     'היריבה': pick(m.oppTotals, KEEP),
-    'שחקנים שלנו': m.ourPlayers.map((p) => ({ 'שם': p.name, 'דירוג ביצוע במשחק (מתוך 10)': toRating(performanceIndex(p, m).score), ...pick(p, KEEP) })),
+    'שחקנים שלנו': m.ourPlayers.map((p) => ({ 'שם': p.name, 'דירוג ביצוע במשחק (מתוך 10)': toRating(performanceIndex(p, m).score), ...pick(p, KEEP), 'יציאות מעמדה': p.outOfPosition || 0 })),
   };
 }
 

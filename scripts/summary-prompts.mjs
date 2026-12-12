@@ -57,6 +57,10 @@ export const JUDGEMENT = `שיקול דעת של מאמן:
 - לא מתייחסים לכרטיסים צהובים או אדומים ולעבירות. לפעמים הם בכוונה כשהמשחק כבר גמור, ואין להם משקל. כרטיס אדום מוזכר רק אם הוא שינה את התוצאה.
 - שחקן שיוצר הרבה מסירות מסוכנות ומצוינות (כדורי עומק, בישולים) וגם מאבד הרבה כדורים: מעודדים אותו להמשיך ליצור, ובאותו משפט מבהירים שזה לא על חשבון מסירה פשוטה. כשאין קו מסירה ברור, מחזירים לאחור או לרוחב ולא מנסים הכל, כי ניסיון שנגמר באיבוד נותן ליריבה מתפרצת. הוא צריך לדעת מתי ללכת על הסיכון ומתי על הבטוח.
 - אין לנו נתוני מיקום על המגרש: לא יודעים אם איבוד קרה באגף או באמצע, ולא איפה שחקן מחזיק בכדור. יודעים רק באיזה שליש איבד (הגנה, אמצע, התקפה). אסור להמציא איפה על המגרש משהו קרה. מסיקים רק מה שהמספרים מראים, למשל "רוב האיבודים שלך בשליש ההתקפה, ויחד עם זה הרבה כדרורים", ומבקשים להחליט מוקדם יותר להוציא את הכדור.
+- יציאות מעמדה: ב-EA יש נתון של כמה פעמים המשחק סימן שהשחקן יצא מהעמדה שלו ("יציאות מעמדה"). זה ספירה של פעמים, לא זמן, ואין נתון של דקות, של מרחק ריצה או של בקשות מסירה, ואסור לכתוב דקות, מרחק או בקשות כאלה. הנתון מסביר מי יורד להגנה, מי משאיר חור ומי לא נמצא בתפקיד.
+  - כשהקבוצות שוות בערך (בנתונים "העמדה נספרת בדירוג" הוא "כן"): הנתון חשוב, והוא נכנס גם לדירוג. מי שיוצא הרבה מהעמדה משאיר חור ופוגע בצורה של הקבוצה. מציינים אותו בשם, בהשוואה לשאר, עם משימה: להישאר בתפקיד או להודיע לחבר לפני שיורדים. מי שנשאר בעמדה מקבל שבח.
+  - כשחסרו לנו 2 שחקנים או יותר ("העמדה נספרת בדירוג" הוא "לא"): יציאות מעמדה הן טבעיות, כי השחקנים נאלצים לכסות שטח של חברים שחסרים. לא מבקרים על זה, לא מורידים על זה, ואומרים את זה בפירוש בסיכום: "היינו פחות שחקנים, ולכן היציאות מהעמדה הגיוניות".
+  - בסיכום של תקופה, הנתון מחושב רק מהמשחקים שבהם העמדה נספרת.
 - בוחרים נתונים חשובים: ניצול מצבים, כדורי עומק, בישולים, איבודים וזכיות בכדור. נתונים שוליים לא נכנסים.`;
 
 /* The game itself: how EA FC plays, so the coach judges and advises as someone who knows the meta. */
@@ -125,7 +129,7 @@ export const TOTALS_HE = [
 ];
 
 const POS_HE = { goalkeeper: 'שוער', defender: 'הגנה', midfielder: 'קישור', forward: 'התקפה' };
-const PART_HE = { attack: 'התקפה', passing: 'מסירות', defense: 'הגנה', possession: 'איבודים', discipline: 'משמעת', team: 'תוצאה ושער נקי' };
+const PART_HE = { attack: 'התקפה', passing: 'מסירות', defense: 'הגנה', possession: 'איבודים', discipline: 'משמעת', position: 'עמדה', team: 'תוצאה ושער נקי' };
 
 /* "63% (12 מתוך 19)": the percentage with the counts behind it, so nothing needs computing. */
 const ratio = (made, total) => (total ? `${Math.round((made / total) * 100)}% (${made} מתוך ${total})` : 'אין נתון');
@@ -201,6 +205,7 @@ export function payload(period, label) {
       'דירוג ביצוע במשחק הכי טוב שלו (מתוך 10)': rate(r.best),
       'מה הוסיף או הוריד מהדירוג (בממוצע למשחק, לפי תחום)': Object.fromEntries(Object.entries(r.parts).map(([k, v]) => [PART_HE[k] || k, partInRating(v)])),
       'סכומים': Object.fromEntries(TOTALS_HE.filter(([k]) => !NOT_FOR_COACH.includes(k)).map(([k, he]) => [he, r.totals[k] || 0])),
+      'יציאות מעמדה (רק מהמשחקים שבהם העמדה נספרת)': { 'סך הכל': r.totals.outOfPositionFair || 0, 'מספר המשחקים שנספרו': r.totals.positionGames || 0 },
       'אחוזים': percentages(r.totals, r.games),
       'מספרים חריגים לעומת שאר השחקנים': periodOutliers(period.rows)[r.name] || [],
     })),
@@ -209,7 +214,7 @@ export function payload(period, label) {
 
 export function matchList(matches) {
   const RESULT_HE = { W: 'ניצחון', D: 'תיקו', L: 'הפסד' };
-  return matches.map((m) => ({ 'יריבה': m.opponent.name, 'סוג משחק': TYPE_HE[m.type] || m.type, 'תוצאה': `${m.gf}-${m.ga}`, 'סיום': RESULT_HE[m.result] || m.result, 'שחקנים אצלנו': m.ourPlayers.length, 'שחקנים אצל היריבה': m.oppPlayers.length }));
+  return matches.map((m) => ({ 'יריבה': m.opponent.name, 'סוג משחק': TYPE_HE[m.type] || m.type, 'תוצאה': `${m.gf}-${m.ga}`, 'סיום': RESULT_HE[m.result] || m.result, 'שחקנים אצלנו': m.ourPlayers.length, 'שחקנים אצל היריבה': m.oppPlayers.length, 'העמדה נספרת בדירוג': m.oppPlayers.length - m.ourPlayers.length <= 1 ? 'כן' : 'לא, חסרו לנו שחקנים' }));
 }
 
 
@@ -277,11 +282,13 @@ export function matchPayload(m, performanceIndex, mainPos) {
     'הסתיים בעזיבה': Boolean(m.dnf),
     'שחקנים אצלנו': m.ourPlayers.length,
     'שחקנים אצל היריבה': m.oppPlayers.length,
+    'העמדה נספרת בדירוג': m.oppPlayers.length - m.ourPlayers.length <= 1 ? 'כן' : 'לא, חסרו לנו שחקנים',
     'השוואת קבוצות': { 'אנחנו': sideStats(m.ourTotals), 'היריבה': sideStats(m.oppTotals) },
     'שחקנים': m.ourPlayers.map((p) => ({
       'שם': p.name,
       'עמדה': POS_HE[mainPos(p.name) || p.pos] || p.pos,
       'דירוג ביצוע במשחק (מתוך 10)': rate(performanceIndex(p, m).score),
+      'יציאות מעמדה': p.outOfPosition || 0,
       'נתונים': sideStats(p),
       'מספרים חריגים לעומת שאר השחקנים במשחק': unusual[p.name] || [],
     })),

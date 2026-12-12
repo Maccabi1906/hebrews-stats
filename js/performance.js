@@ -17,6 +17,7 @@
     ['lostDef', -3, 'possession'], ['lostMid', -2, 'possession'], ['lostAtt', -1, 'possession'],
     ['foulsConceded', -0.5, 'discipline'], ['yellows', -2, 'discipline'], ['redcards', -5, 'discipline'],
     ['pensConceded', -3, 'discipline'],
+    ['outOfPosition', -0.12, 'position'], /* counted only when we are not badly outnumbered, see positionMatters */
   ];
 
   const GROUPS = [
@@ -25,6 +26,7 @@
     { key: 'defense', label: 'הגנה' },
     { key: 'possession', label: 'איבודים' },
     { key: 'discipline', label: 'משמעת' },
+    { key: 'position', label: 'עמדה' },
     { key: 'team', label: 'תוצאה ושער נקי' },
   ];
 
@@ -78,11 +80,19 @@
   /* Friendlies don't count toward ratings, standouts or the coach's summaries: only league and playoff matches do. */
   const competitive = (matches) => matches.filter((m) => m.type !== 'friendly');
 
+  /*
+   * Leaving the position is only held against a player when the teams are about even. When we have 2 or more players fewer
+   * than the opponent, the missing positions have to be covered, so leaving them is natural and costs nothing.
+   */
+  const MAX_OUTNUMBERED_BY = 1;
+  const positionMatters = (match) => !match.ourPlayers || !match.oppPlayers || match.ourPlayers.length >= match.oppPlayers.length - MAX_OUTNUMBERED_BY;
+
   /** Index for one player line in one match, with points per group. */
   function performanceIndex(raw, match) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
-    WEIGHTS.forEach(([key, pts, group]) => { parts[group] += (line[key] || 0) * pts; });
+    const countPosition = positionMatters(match);
+    WEIGHTS.forEach(([key, pts, group]) => { if (group !== 'position' || countPosition) parts[group] += (line[key] || 0) * pts; });
     const resultBonus = match.result === 'W' ? WIN_BONUS : match.result === 'D' ? DRAW_BONUS : 0;
     const cleanSheet = isBack(line) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
     const gk = isRealKeeper(line) ? (line.goalsconceded || 0) * GK_CONCEDED : 0;
@@ -129,7 +139,9 @@
       const totals = Object.fromEntries(keys.map((k) => [k, log.reduce((s, e) => s + (e.line[k] || 0), 0)]));
       const games = log.length;
       const avgParts = Object.fromEntries(GROUPS.map((g) => [g.key, round1(log.reduce((s, e) => s + e.pi.parts[g.key], 0) / games)]));
-      const t = { ...totals, games };
+      /* Out-of-position counts from the matches where it is held against a player, so a small team's forced moves don't show as his fault. */
+      const fair = log.filter((e) => positionMatters(e.match));
+      const t = { ...totals, games, outOfPositionFair: fair.reduce((n, e) => n + (e.line.outOfPosition || 0), 0), positionGames: fair.length };
       return {
         name,
         pos: mainPosition(log.map((e) => e.line)),
@@ -212,7 +224,7 @@
   window.HB = Object.assign(window.HB || {}, {
     BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
-    performanceIndex, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
+    performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });
 })();
