@@ -19,7 +19,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
-import { ratioClaims, unverifiedNumbers, misattributedNumbers, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -73,6 +73,7 @@ async function main() {
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       if (body) {
+        unsupportedClaims(data, body).forEach((u) => bad.push(u));
         const wrong = misattributedNumbers(data, body);
         wrong.forEach((w) => bad.push(`אצל ${w.name} כתבת ${w.numbers.join(', ')}, מספרים שמופיעים רק בנתונים של שחקן אחר. השתמש רק במספרים מהנתונים של השחקן עצמו (כולל הממוצע והגבוה ביותר של שאר השחקנים שבמספרים החריגים שלו), או ציין בשם את השחקן האחר`));
       }
@@ -81,7 +82,7 @@ async function main() {
         if (bad.length) console.log(`::warning::Unverified wording kept after ${attempt} tries: ${bad.join(' | ')}`);
         return { ...data, model: MODEL, generatedAt: new Date().toISOString() };
       }
-      note = `\n\nהטקסט הקודם שכתבת נפסל: ${bad.map((b) => `"${b}"`).join(', ')}. אסור לכתוב "פי" ואסור לכתוב מספר שלא מופיע בנתונים (לא מחשבים אחוזים או סכומים חדשים). כתוב מחדש את כל הסיכום עם המספרים כמו שהם בנתונים, ובדוק שאף משפט על שחקן אחד לא סותר מספר של שחקן אחר.`;
+      note = `\n\nהטקסט הקודם שכתבת נפסל: ${bad.map((b) => `"${b}"`).join(', ')}. אסור לכתוב "פי", אסור לכתוב מספר שלא מופיע בנתונים (לא מחשבים אחוזים או סכומים חדשים), ואסור לטעון דבר שאין עליו נתון. כתוב מחדש את כל הסיכום עם המספרים כמו שהם בנתונים, ובדוק שאף משפט על שחקן אחד לא סותר מספר של שחקן אחר.`;
     }
   }
 
