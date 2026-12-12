@@ -38,7 +38,7 @@ concurrency:
 jobs:
   summary:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     permissions:
       contents: write   # commit the summary
       actions: write    # start the deploy workflow
