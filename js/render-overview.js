@@ -87,11 +87,12 @@
     }).join('');
   }
 
-  function seasonColumn(title, s) {
+  /* The all-time record carries a division field too, but it is not a league the club plays in (it reads as league 4 while the club is in league 2), so only the season column shows a league. */
+  function seasonColumn(title, s, showLeague = true) {
     if (!s) return `<div class="season-col"><h4>${title}</h4><p class="empty">אין נתונים.</p></div>`;
     const w = num(s.wins), d = num(s.ties), l = num(s.losses), g = num(s.gamesPlayed);
     const rows = [
-      ['ליגה', window.HB.divisionLabel(s.currentDivision)],
+      ...(showLeague ? [['ליגה', window.HB.divisionLabel(s.currentDivision)]] : []),
       ['נקודות', fmt(num(s.points))],
       ['משחקים', fmt(g)],
       ['מאזן', recordHtml(w, d, l)],
@@ -109,7 +110,7 @@
     const achievements = club.playoffAchievements.map((a) =>
       `<li>עונה ${esc(a.seasonId)}: הסיום הכי טוב: ${esc(window.HB.divisionLabel(a.bestDivision))}</li>`).join('');
     $('#season').innerHTML = `
-      <div class="season-cols">${seasonColumn('העונה הנוכחית', club.season)}${seasonColumn('כל הזמנים', club.allTimeBoard)}</div>
+      <div class="season-cols">${seasonColumn('העונה הנוכחית', club.season)}${seasonColumn('כל הזמנים', club.allTimeBoard, false)}</div>
       ${achievements ? `<h4 class="facts-h">הישגי עונות קודמות</h4><ul class="achievements">${achievements}</ul>` : ''}`;
   }
 
