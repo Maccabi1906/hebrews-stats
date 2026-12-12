@@ -135,11 +135,17 @@
       ? `${fmt(matches.length)} משחקים שמורים בארכיון, מאז ${formatDate(oldest.timestamp)}. לחצו על משחק כדי לראות את הסטטיסטיקה המלאה.`
       : 'עדיין אין משחקים שמורים.';
     renderSummary(matches);
-    const shown = matches.slice(0, 12);
-    const gf = shown.reduce((s, x) => s + x.gf, 0);
-    const ga = shown.reduce((s, x) => s + x.ga, 0);
-    $('#goals-total').innerHTML = `ב-${fmt(shown.length)} המשחקים: כבשנו <b>${fmt(gf)}</b>, ספגנו <b>${fmt(ga)}</b>, הפרש <b><bdi>${gf - ga > 0 ? '+' : ''}${fmt(gf - ga)}</bdi></b>`;
-    $('#goals-chart').innerHTML = window.HB.goalsChart(shown);
+    /* Few enough columns that names and crests stay readable with no sideways scroll: 6 on a phone, 8 on a wide screen. */
+    const phone = window.matchMedia('(max-width: 700px)');
+    const drawGoals = () => {
+      const shown = matches.slice(0, phone.matches ? 6 : 8);
+      const gf = shown.reduce((s, x) => s + x.gf, 0);
+      const ga = shown.reduce((s, x) => s + x.ga, 0);
+      $('#goals-total').innerHTML = `ב-${fmt(shown.length)} המשחקים האחרונים: כבשנו <b>${fmt(gf)}</b>, ספגנו <b>${fmt(ga)}</b>, הפרש <b><bdi>${gf - ga > 0 ? '+' : ''}${fmt(gf - ga)}</bdi></b>`;
+      $('#goals-chart').innerHTML = window.HB.goalsChart(shown, phone.matches);
+    };
+    drawGoals();
+    phone.addEventListener('change', drawGoals);
 
     const tabs = [{ key: 'all', label: 'הכול' }, ...MATCH_TYPES];
     const tabRoot = $('#match-tabs');

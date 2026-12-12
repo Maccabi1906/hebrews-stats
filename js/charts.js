@@ -21,11 +21,11 @@
    * One column per match: our goals rise above the line, the opponent's drop below it.
    * Under each column: opponent crest, name, score chip (coloured by result) and date. Oldest on the right (RTL).
    */
-  function goalsChart(matches) {
+  function goalsChart(matches, narrow = false) {
     const list = [...matches].sort((a, b) => a.timestamp - b.timestamp);
     if (!list.length) return '<p class="empty">אין משחקים שמורים עדיין. הריצו את fetch-data.sh.</p>';
     const { crestUrl, RESULT_LABEL } = window.HB;
-    const W = 760, padX = 30, top = 26, plot = 210, footer = 118;
+    const W = narrow ? 420 : 760, padX = narrow ? 24 : 30, top = 26, plot = 210, footer = 118;
     const H = top + plot + footer;
     const mid = top + plot / 2;
     const max = Math.max(4, ...list.map((m) => Math.max(m.gf, m.ga)));
@@ -52,15 +52,15 @@
         <text class="val" x="${cx}" y="${mid - m.gf * scale - 7}">${m.gf}</text>
         <text class="val val-ga" x="${cx}" y="${mid + m.ga * scale + 17}">${m.ga}</text>
         ${crest}
-        <text class="opp-name" x="${cx}" y="${fy + 44}" direction="ltr">${esc(shortName(m.opponent.name))}</text>
+        <text class="opp-name" x="${cx}" y="${fy + 44}" direction="ltr">${esc(shortName(m.opponent.name, narrow ? 8 : 11))}</text>
         <rect class="chip chip-${m.result}" x="${cx - 22}" y="${fy + 52}" width="44" height="22" rx="11"/>
         <text class="chip-text" x="${cx}" y="${fy + 67}" direction="ltr">${m.gf}–${m.ga}</text>
         <text class="opp-date" x="${cx}" y="${fy + 92}">${esc(formatDate(m.timestamp).split(',')[0])}</text>
       </g>`;
     }).join('');
     const axis = `<line class="axis" x1="${padX}" x2="${W - padX}" y1="${mid}" y2="${mid}"/>
-      <text class="axis-label" x="${padX}" y="${top - 8}" text-anchor="start">↑ כבשנו</text>
-      <text class="axis-label" x="${padX}" y="${top + plot - 2}" text-anchor="start">↓ ספגנו</text>`;
+      <text class="axis-label" x="${narrow ? padX + 46 : padX}" y="${top - 8}" text-anchor="start">↑ כבשנו</text>
+      ${narrow ? '' : `<text class="axis-label" x="${padX}" y="${top + plot - 2}" text-anchor="start">↓ ספגנו</text>`}`;
     return svg(W, H, grid + axis + cols, 'שערים שכבשנו וספגנו בכל משחק');
   }
 

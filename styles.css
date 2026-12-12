@@ -685,6 +685,7 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
   .split, .lineups, .st-gauges, .compare { grid-template-columns: 1fr; }
   .chart { overflow-x: auto; overscroll-behavior-x: contain; }
   .chart svg { min-width: 640px; }
+  #goals-chart svg { min-width: 0; }
   .st-table th:nth-child(4), .st-table td:nth-child(4), .st-table th:nth-child(5), .st-table td:nth-child(5), .st-table th:nth-child(7), .st-table td:nth-child(7) { display: none; }
   .st-table th, .st-table td { padding-inline: .45rem; }
   .st-club bdi { max-width: 10ch; }
@@ -694,8 +695,6 @@ tr.is-picked th { box-shadow: inset 4px 0 0 var(--gold), inset -1px 0 0 var(--li
   .match summary { grid-template-columns: 2rem 5rem minmax(0, 1fr); }
   .m-when, .m-motm { grid-column: 3; }
   .m-motm { text-align: start; }
-  #goals-chart { overflow-x: auto; }
-  #goals-chart svg { min-width: 700px; }
   .tab .count { display: none; }
 }
 @media (max-width: 480px) {
