@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-12T04:01:46Z",
+  "fetchedAt": "2026-12-12T04:08:58Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -1361,7 +1361,7 @@
         "matchId": "247426872530443",
         "timestamp": 1797040938,
         "timeAgo": {
-          "number": 1,
+          "number": 2,
           "unit": "hours"
         },
         "clubs": {
@@ -1758,7 +1758,7 @@
         "matchId": "247552735740420",
         "timestamp": 1797040429,
         "timeAgo": {
-          "number": 1,
+          "number": 2,
           "unit": "hours"
         },
         "clubs": {
@@ -3236,7 +3236,7 @@
         "matchId": "247388663280027",
         "timestamp": 1797036957,
         "timeAgo": {
-          "number": 2,
+          "number": 3,
           "unit": "hours"
         },
         "clubs": {
@@ -4235,7 +4235,7 @@
         "matchId": "247012807190242",
         "timestamp": 1797026644,
         "timeAgo": {
-          "number": 5,
+          "number": 6,
           "unit": "hours"
         },
         "clubs": {
@@ -5428,12 +5428,12 @@
         "rank": 1,
         "clubId": "1233654",
         "clubName": "123edc",
-        "skillRating": "2169",
-        "wins": "1135",
+        "skillRating": "2170",
+        "wins": "1137",
         "ties": "3",
         "losses": "13",
-        "gamesPlayed": "1151",
-        "goals": "4640",
+        "gamesPlayed": "1153",
+        "goals": "4646",
         "goalsAgainst": "63",
         "currentDivision": "1",
         "regionId": 4543827,
@@ -5443,13 +5443,13 @@
         "rank": 2,
         "clubId": "2485548",
         "clubName": "qqqqb",
-        "skillRating": "1470",
-        "wins": "1112",
+        "skillRating": "1516",
+        "wins": "1116",
         "ties": "5",
-        "losses": "1075",
-        "gamesPlayed": "2192",
-        "goals": "3336",
-        "goalsAgainst": "3225",
+        "losses": "1077",
+        "gamesPlayed": "2198",
+        "goals": "3348",
+        "goalsAgainst": "3231",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160312"
@@ -5473,14 +5473,14 @@
         "rank": 4,
         "clubId": "1413243",
         "clubName": "L00K 7",
-        "skillRating": "1463",
+        "skillRating": "1380",
         "wins": "767",
         "ties": "0",
-        "losses": "770",
-        "gamesPlayed": "1537",
+        "losses": "774",
+        "gamesPlayed": "1541",
         "goals": "2301",
-        "goalsAgainst": "2310",
-        "currentDivision": "4",
+        "goalsAgainst": "2322",
+        "currentDivision": "5",
         "regionId": 5456211,
         "crest": "99161026"
       },
@@ -5503,12 +5503,12 @@
         "rank": 6,
         "clubId": "1890359",
         "clubName": "Look 9",
-        "skillRating": "1457",
-        "wins": "760",
+        "skillRating": "1540",
+        "wins": "764",
         "ties": "1",
         "losses": "785",
-        "gamesPlayed": "1546",
-        "goals": "2280",
+        "gamesPlayed": "1550",
+        "goals": "2292",
         "goalsAgainst": "2355",
         "currentDivision": "5",
         "regionId": 5456211,
@@ -5816,6 +5816,21 @@
       },
       {
         "rank": 27,
+        "clubId": "2485486",
+        "clubName": "ABC777",
+        "skillRating": "1599",
+        "wins": "335",
+        "ties": "6",
+        "losses": "288",
+        "gamesPlayed": "629",
+        "goals": "1005",
+        "goalsAgainst": "864",
+        "currentDivision": "3",
+        "regionId": 4281153,
+        "crest": "99160916"
+      },
+      {
+        "rank": 28,
         "clubId": "2486304",
         "clubName": "redqw",
         "skillRating": "1840",
@@ -5830,7 +5845,7 @@
         "crest": "99160517"
       },
       {
-        "rank": 28,
+        "rank": 29,
         "clubId": "1577236",
         "clubName": "PAOJIAO",
         "skillRating": "1464",
@@ -5843,21 +5858,6 @@
         "currentDivision": "6",
         "regionId": 4281153,
         "crest": "99160226"
-      },
-      {
-        "rank": 29,
-        "clubId": "2485486",
-        "clubName": "ABC777",
-        "skillRating": "1563",
-        "wins": "331",
-        "ties": "6",
-        "losses": "286",
-        "gamesPlayed": "623",
-        "goals": "993",
-        "goalsAgainst": "858",
-        "currentDivision": "3",
-        "regionId": 4281153,
-        "crest": "99160916"
       },
       {
         "rank": 30,
@@ -6223,13 +6223,13 @@
         "rank": 54,
         "clubId": "1826975",
         "clubName": "iop888",
-        "skillRating": "1629",
+        "skillRating": "1567",
         "wins": "257",
         "ties": "4",
-        "losses": "242",
-        "gamesPlayed": "503",
+        "losses": "244",
+        "gamesPlayed": "505",
         "goals": "771",
-        "goalsAgainst": "726",
+        "goalsAgainst": "732",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99010216"
@@ -6851,6 +6851,21 @@
       },
       {
         "rank": 96,
+        "clubId": "536288",
+        "clubName": "Fafachar",
+        "skillRating": "1646",
+        "wins": "176",
+        "ties": "0",
+        "losses": "213",
+        "gamesPlayed": "389",
+        "goals": "528",
+        "goalsAgainst": "639",
+        "currentDivision": "4",
+        "regionId": 4281153,
+        "crest": "99160622"
+      },
+      {
+        "rank": 97,
         "clubId": "777464",
         "clubName": "LANGFANG FC",
         "skillRating": "1679",
@@ -6865,7 +6880,7 @@
         "crest": "99160607"
       },
       {
-        "rank": 97,
+        "rank": 98,
         "clubId": "2384669",
         "clubName": "qie poi",
         "skillRating": "1425",
@@ -6878,21 +6893,6 @@
         "currentDivision": "6",
         "regionId": 4281153,
         "crest": "99160823"
-      },
-      {
-        "rank": 98,
-        "clubId": "536288",
-        "clubName": "Fafachar",
-        "skillRating": "1564",
-        "wins": "172",
-        "ties": "0",
-        "losses": "212",
-        "gamesPlayed": "384",
-        "goals": "516",
-        "goalsAgainst": "636",
-        "currentDivision": "5",
-        "regionId": 4281153,
-        "crest": "99160622"
       },
       {
         "rank": 99,
