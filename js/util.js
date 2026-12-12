@@ -92,6 +92,17 @@
   const gameDivision = (api) => { const n = Number(api) || 0; return n <= 0 ? 0 : n === 1 ? 'elite' : n - 1; };
   const divisionLabel = (api) => { const g = gameDivision(api); return g === 'elite' ? 'אליטה' : g ? `ליגה ${g}` : '—'; };
 
+  /*
+   * The names the coach calls our players by, keyed by gamertag. The one place for them: the coach's texts use these,
+   * the tables keep the in-game names. A player without an entry is called by his in-game name, never by an invented one.
+   */
+  const CALL_NAMES = { MaccabiTLV1906_: 'נדב', shlomiii1500: 'שלומי', Noam_k_: 'נועם', Nana_Classic: 'שולמן', GARZEN1312: 'נתנאל', MaTzLeMa: 'יובל', agatzi: 'אגצי', Biton1996: 'ביטון' };
+  /* The coach: a character, written by Claude. */
+  const COACH = { name: 'אבי נמני', avatar: 'assets/coach.webp' };
+  /* Who is talking, above every coach text, and the note under it that says it is written by Claude. */
+  const coachByline = () => `<p class="coach-by"><img src="${COACH.avatar}" width="96" height="96" alt="" loading="lazy"><span><b>${COACH.name}</b> המאמן</span></p>`;
+  const coachNote = (model, source = 'מתוך הנתונים בלבד') => `נכתב על ידי Claude (${esc(model || '')}) בדמות המאמן ${COACH.name}, ${source}.`;
+
   /* Animated football-star avatars made from the players' own photos (Higgsfield). Keyed by gamertag. */
   const AVATARS = { MaccabiTLV1906_: 'punisher', Noam_k_: 'radical', GARZEN1312: 'garzen', MaTzLeMa: 'matzlema', shlomiii1500: 'bigcohen', agatzi: 'agatzi', Nana_Classic: 'ssiner' };
   const avatarHtml = (tag, cls = 'avatar') => (AVATARS[tag]
@@ -100,6 +111,7 @@
 
   window.HB = Object.assign(window.HB || {}, {
     avatarHtml,
+    CALL_NAMES, COACH, coachByline, coachNote,
     gameDivision,
     divisionLabel,
     setDisplayNames,

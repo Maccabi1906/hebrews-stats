@@ -166,6 +166,7 @@
       return `<p class="aw-nosum">${esc(label)}. ${note}</p>`;
     }
     return `<div class="aw-summary">
+      ${window.HB.coachByline()}
       <h3>${esc(summary.headline)}</h3>
       ${summary.from ? `<p class="aw-small">דוח שבועי של המאמן: ראשון עד חמישי, ${fmt(summary.games)} משחקים.</p>` : ''}
       <p class="aw-team">${esc(summary.team)}</p>
@@ -181,7 +182,7 @@
         ${pointList('aw-focus', 'להמשיך להתמקד', p.focus ?? [])}
         ${p.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(p.role)}</p>` : ''}
       </article>`).join('')}</div>
-      <p class="aw-small">סיכום המאמן. נכתב על ידי Claude (${esc(summary.model)}) מתוך הנתונים בלבד.</p>
+      <p class="aw-small">${window.HB.coachNote(summary.model)}</p>
     </div>`;
   }
 

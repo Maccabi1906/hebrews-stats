@@ -103,7 +103,7 @@
       ${main.me.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(main.me.role)}</p>` : ''}</article>` : '';
     /* The latest match adds one line of its own: the verdict on that game. */
     const matchLine = match ? `<p class="pp-cw-match"><b>במשחק האחרון עם סיכום (${esc(match.s.headline || '')}):</b> ${esc(match.me.verdict)}</p>` : '';
-    return `<section class="pp-section pp-coach"><h3>דברי המאמן</h3>${mainCard}${matchLine}</section>`;
+    return `<section class="pp-section pp-coach"><h3>דברי המאמן</h3>${window.HB.coachByline()}${mainCard}${matchLine}</section>`;
   }
 
   /* Profile of a standout, from their card: only the matches of that day or week, with a warm write-up from the coach about them. */
@@ -119,7 +119,7 @@
     const when = kind === 'day' ? DAY.format(new Date(`${key}T12:00:00Z`)) : `השבוע שמתחיל ב-${DAY.format(new Date(`${key}T12:00:00Z`))}`;
     const title = kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע';
     const praise = text
-      ? `<article class="pp-cw"><h4>דברי המאמן: ${title}, ${esc(when)}</h4><p class="pp-cw-main">${esc(text.praise)}</p>
+      ? `<article class="pp-cw"><h4>${title}, ${esc(when)}</h4><p class="pp-cw-main">${esc(text.praise)}</p>
           ${kind === 'week' && text.matches ? `<p class="muted">הסיכום נכתב אחרי ${fmt(text.matches)} משחקי השבוע.</p>` : ''}
           ${text.highlights?.length ? `<div class="pp-tiles">${text.highlights.map((h) => tile(esc(h.value), esc(h.label))).join('')}</div>` : ''}</article>`
       : `<p class="muted">סיכום המאמן על ${esc(when)} ייכתב בדקות הקרובות.</p>`;
@@ -142,7 +142,7 @@
         </div>
         <button class="pp-close" type="button" data-close aria-label="סגירה">✕</button>
       </header>
-      <section class="pp-section pp-coach"><h3>דברי המאמן</h3>${praise}</section>
+      <section class="pp-section pp-coach"><h3>דברי המאמן</h3>${window.HB.coachByline()}${praise}</section>
       <section class="pp-section"><h3>הנתונים של ${kind === 'day' ? 'היום' : 'השבוע'}</h3><div class="pp-tiles">${tiles}</div></section>
       <section class="pp-section"><h3>מפורט</h3><div class="pp-groups">${groupCards(rec)}</div></section>
       <section class="pp-section"><h3>משחק אחרי משחק</h3>${matchLog(rec.log)}</section>

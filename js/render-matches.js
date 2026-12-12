@@ -77,23 +77,29 @@
     `<button role="tab" class="tab" aria-selected="${i === 0}" data-group="${g.key}" data-match="${esc(matchId)}">${g.label}</button>`).join('')}</div>`;
 
   /* Claude's write-up of one match, when there is one: why the result, the deciding numbers, each player. */
-  function matchSummary(id) {
+  function matchSummary(m) {
+    const id = m.id;
     const s = (window.HEBREWS_SUMMARIES?.matches || {})[id];
     if (!s) return '';
     const list = (cls, title, items) => (items?.length
       ? `<div class="ms-points ${cls}"><h6>${title}</h6><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
+    /* Our rating for each player, shown by his name, so the text need not carry it. */
+    const ratingOf = (tag) => { const line = m.ourPlayers.find((x) => x.name === tag); return line ? window.HB.toRating(window.HB.performanceIndex(line, m).score) : null; };
     return `<section class="ms" aria-label="סיכום המאמן למשחק">
+      ${window.HB.coachByline()}
       <h4 class="ms-head">${esc(s.headline)}</h4>
       <p class="ms-why">${esc(s.why)}</p>
       ${s.factors?.length ? `<table class="ms-factors"><thead><tr><th scope="col">מה הכריע</th><th scope="col">אנחנו</th><th scope="col">היריבה</th></tr></thead>
         <tbody>${s.factors.map((f) => `<tr><th scope="row">${esc(f.label)}</th><td><bdi>${esc(f.ours)}</bdi></td><td><bdi>${esc(f.theirs)}</bdi></td></tr>`).join('')}</tbody></table>` : ''}
       <div class="ms-players">${(s.players || []).map((p) => `<article class="ms-player">
-        <h5><bdi>${esc(window.HB.displayName(p.name))}</bdi></h5>
+        <h5><bdi>${esc(window.HB.displayName(p.name))}</bdi>${ratingOf(p.name) !== null ? ` <span class="ms-rating" data-tip="דירוג הביצוע במשחק, מ-1 עד 10">${ratingOf(p.name).toLocaleString('he-IL', { minimumFractionDigits: 1 })}</span>` : ''}</h5>
         <p>${esc(p.verdict)}</p>
         ${list('ms-plus', 'טוב', p.positives)}
         ${list('ms-minus', 'ביקורת', p.critique)}
+        ${p.recommendation ? `<p class="ms-rec"><b>המלצה:</b> ${esc(p.recommendation)}</p>` : ''}
+        ${p.spark ? `<p class="ms-spark">${esc(p.spark)}</p>` : ''}
       </article>`).join('')}</div>
-      <p class="ms-note">סיכום המאמן. נכתב על ידי Claude (${esc(s.model)}) מתוך נתוני המשחק בלבד.</p>
+      <p class="ms-note">${window.HB.coachNote(s.model, 'מתוך נתוני המשחק בלבד')}</p>
     </section>`;
   }
 
@@ -112,7 +118,7 @@
           <span class="m-motm">${(window.HEBREWS_SUMMARIES?.matches || {})[m.id] ? '<span class="ms-badge">סיכום</span> ' : ''}${m.motm ? `<span class="motm">★</span> <bdi>${esc(window.HB.displayName(m.motm.name))}</bdi>` : ''}</span>
         </summary>
         <div class="box">
-          ${matchSummary(m.id)}
+          ${matchSummary(m)}
           ${compareBars(m)}
           ${groupTabs(m.id)}
           <div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>

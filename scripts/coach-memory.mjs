@@ -28,6 +28,13 @@ export function buildMemory(HB, matches, store, before = Infinity) {
   const defending = (r) => perGame(r, 'tacklesWon') + perGame(r, 'interceptions');
   const posPerGame = (r) => (r.totals.positionGames ? r.totals.outOfPositionFair / r.totals.positionGames : null);
 
+  /* Who the squad leans on, over every known match: the player first in the squad per match in each area (3+ matches). */
+  const regular = rows.filter((r) => r.games >= MIN_GAMES);
+  const AREAS = [['goals', 'מסיים התקפות (הכי הרבה שערים למשחק)'], ['assists', 'מבשל (הכי הרבה בישולים למשחק)'], ['throughBalls', 'יוצר המשחק (הכי הרבה כדורי עומק למשחק)'],
+    ['interceptions', 'מוביל בחטיפות'], ['tacklesWon', 'מוביל בתיקולים'], ['passesmade', 'מנהל את הכדור (הכי הרבה מסירות מוצלחות למשחק)']];
+  const leaderOf = Object.fromEntries(AREAS.map(([k]) => [k, [...regular].sort((a, b) => perGame(b, k) - perGame(a, k))[0]?.name]));
+  const safest = [...regular].sort((a, b) => perGame(a, 'possessionLost') - perGame(b, 'possessionLost'))[0]?.name;
+
   return Object.fromEntries(rows.filter((r) => r.games >= MIN_GAMES).map((r) => {
     const mine = known.filter((m) => m.ourPlayers.some((p) => p.name === r.name)).sort((a, b) => b.timestamp - a.timestamp);
     const scores = mine.map((m) => HB.performanceIndex(m.ourPlayers.find((p) => p.name === r.name), m, { version: HB.CURRENT_RATING_VERSION }).score);
@@ -82,6 +89,19 @@ export function buildMemory(HB, matches, store, before = Infinity) {
       ...(spread !== null ? { 'עקביות (פיזור הדירוג בין משחקים, נמוך יותר יציב יותר)': round1(spread) } : {}),
     };
 
+    /* Personal trends: stats that clearly moved in the last 5 matches against his own average before them (per match). */
+    const TREND_STATS = [['goals', 'שערים'], ['assists', 'בישולים'], ['secondAssists', 'בישולים שניים'], ['throughBalls', 'כדורי עומק'],
+      ['passesmade', 'מסירות מוצלחות'], ['passFail', 'מסירות שנכשלו'], ['possessionLost', 'איבודים'], ['lostDef', 'איבודים בשליש ההגנה'],
+      ['interceptions', 'חטיפות'], ['tacklesWon', 'תיקולים מוצלחים'], ['possessionWon', 'זכיות בכדור'], ['shotsOn', 'בעיטות למסגרת']];
+    const lineOf = (m) => m.ourPlayers.find((p) => p.name === r.name);
+    const recentM = mine.slice(0, RECENT_GAMES), earlierM = mine.slice(RECENT_GAMES);
+    const perMatch = (ms, k) => avg(ms.map((m) => lineOf(m)[k] || 0));
+    const trends = earlierM.length >= MIN_GAMES ? TREND_STATS.flatMap(([k, he]) => {
+      const now = perMatch(recentM, k), before = perMatch(earlierM, k);
+      const moved = Math.abs(now - before) >= 0.5 && Math.abs(now - before) >= 0.3 * Math.max(before, 1);
+      return moved ? [`${he}: ${round1(now)} למשחק ב-${recentM.length} האחרונים, מול ${round1(before)} לפני כן (${now > before ? 'עלייה' : 'ירידה'})`] : [];
+    }) : [];
+
     const talks = Object.entries(store.matches || {})
       .map(([id, s]) => ({ ts: s.timestamp || 0, line: (s.players || []).find((p) => p.name === r.name), id }))
       .filter((t) => t.line && t.ts < before)
@@ -99,6 +119,8 @@ export function buildMemory(HB, matches, store, before = Infinity) {
       [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
       'מגמה': trend,
       'מקומו בקבוצה (חריגים לעומת השאר)': standing[r.name] || [],
+      'הזהות שלו בקבוצה': [...AREAS.filter(([k]) => leaderOf[k] === r.name).map(([, he]) => he), ...(safest === r.name ? ['שומר על הכדור (הכי מעט איבודים למשחק)'] : [])],
+      'מגמות אישיות': trends.length ? trends : (earlierM.length >= MIN_GAMES ? ['אין שינוי ברור באף נתון'] : ['עדיין מעט משחקים כדי לזהות מגמה']),
       'מדדי תפקיד (לא נספרים שוב בדירוג)': roleMetrics,
       ...(position ? { 'יציאות מעמדה': position } : {}),
       'מה אמרתי לו בפעמים האחרונות': talks,

@@ -4,7 +4,7 @@
  *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
-import { SYSTEM, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, ROLES, MEMORY, TOTALS_HE } from './summary-prompts.mjs';
+import { SYSTEM, PERSONA, callName, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, ROLES, MEMORY, TOTALS_HE } from './summary-prompts.mjs';
 
 /* ---------- the coach ---------- */
 
@@ -41,7 +41,7 @@ export const WeeklyReportSchema = z.object({
   })),
 });
 
-const COACH_VOICE = SYSTEM.slice(0, SYSTEM.indexOf('זה הסיכום שלך'));
+const COACH_VOICE = `${PERSONA}\n`;
 const RULES = SYSTEM.slice(SYSTEM.indexOf('כללים:'));
 
 
@@ -89,7 +89,7 @@ export function compactMatch(m, performanceIndex, toRating) {
     'העמדה נספרת בדירוג': m.oppPlayers.length - m.ourPlayers.length <= 1 ? 'כן' : 'לא, חסרו לנו שחקנים',
     'אנחנו': pick(m.ourTotals, KEEP),
     'היריבה': pick(m.oppTotals, KEEP),
-    'שחקנים שלנו': m.ourPlayers.map((p) => ({ 'שם': p.name, 'דירוג ביצוע במשחק (מתוך 10)': toRating(performanceIndex(p, m).score), ...pick(p, KEEP), 'יציאות מעמדה': p.outOfPosition || 0 })),
+    'שחקנים שלנו': m.ourPlayers.map((p) => ({ 'שם': p.name, 'שם לפנייה': callName(p.name), 'דירוג ביצוע במשחק (מתוך 10)': toRating(performanceIndex(p, m).score), ...pick(p, KEEP), 'יציאות מעמדה': p.outOfPosition || 0 })),
   };
 }
 
