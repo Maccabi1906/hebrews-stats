@@ -1,5 +1,5 @@
 # The coach's weekly report: every Thursday at 18:00 Israel time, a summary of the week's matches (Sunday to Thursday).
-# Two agents: Claude Haiku collects the extended data into a checked fact sheet, Claude Sonnet (the coach) writes
+# Every number is computed in code; one Claude call (the coach) writes
 # the report from it. The site is republished afterwards.
 # The cron fires at 15:00 and 16:00 UTC so one of them is 18:00 in Israel in both summer and winter time;
 # the script runs only at the right one (--scheduled). Needs the CLAUDE_CODE_OAUTH_TOKEN secret.
@@ -15,10 +15,6 @@ on:
         required: false
       force:
         description: "Rewrite a report that already exists"
-        type: boolean
-        default: false
-      coach_only:
-        description: "Rewrite from the saved fact sheet, without calling the collector again"
         type: boolean
         default: false
       ignore_cap:
@@ -62,14 +58,12 @@ jobs:
           EVENT: ${{ github.event_name }}
           WEEK: ${{ inputs.week }}
           FORCE: ${{ inputs.force }}
-          COACH_ONLY: ${{ inputs.coach_only }}
           IGNORE_CAP: ${{ inputs.ignore_cap }}
         run: |
           args=()
           [ "$EVENT" = "schedule" ] && args+=(--scheduled)
           [ -n "$WEEK" ] && args+=(--week "$WEEK")
           [ "$FORCE" = "true" ] && args+=(--force)
-          [ "$COACH_ONLY" = "true" ] && args+=(--coach-only)
           [ "$IGNORE_CAP" = "true" ] && args+=(--ignore-cap)
           node scripts/weekly-summary.mjs "${args[@]}"
 

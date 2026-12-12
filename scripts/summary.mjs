@@ -52,6 +52,10 @@ async function main() {
   const week = weekKey();
   const spent = () => store.usage[week]?.tokens || 0;
 
+  /* One item failing must not lose the ones already written: they are saved, and the run still ends as failed. */
+  const failures = [];
+  const fail = (what, error) => { failures.push(what); console.error(`::error::${what} failed: ${error.message}`); };
+
   async function ask(system, schema, prompt) {
     if (!client) {
       console.log(prompt);
@@ -101,9 +105,13 @@ async function main() {
   const standoutTodo = [['day', awards.days[0]], ['week', awards.weeks[0]]]
     .filter(([, period]) => period?.winner)
     .map(([kind, period]) => ({ kind, period, id: `${kind}:${period.key}` }))
-    .filter(({ id, period }) => {
+    .filter(({ kind, id, period }) => {
       const cur = store.standouts?.[id];
-      return redo || redoLast || !cur || cur.matches !== period.matches || cur.winner !== period.winner.name;
+      if (redo || redoLast || !cur || cur.winner !== period.winner.name) return true;
+      if (cur.matches === period.matches) return false;
+      /* A day is rewritten with every new match (its numbers must match the card). A week is rewritten at most once per gaming day. */
+      const dayOf = (ms) => HB.gamingDay(Math.floor(ms / 1000));
+      return kind === 'day' || dayOf(Date.parse(cur.generatedAt)) !== dayOf(Date.now());
     });
 
   if (!blockTodo.length && !matchTodo.length && !standoutTodo.length) {
@@ -115,9 +123,11 @@ async function main() {
     if (!ignoreCap && spent() >= CAP) break;
     const label = `משחקים ${block.first}-${block.last}`;
     const body = { ...payload(block, label, buildMemory(HB, matches, store, block.from)), 'המשחקים': matchList(block.games) };
-    const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
-    if (result) store.blocks[block.key] = { ...result, first: block.first, last: block.last };
-    console.log(`Block ${block.key} (matches ${block.first}-${block.last}) done`);
+    try {
+      const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
+      if (result) store.blocks[block.key] = { ...result, first: block.first, last: block.last };
+      console.log(`Block ${block.key} (matches ${block.first}-${block.last}) done`);
+    } catch (error) { fail(`Block ${block.key}`, error); }
   }
 
   /* A player's position over all stored matches, so one odd line doesn't name him a keeper. */
@@ -126,18 +136,22 @@ async function main() {
      must get one right away, at the owner's request. Only the 10-match blocks and the weekly report respect the cap. */
   for (const m of matchTodo) {
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp));
-    const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`);
-    if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
-    console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`);
+    try {
+      const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`);
+      if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
+      console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`);
+    } catch (error) { fail(`Match ${m.id}`, error); }
   }
 
   for (const { kind, period, id } of standoutTodo) {
     const inPeriod = matches.filter((m) => (kind === 'day' ? HB.gamingDay(m.timestamp) === period.key : HB.weekStart(HB.gamingDay(m.timestamp)) === period.key));
     const label = kind === 'day' ? `יום המשחקים ${period.key}` : `השבוע שמתחיל ב-${period.key}`;
     const body = standoutPayload(kind, period, label, buildMemory(HB, matches, store, Math.min(...inPeriod.map((m) => m.timestamp))), inPeriod);
-    const result = await ask(STANDOUT_SYSTEM, StandoutSchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
-    if (result) store.standouts = { ...(store.standouts || {}), [id]: { ...result, kind, key: period.key, winner: period.winner.name, matches: period.matches } };
-    console.log(`Standout ${id} (${period.winner.name}) done`);
+    try {
+      const result = await ask(STANDOUT_SYSTEM, StandoutSchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
+      if (result) store.standouts = { ...(store.standouts || {}), [id]: { ...result, kind, key: period.key, winner: period.winner.name, matches: period.matches } };
+      console.log(`Standout ${id} (${period.winner.name}) done`);
+    } catch (error) { fail(`Standout ${id}`, error); }
   }
 
   if (!ignoreCap && spent() >= CAP) {
@@ -148,6 +162,7 @@ async function main() {
     writeStore(store);
     writeMemory(buildMemory(HB, matches, store)); /* the coach's memory as it stands now, saved for the next summary and to read */
   }
+  if (failures.length) throw new Error(`${failures.length} failed (${failures.join(', ')}); the rest was saved`);
 }
 
 main().catch((error) => {

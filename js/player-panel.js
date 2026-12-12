@@ -120,6 +120,7 @@
     const title = kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע';
     const praise = text
       ? `<article class="pp-cw"><h4>דברי המאמן: ${title}, ${esc(when)}</h4><p class="pp-cw-main">${esc(text.praise)}</p>
+          ${kind === 'week' && text.matches ? `<p class="muted">הסיכום נכתב אחרי ${fmt(text.matches)} משחקי השבוע.</p>` : ''}
           ${text.highlights?.length ? `<div class="pp-tiles">${text.highlights.map((h) => tile(esc(h.value), esc(h.label))).join('')}</div>` : ''}</article>`
       : `<p class="muted">סיכום המאמן על ${esc(when)} ייכתב בדקות הקרובות.</p>`;
     const tiles = [

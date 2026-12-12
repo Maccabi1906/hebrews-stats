@@ -59,8 +59,21 @@ jobs:
           # A failure here must not stop the deploy below.
           pending=$(node scripts/pending-summary.mjs || echo no)
           if [ "$pending" = "yes" ]; then
-            gh workflow run summary.yml
-            echo "Started the summary for the new block of 10 matches"
+            # Do not pile up runs, and do not retry every 10 minutes after repeated failures (for example a used-up quota):
+            # wait while a summary run is in progress, and for an hour after 3 failed runs in a row.
+            decision=$(gh run list --workflow summary.yml --limit 3 --json status,conclusion,createdAt | node -e '
+              let d = ""; process.stdin.on("data", (c) => { d += c; }).on("end", () => {
+                const runs = JSON.parse(d || "[]");
+                if (runs.some((r) => r.status !== "completed")) return console.log("busy");
+                const failed = runs.length >= 3 && runs.every((r) => r.conclusion === "failure");
+                console.log(failed && Date.now() - new Date(runs[0].createdAt) < 3600e3 ? "backoff" : "start");
+              });' || echo start)
+            if [ "$decision" = "start" ]; then
+              gh workflow run summary.yml
+              echo "Started the summary for the new match or block"
+            else
+              echo "Summary not started now: $decision"
+            fi
           fi
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5

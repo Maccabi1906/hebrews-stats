@@ -1,11 +1,10 @@
 /*
  * The coach's weekly report (Sunday to Thursday gaming days), written by two agents:
- *   collector  Claude Haiku   gathers the week's extended data into a checked fact sheet
- *   coach      Claude Sonnet  reads the fact sheet and writes conclusions, praise, critique and next week's goals
+ *   data       plain code     computes every number (no model, no tokens)
+ *   coach      Claude         reads the calculated data and writes conclusions, praise, critique and next week's goals
  * Output: weeks[<Sunday>] in data/summaries.json + data/summaries.js.
  *
- * Usage: node scripts/weekly-summary.mjs [--week YYYY-MM-DD] [--force] [--coach-only] [--dry-run] [--scheduled] [--ignore-cap]
- *   --coach-only  rewrite the report from the saved fact sheet (data/weekly-sheets/), without calling the collector again
+ * Usage: node scripts/weekly-summary.mjs [--week YYYY-MM-DD] [--force] [--dry-run] [--scheduled] [--ignore-cap]
  *   --scheduled   from the cron: only runs on Thursday 18:xx Israel time (the cron fires at two UTC hours to cover summer time)
  *   --ignore-cap  run even if the weekly token cap is used up (a manual run you asked for)
  */
@@ -14,10 +13,9 @@ import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
 import { payload, periodOutliers, ratioClaims } from './summary-prompts.mjs';
 import { buildMemory } from './coach-memory.mjs';
-import { FactsSchema, COLLECTOR_SYSTEM, WeeklyReportSchema, COACH_SYSTEM, compactMatch, weekOverview, numbersIn } from './weekly-prompts.mjs';
-import { MODELS, SUMMARY_MODEL, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
+import { WeeklyReportSchema, COACH_SYSTEM, compactMatch, weekOverview } from './weekly-prompts.mjs';
+import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
-const COLLECTOR = { model: MODELS.haiku, effort: 'medium' };
 const COACH = { model: SUMMARY_MODEL, effort: 'medium' };
 const LAST_DAY_OF_WEEK = 4; /* Thursday, counting Sunday as 0 */
 
@@ -29,19 +27,6 @@ function israelNow() {
 }
 
 const addDays = (day, n) => new Date(new Date(`${day}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
-
-/** Keep only facts whose numbers all appear in the data the collector was given; returns the clean sheet and how many were dropped. */
-function checkFacts(sheet, source) {
-  const allowed = numbersIn(source);
-  let dropped = 0;
-  const ok = (f) => {
-    const good = [...numbersIn(`${f.value} ${f.context}`)].every((n) => allowed.has(n));
-    if (!good) dropped += 1;
-    return good;
-  };
-  const players = sheet.players.map((p) => ({ ...p, facts: p.facts.filter(ok) }));
-  return { sheet: { ...sheet, team: sheet.team.filter(ok), players }, dropped };
-}
 
 async function main() {
   const args = process.argv.slice(2);
@@ -97,27 +82,17 @@ async function main() {
     return;
   }
 
-  /* Agent 1: Haiku collects (or the saved sheet is reused with --coach-only). */
+  /* No collector agent: every number is computed in code (payload, week overview, outliers, memory), so the coach reads the
+     calculated data directly. The data is saved next to the report so it can be read and checked. */
+  const caveats = period.rows.filter((r) => r.games < 3).map((r) => `${r.name} שיחק רק ${r.games} משחקים, מדגם קטן`);
+  const sheet = { 'שחקנים': rawData['שחקנים'], 'המשחקים (לפי הסדר)': rawData['המשחקים (לפי הסדר)'], caveats };
   const sheetFile = path.join(root, 'data/weekly-sheets', `${key}.json`);
-  let sheet;
-  if (flag('--coach-only') && fs.existsSync(sheetFile)) {
-    sheet = JSON.parse(fs.readFileSync(sheetFile, 'utf8'));
-    console.log(`Collector skipped: using the saved fact sheet for ${key}`);
-  } else {
-    const collected = await callClaude(client, { ...COLLECTOR, system: COLLECTOR_SYSTEM, schema: FactsSchema, prompt: `נתוני ${label}:\n${rawText}` });
-    store = addUsage(store, usageWeek, collected.usage, COLLECTOR.model);
-    const checked = checkFacts(collected.data, rawText);
-    sheet = checked.sheet;
-    const missing = [...new Set(period.rows.map((r) => r.name))].filter((n) => !sheet.players.some((p) => p.name === n));
-    console.log(`Collector: ${sheet.team.length} team facts, ${sheet.players.reduce((s, p) => s + p.facts.length, 0)} player facts, ${checked.dropped} dropped (numbers not in the data)${missing.length ? `, missing players: ${missing.join(', ')}` : ''}`);
-    if (missing.length) throw new Error('The collector left out a player; not writing the report.');
-    fs.mkdirSync(path.dirname(sheetFile), { recursive: true });
-    fs.writeFileSync(sheetFile, `${JSON.stringify(sheet, null, 2)}\n`);
-  }
+  fs.mkdirSync(path.dirname(sheetFile), { recursive: true });
+  fs.writeFileSync(sheetFile, `${JSON.stringify(sheet, null, 2)}\n`);
 
-  /* Agent 2: Sonnet, the coach, writes from the fact sheet. */
+  /* The coach writes from the calculated data. */
   const teamAvg = payload(period, label)['ממוצע הקבוצה במדד הביצוע (נקודות למשחק)'];
-  const sheetText = JSON.stringify({ 'תקופה': label, 'משחקים בשבוע': inWeek.length, 'ממוצע הקבוצה במדד הביצוע (נקודות למשחק)': teamAvg, 'סיכום השבוע (מחושב, מדויק)': overview, 'מספרים חריגים לכל שחקן, לעומת שאר השחקנים (מחושב)': periodOutliers(period.rows), 'גיליון עובדות': sheet });
+  const sheetText = JSON.stringify({ 'תקופה': label, 'משחקים בשבוע': inWeek.length, 'ממוצע הקבוצה במדד הביצוע (נקודות למשחק)': teamAvg, 'סיכום השבוע (מחושב, מדויק)': overview, 'מספרים חריגים לכל שחקן, לעומת שאר השחקנים (מחושב)': periodOutliers(period.rows), 'נתוני השחקנים והמשחקים (מחושב)': sheet });
   let coached = await callClaude(client, { ...COACH, system: COACH_SYSTEM, schema: WeeklyReportSchema, prompt: sheetText });
   store = addUsage(store, usageWeek, coached.usage, COACH.model);
   const bad = ratioClaims(coached.data);
@@ -133,8 +108,8 @@ async function main() {
       ...store.weeks,
       [key]: {
         ...coached.data,
-        model: COACH.model, collector: COLLECTOR.model, generatedAt: new Date().toISOString(),
-        from: key, to: addDays(key, LAST_DAY_OF_WEEK), games: inWeek.length, caveats: sheet.caveats,
+        model: COACH.model, generatedAt: new Date().toISOString(),
+        from: key, to: addDays(key, LAST_DAY_OF_WEEK), games: inWeek.length, caveats,
       },
     },
   };
