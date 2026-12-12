@@ -1,7 +1,7 @@
 # The Hebrews: אתר סטטיסטיקות (EA FC Pro Clubs, מועדון 482660)
 
 כללי הפרויקט. כל מה שכתוב כאן נאמר על ידי בעל הפרויקט, ומחייב כל שינוי באתר, בסיכומים ובסקריפטים.
-אתר חי: https://maccabi1906.github.io/hebrews-stats/ . נתוני EA מתעדכנים כל שעה דרך GitHub Actions ועולים ל-GitHub Pages.
+אתר חי: https://maccabi1906.github.io/hebrews-stats/ . נתוני EA מתעדכנים כל 10 דקות דרך GitHub Actions ועולים ל-GitHub Pages.
 
 ## עבודה
 - כל גרסה שנדחפת מקבלת תגית git, עד שעוברים לפרודקשיין: `v0.<n>-<YYYY-MM-DD>`, עם הודעה קצרה על מה נכנס. כך תמיד אפשר לחזור לגרסה טובה.
