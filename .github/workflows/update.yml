@@ -6,10 +6,6 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
-  # Sent by the new-match watcher (tools/new-match-watcher) the moment EA shows a new match: GitHub's */10 schedule
-  # above really fires only every 1-2 hours.
-  repository_dispatch:
-    types: [new-match]
   push:
     branches: [main]
 
