@@ -1,4 +1,5 @@
-# Every hour: pull fresh Pro Clubs data from EA, commit it, and publish the site to GitHub Pages.
+# Every 10 minutes (and on every push to main): pull fresh Pro Clubs data from EA, commit it, start the summary job
+# when something new needs a summary (scripts/pending-summary.mjs), and publish the site to GitHub Pages.
 name: Update stats
 
 on:

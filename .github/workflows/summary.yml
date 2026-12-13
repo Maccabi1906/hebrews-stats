@@ -1,6 +1,8 @@
-# Claude Sonnet writes a summary for every finished block of 10 matches and for every new match, then the site
-# is republished. The hourly update starts this job when something new is in; the daily run is only a fallback.
-# A weekly token cap (WEEKLY_TOKEN_CAP below) keeps it to a small share of the subscription's weekly usage.
+# The coach's summaries, written with SUMMARY_MODEL (scripts/summary-core.mjs, Haiku for now): every new match,
+# the day and week standouts, the day summary once a gaming day is over, the player profiles every 15 matches and
+# every finished block of 10 matches. Then the site is republished. update.yml (every 10 minutes) starts this job when
+# something new is in; the daily run at 04:30 UTC is only a fallback.
+# A weekly token cap (WEEKLY_TOKEN_CAP below) holds back the 10-match blocks only; the other summaries always run.
 # Needs the CLAUDE_CODE_OAUTH_TOKEN secret (from `claude setup-token`, runs on the Claude subscription).
 name: Match and 10-match summaries
 
@@ -58,7 +60,7 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.341  # pinned; bump on purpose
 
-      - name: Write summary with Claude Sonnet
+      - name: Write summaries with Claude (SUMMARY_MODEL)
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

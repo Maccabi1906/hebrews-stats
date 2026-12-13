@@ -1,9 +1,7 @@
-# Replaced by the coach's player profiles (every 15 matches, scripts/summary.mjs); kept for a manual run only.
-# The coach's weekly report: every Thursday at 18:00 Israel time, a summary of the week's matches (Sunday to Thursday).
-# Every number is computed in code; one Claude call (the coach) writes
-# the report from it. The site is republished afterwards.
-# The cron fires at 15:00 and 16:00 UTC so one of them is 18:00 in Israel in both summer and winter time;
-# the script runs only at the right one (--scheduled). Needs the CLAUDE_CODE_OAUTH_TOKEN secret.
+# The coach's weekly report (Sunday to Thursday). Stopped at the owner's request and replaced by the coach's player
+# profiles (every 15 matches, scripts/summary.mjs): there is no schedule, it runs only when started by hand.
+# Every number is computed in code; one Claude call (the coach, SUMMARY_MODEL) writes the report from it.
+# Needs the CLAUDE_CODE_OAUTH_TOKEN secret.
 name: Coach weekly report
 
 on:
@@ -49,7 +47,7 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.341  # pinned; bump on purpose
 
-      - name: Collect with Haiku, write with Sonnet
+      - name: Write the report with Claude (SUMMARY_MODEL)
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

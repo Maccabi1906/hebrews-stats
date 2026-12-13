@@ -1,18 +1,21 @@
 /*
- * Writes Hebrew summaries with Claude Sonnet from our own performance index:
+ * Writes Hebrew summaries with SUMMARY_MODEL (summary-core.mjs, Haiku for now) from our own performance index:
  *   - one per finished block of 10 matches (matches 1-10, 11-20, ...): per player, conclusion, stats, strengths, critique, focus;
- *   - one per match, from the 5 newest matches when this started and every match after them: why the result, per-player critique.
- * Output: data/summaries.json + data/summaries.js.
+ *   - one per match, from the 5 newest matches when this started and every match after them: why the result, per-player critique;
+ *   - the day and week standouts' write-ups;
+ *   - the coach's day summary, once a gaming day is over (3 hours without a match);
+ *   - the coach's player profiles, every 15 league and playoff matches.
+ * Output: data/summaries.json + data/summaries.js, data/coach-memory.json, data/team-memory.json.
  *
  * Auth, first match wins:
  *   CLAUDE_CODE_OAUTH_TOKEN  from `claude setup-token`; runs on the Claude subscription, no extra cost.
  *   ANTHROPIC_API_KEY        pay-as-you-go API key.
- * With neither, it warns and exits cleanly so the hourly site keeps working.
+ * With neither, it warns and exits cleanly so the site update keeps working.
  *
- * Weekly cap: at most WEEKLY_TOKEN_CAP tokens (input + output) per week, counted from what each call reports.
- * When the cap is reached the rest waits for next week; block summaries go first.
+ * Weekly cap: WEEKLY_TOKEN_CAP tokens per week (weighted by cost: a Haiku token counts 1/20 of a Sonnet token), minus
+ * REPORT_RESERVE. Only the 10-match blocks stop at it; matches, standouts, day summaries and profiles always run.
  *
- * Usage: node scripts/summary.mjs [--block N] [--match ID] [--force] [--dry-run]
+ * Usage: node scripts/summary.mjs [--block N] [--match ID] [--force] [--redo] [--redo-last N] [--ignore-cap] [--dry-run]
  * --dry-run prints what would be sent to the model and calls nothing.
  */
 import Anthropic from '@anthropic-ai/sdk';

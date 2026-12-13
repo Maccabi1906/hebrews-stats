@@ -1,7 +1,7 @@
 /*
- * The weekly coach report runs as two agents:
- *   1. the collector (Haiku) turns the week's raw numbers into a fact sheet: it organises, compares and lists, and writes no conclusions;
- *   2. the coach (Sonnet) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
+ * The weekly coach report (manual runs only since the weekly schedule was stopped):
+ *   1. plain code turns the week's raw numbers into a fact sheet (data/weekly-sheets/), with no model and no tokens;
+ *   2. the coach (SUMMARY_MODEL, Haiku for now) reads only that fact sheet and writes the report: conclusions, praise, criticism and tasks.
  */
 import { z } from 'zod';
 import { SYSTEM, HEBREW, PERSONA, callName, GLOSSARY, STYLE, FINISHING, EMPHASIS, JUDGEMENT, META, PLAYER_COUNT, ROLES, MEMORY, TEAM, TOTALS_HE } from './summary-prompts.mjs';

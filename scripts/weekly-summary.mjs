@@ -1,11 +1,11 @@
 /*
- * The coach's weekly report (Sunday to Thursday gaming days), written by two agents:
+ * The coach's weekly report (Sunday to Thursday gaming days), in two steps:
  *   data       plain code     computes every number (no model, no tokens)
- *   coach      Claude         reads the calculated data and writes conclusions, praise, critique and next week's goals
+ *   coach      Claude         (SUMMARY_MODEL) reads the calculated data and writes conclusions, praise, critique and next week's goals
  * Output: weeks[<Sunday>] in data/summaries.json + data/summaries.js.
  *
  * Usage: node scripts/weekly-summary.mjs [--week YYYY-MM-DD] [--force] [--dry-run] [--scheduled] [--ignore-cap]
- *   --scheduled   from the cron: only runs on Thursday 18:xx Israel time (the cron fires at two UTC hours to cover summer time)
+ *   --scheduled   only runs on Thursday 18:xx Israel time (left from the removed Thursday schedule; the workflow is manual now)
  *   --ignore-cap  run even if the weekly token cap is used up (a manual run you asked for)
  */
 import fs from 'node:fs';

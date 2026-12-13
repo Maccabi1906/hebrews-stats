@@ -1,7 +1,7 @@
 /*
- * Prints "yes" when something still needs a summary: a finished block of 10 matches, or a match newer
- * than where the per-match summaries started. Otherwise "no". Needs no packages, so the hourly job can
- * run it before deciding to start the summary job.
+ * Prints "yes" when something still needs a summary: a new match, a finished gaming day without its day summary,
+ * player profiles that are due (every 15 matches), or a finished block of 10 matches while the weekly cap has room.
+ * Otherwise "no". Needs no packages, so update.yml (every 10 minutes) can run it before starting the summary job.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +26,7 @@ const blockPending = HB.buildBlocks(matches).some((b) => b.complete && !blocks[b
 const matchPending = newestFirst.some((m) => m.timestamp >= since && !done[m.id]);
 
 /* Budget: the summary job stops at the weekly cap (minus what is kept for the weekly report), so starting it when the cap is
-   full only wastes a run. Once the week resets on Sunday, the first hourly check after it finds budget and starts the job,
+   full only wastes a run. Once the week resets on Sunday, the first check after it finds budget and starts the job,
    which then writes every match that waited. Keep in step with summary-core.mjs and summary.mjs. */
 const CAP = (Number(process.env.WEEKLY_TOKEN_CAP) || 570000) - 120000;
 const weekKey = (d = new Date()) => {
