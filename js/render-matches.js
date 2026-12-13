@@ -237,11 +237,9 @@
     /* The coach's day summary, once the day is over. */
     const daySum = (window.HEBREWS_SUMMARIES?.days || {})[day];
     const coach = daySum
-      ? `<details class="today-coach" open><summary>${window.HB.coachByline()}<b>${esc(daySum.headline)}</b></summary>
-          <p>${esc(daySum.team)}</p>
+      ? `<div class="today-coach">${window.HB.coachByline()}<b class="today-coach-head">${esc(daySum.headline)}</b>
           ${daySum.keep || daySum.fix ? `<div class="ms-keepfix">${daySum.keep ? `<p><b>לשמר:</b> ${esc(daySum.keep)}</p>` : ''}${daySum.fix ? `<p><b>לתקן:</b> ${esc(daySum.fix)}</p>` : ''}</div>` : ''}
-          <ul class="today-players">${(daySum.players || []).map((p) => `<li><b><bdi>${esc(window.HB.displayName(p.name))}</bdi></b> ${esc(p.conclusion)}</li>`).join('')}</ul>
-          <p class="ms-note">${window.HB.coachNote(daySum.model, 'מתוך נתוני היום בלבד')}</p></details>`
+          <p><a class="link-btn" href="#coach-days" data-coach-day="${esc(day)}">לסיכום המלא של היום, עם כל שחקן ←</a></p></div>`
       : `<p class="today-note">סיכום היום של המאמן ייכתב כשיום המשחקים ייגמר (שלוש שעות בלי משחק).</p>`;
     root.innerHTML = `${star}${coach}<ol class="today-list">${rows}</ol>`;
   }

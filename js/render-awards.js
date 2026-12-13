@@ -375,6 +375,14 @@
         window.HB.freshen($(`#${prefix}-summary`));
       };
       chipRoot.addEventListener('click', (e) => { const b = e.target.closest('[data-period]'); if (b) show(b.dataset.period); });
+      /* The short day summary at the top of the page links here: open that day and scroll to it. */
+      if (group === 'd') document.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-coach-day]');
+        if (!a) return;
+        e.preventDefault();
+        show(`d:${a.dataset.coachDay}`);
+        $('#coach-days').scrollIntoView({ block: 'start' });
+      });
       show((list.find((p) => p.summary) || list[0]).id);
     };
     picker('d', 'days', (p) => `דירוג השחקנים ביום ${dayLabel(p.period.key)}`);
