@@ -304,7 +304,36 @@
     </details>`;
   }
 
+  /* The coach's player profiles: how he sees each player and the team, from every match so far (rewritten every 15 matches). */
+  function renderProfiles(squad) {
+    const root = $('#coach-profiles');
+    if (!root) return;
+    const all = (window.HEBREWS_SUMMARIES || {}).profiles || {};
+    const key = Object.keys(all).sort((a, b) => Number(b) - Number(a))[0];
+    const pr = key && all[key];
+    if (!pr) { root.innerHTML = '<p class="aw-nosum">פרופיל השחקנים של המאמן ייכתב אחרי 15 משחקים, ויתעדכן כל 15 משחקים.</p>'; return; }
+    const pts = (title, items, cls) => (items?.length ? `<div class="cp-pts ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
+    const players = (pr.players || []).map((p) => `<article class="cp-player">
+        <header>${window.HB.avatarHtml(p.name, 'cp-av')}<div><h4>${playerBtn(squad, p.name)}</h4><span class="aw-pos">${esc(p.position)}</span></div></header>
+        <p class="cp-profile">${esc(p.profile)}</p>
+        <p class="cp-why">${esc(p.positionWhy)}</p>
+        ${pts('חוזקות', p.strengths, 'aw-plus')}${pts('חולשות שחוזרות', p.weaknesses, 'aw-minus')}${pts('להתמקד בעכשיו', p.focus, 'aw-focus')}
+      </article>`).join('');
+    root.innerHTML = `${window.HB.coachByline()}
+      <h3 class="cp-head">${esc(pr.headline)}</h3>
+      <p class="aw-small">פרופיל אחרי ${fmt(pr.matches)} משחקים. ${esc(pr.sample || '')}</p>
+      ${pts('המסקנות שלי', pr.conclusions, 'cp-conc')}
+      <div class="cp-build">
+        <div><h5>התקפה</h5><p>${esc(pr.build?.attack || '')}</p></div>
+        <div><h5>קישור</h5><p>${esc(pr.build?.midfield || '')}</p></div>
+        <div><h5>הגנה</h5><p>${esc(pr.build?.defense || '')}</p></div>
+      </div>
+      <div class="cp-players">${players}</div>
+      <p class="aw-small">${window.HB.coachNote(pr.model, 'מתוך כל המשחקים השמורים')}</p>`;
+  }
+
   function renderAwards(matches, squad) {
+    renderProfiles(squad);
     window.HB.__squad = squad;
     const awards = window.HB.buildAwards(matches);
     const store = window.HEBREWS_SUMMARIES || { days: {}, weeks: {} };
@@ -329,7 +358,7 @@
       })),
     ];
     /* Period picker: first the kind (week, 10 matches, day), then the period itself as chips, newest first. */
-    const KINDS = [{ g: 'w', label: 'שבוע' }, { g: 'b', label: '10 משחקים' }, { g: 'd', label: 'יום' }].filter((k) => periods.some((p) => p.group === k.g));
+    const KINDS = [{ g: 'd', label: 'יום' }, { g: 'b', label: '10 משחקים' }].filter((k) => periods.some((p) => p.group === k.g));
     const short = (p) => (p.group === 'w' ? weekLabel(p.period.key) : p.group === 'd' ? dayLabel(p.period.key) : `${fmt(p.period.first)}–${fmt(p.period.last)}${p.period.complete ? '' : ' (בתהליך)'}`);
     const kindRoot = $('#awards-kind'), chipRoot = $('#awards-chips');
     let current = null;
@@ -353,7 +382,7 @@
     });
     chipRoot.addEventListener('click', (e) => { const b = e.target.closest('[data-period]'); if (b) show(b.dataset.period); });
     /* Open on the newest week with a report, else the newest 10 matches with a summary, else the newest period. */
-    const first = periods.find((p) => p.group === 'w' && p.summary) || periods.find((p) => p.group === 'b' && p.summary) || periods[0];
+    const first = periods.find((p) => p.group === 'd' && p.summary) || periods.find((p) => p.group === 'd') || periods.find((p) => p.group === 'b') || periods[0];
     if (first) show(first.id);
     else $('#awards-table').innerHTML = '<p class="empty">אין עדיין משחקים שמורים.</p>';
 

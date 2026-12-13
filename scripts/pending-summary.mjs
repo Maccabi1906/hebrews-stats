@@ -44,5 +44,7 @@ const dayPending = HB.buildAwards(matches).days.slice(0, 3).some((d) => {
   return games.length >= 2 && nowS - Math.max(...games.map((m) => m.timestamp)) >= 3 * 3600 && store.days?.[d.key]?.matches !== games.length;
 });
 /* A new match or a finished day is always started; a block of 10 waits for budget (matches are exempt from the cap, see summary.mjs). */
-console.log(matchPending || dayPending || (blockPending && hasBudget) ? 'yes' : 'no');
+/* The coach's player profiles, every 15 matches. */
+const profilePending = matches.length >= 15 && !store.profiles?.[String(Math.floor(matches.length / 15))];
+console.log(matchPending || dayPending || profilePending || (blockPending && hasBudget) ? 'yes' : 'no');
 if (blockPending || matchPending) console.error(hasBudget ? `Summary pending, ${CAP - spent} tokens of budget left this week` : `Summary pending, but the weekly cap is used (${spent} of ${CAP}); it starts on its own after the reset`);

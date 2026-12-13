@@ -1063,3 +1063,20 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .today-note { margin: 0; color: var(--ink-2); font-size: var(--step--1); }
 .aw-lineup { margin: .4rem 0 0; padding-inline-start: 1.1rem; display: grid; gap: .3rem; }
 .aw-pos { display: inline-block; padding: 0 .45rem; border-radius: 6px; background: var(--navy); color: #fff; font-size: .78rem; margin-inline: .25rem; }
+
+/* The coach's player profiles, top of the coach's corner. */
+.cp { display: grid; gap: .75rem; margin-bottom: 1rem; }
+.cp-head { margin: 0; color: var(--navy); font-size: var(--step-1); }
+.cp-pts h5 { margin: 0 0 .25rem; font-size: var(--step--1); color: var(--ink-2); }
+.cp-pts ul { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .3rem; }
+.cp-build { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.cp-build > div { padding: .6rem .75rem; border-radius: 10px; background: rgb(15 37 87 / .05); }
+.cp-build h5 { margin: 0 0 .25rem; color: var(--navy); }
+.cp-build p { margin: 0; }
+.cp-players { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.cp-player { border: 1px solid var(--line); border-radius: 12px; padding: .7rem .8rem; background: var(--surface); display: grid; gap: .45rem; }
+.cp-player header { display: flex; align-items: center; gap: .6rem; }
+.cp-player h4 { margin: 0; }
+.cp-av { inline-size: 2.6rem; block-size: 2.6rem; border-radius: 50%; object-fit: cover; }
+.cp-profile, .cp-why { margin: 0; }
+.cp-why { color: var(--ink-2); font-size: var(--step--1); }

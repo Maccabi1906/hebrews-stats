@@ -600,3 +600,47 @@ ${GLOSSARY}`;
 export function dayPayload(period, label, memory, team, games) {
   return { ...payload(period, label, memory, team), 'משחקי היום': matchList(games).map((m, i) => ({ ...m, ...(games[i].opponent.strength ? { 'חוזק היריבה': opponentText(games[i].opponent.strength) } : {}) })) };
 }
+
+/* ---------- the coach's player profiles: how he sees each player, from every match so far, rewritten every 15 matches ---------- */
+
+export const PROFILE_EVERY = 15;
+
+export const ProfilesSchema = z.object({
+  headline: z.string().describe('כותרת, עד 10 מילים: איפה הקבוצה עומדת אחרי כל המשחקים עד עכשיו'),
+  conclusions: z.array(z.string()).describe('3-4 מסקנות על הקבוצה מכל המשחקים: מה הזהות שלנו, מה מנצח לנו, מה חוזר בהפסדים, מה השתנה. כל אחת משפט או שניים'),
+  build: z.object({
+    attack: z.string().describe('2-3 משפטים: איך מנהלים את ההתקפה ודרך מי, בשמות'),
+    midfield: z.string().describe('2-3 משפטים: איך מנהלים את הקישור ומי מחבר, בשמות'),
+    defense: z.string().describe('2-3 משפטים: איך מגנים, מי מכסה ומי אחראי על מה, בשמות'),
+  }),
+  players: z.array(z.object({
+    name: z.string().describe('שם השחקן בדיוק כפי שמופיע בנתונים'),
+    position: z.string().describe('העמדה שהוא צריך לשחק: חלוץ, קשר, מגן או שוער'),
+    positionWhy: z.string().describe('משפט אחד: למה דווקא שם, מהנתונים שלו בכל עמדה ששיחק ("לפי עמדה" בזיכרון). אם אין מספיק משחקים בעמדה אחרת, אומרים שזה עוד לא ברור'),
+    profile: z.string().describe('2-4 משפטים: איך אני, המאמן, רואה אותו. מה הוא נותן לקבוצה, מה הסגנון שלו, איך הוא השתנה. מעט מספרים, רק כשהם מבהירים'),
+    strengths: z.array(z.string()).describe('2-3 חוזקות יציבות לאורך זמן, כל אחת משפט אחד'),
+    weaknesses: z.array(z.string()).describe('1-2 חולשות שחוזרות לאורך זמן, כל אחת משפט אחד. לא משחק בודד'),
+    focus: z.array(z.string()).describe('1-2 דברים שהוא צריך להתמקד בהם עכשיו, ספציפיים לו'),
+  })).describe('כל שחקן שיש לו לפחות 3 משחקים, מהשחקן המשפיע ביותר'),
+  sample: z.string().describe('משפט אחד: על כמה משחקים זה מבוסס וכמה זה בטוח. ככל שהמדגם גדל המסקנות חדות יותר'),
+});
+
+export const PROFILES_SYSTEM = `${PERSONA}
+זה פרופיל השחקנים שלך: איך אתה רואה כל אחד מהשחקנים ואת הקבוצה, מכל המשחקים שנשמרו עד עכשיו, לא משבוע או ממשחק אחד. אתה כותב אותו מחדש כל 15 משחקים, ולכן מה שאתה כותב צריך להיות יציב: דפוסים ומגמות, לא אירוע אחד.
+מקבלים JSON: לכל שחקן הנתונים על כל המשחקים, וזיכרון המאמן עליו (העמדות ששיחק, "לפי עמדה", הזהות שלו בקבוצה, מגמות אישיות, מדדי תפקיד); זיכרון הקבוצה; ומה למדת עד עכשיו על הקבוצה.
+- עמדה לכל שחקן: לפי איפה הוא נותן לקבוצה הכי הרבה, מהנתונים שלו בכל עמדה. המלצה חדה רק כשיש לפחות 3 משחקים בעמדה.
+- בניית המשחק בהתקפה, בקישור ובהגנה: עם שמות, לפי מי שמוביל ביצירה, בסיומת ובהגנה לאורך זמן ולפי מה שמבדיל אצלנו ניצחון מהפסד. בלי סיבות שאין עליהן נתון.
+- כל משפט על שחקן נשען על מה שחוזר לאורך משחקים רבים. משחק בודד לא נכנס לפרופיל.
+${STYLE}
+${HEBREW}
+${JUDGEMENT}
+${META}
+${ROLES}
+${MEMORY}
+${TEAM}
+${GLOSSARY}`;
+
+/** All matches so far: each player over everything, with his memory, the team memory and what the coach has learned. */
+export function profilesPayload(period, memory, team) {
+  return payload(period, `כל ${period.matches} המשחקים עד עכשיו`, memory, team);
+}

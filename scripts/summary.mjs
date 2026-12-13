@@ -19,7 +19,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
-import { DaySchema, DAY_SYSTEM, dayPayload, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -135,7 +135,11 @@ async function main() {
     return games.length >= 2 && over && (redo || redoLast || !cur || cur.matches !== games.length);
   });
 
-  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length && !dayTodo.length) {
+  /* The coach's player profiles: once every 15 matches (league and playoff), from all of them. */
+  const profileKey = String(Math.floor(matches.length / PROFILE_EVERY));
+  const profileTodo = matches.length >= PROFILE_EVERY && (redo || !store.profiles?.[profileKey]);
+
+  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length && !dayTodo.length && !profileTodo) {
     console.log('Nothing new to summarize');
     return;
   }
@@ -175,6 +179,18 @@ async function main() {
       if (result) store.standouts = { ...(store.standouts || {}), [id]: { ...result, kind, key: period.key, winner: period.winner.name, matches: period.matches } };
       console.log(`Standout ${id} (${period.winner.name}) done`);
     } catch (error) { fail(`Standout ${id}`, error); }
+  }
+
+  if (profileTodo) {
+    const rows = HB.playerPeriod(matches).filter((r) => r.games >= 3);
+    const period = { matches: matches.length, rows, winner: null };
+    const team = buildTeamMemory(HB, matches);
+    const body = profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() });
+    try {
+      const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body);
+      if (result) store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length } };
+      console.log(`Profiles after ${matches.length} matches done`);
+    } catch (error) { fail('Profiles', error); }
   }
 
   for (const d of dayTodo) {

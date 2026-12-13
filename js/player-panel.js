@@ -82,10 +82,11 @@
     const store = window.HEBREWS_SUMMARIES || {};
     const latest = (obj, order) => Object.entries(obj || {}).sort(order).map(([, v]) => v);
     const find = (list) => list.map((s) => ({ s, me: (s.players || []).find((x) => x.name === p.tag) })).find((x) => x.me);
+    const profile = find(latest(store.profiles, ([a], [b]) => Number(b) - Number(a)));
     const week = find(latest(store.weeks, ([a], [b]) => b.localeCompare(a)));
     const block = find(latest(store.blocks, ([a], [b]) => Number(b) - Number(a)));
     const match = find(latest(store.matches, ([, a], [, b]) => (b.timestamp || 0) - (a.timestamp || 0)));
-    if (!week && !block && !match) return '';
+    if (!profile && !week && !block && !match) return '';
     /* Points that repeat the main sentence's number are left out, so nothing is said twice. */
     const lead = (t) => (String(t).match(/\d+(?:\.\d+)?/) || [''])[0];
     const nums = (t) => new Set(String(t).match(/\d+(?:\.\d+)?/g) || []);
@@ -93,7 +94,10 @@
     const list = (cls, title, items) => (items?.length ? `<div class="pp-cw-pts ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
     const DAY = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
     /* One main card: the weekly report when he is in it, otherwise the latest 10-match summary (they cover the same games). */
-    const main = week
+    /* The coach's profile of him comes first when there is one: it is built from every match. */
+    const main = profile
+      ? { label: `איך המאמן רואה אותו (אחרי ${fmt(profile.s.matches)} משחקים)`, me: { conclusion: `${profile.me.profile} ${profile.me.position ? `העמדה שלו: ${profile.me.position}.` : ''}`, strengths: profile.me.strengths, critique: profile.me.weaknesses, focus: profile.me.focus } }
+      : week
       ? { label: `הדוח השבועי (${DAY.format(new Date(`${week.s.from}T12:00:00Z`))} עד ${DAY.format(new Date(`${week.s.to}T12:00:00Z`))})`, me: week.me }
       : block ? { label: `סיכום משחקים ${fmt(block.s.first)}–${fmt(block.s.last)}`, me: block.me } : null;
     const mainCard = main ? `<article class="pp-cw"><h4>${main.label}</h4><p class="pp-cw-main">${esc(main.me.conclusion)}</p>
