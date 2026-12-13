@@ -1093,3 +1093,9 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .sc-pending.sc-shown > * { opacity: 1; transform: none; transition: opacity 620ms var(--ease-out), transform 620ms var(--ease-out); transition-delay: calc(var(--sc-i, 0) * 70ms); }
 .sc-counting { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .sc-pending > * { opacity: 1; transform: none; } }
+
+/* "דברי המאמן": three clearly titled summaries (all matches, one day, 10 matches), each in its own panel. */
+.cs-head h3 { margin: 0; color: var(--navy); font-size: var(--step-1); }
+.cs-sub { margin: .25rem 0 0; color: var(--ink-2); font-size: var(--step--1); }
+.cs-rank > summary { cursor: pointer; font-weight: 700; color: var(--blue, var(--navy)); padding: .4rem 0; }
+.cs-rank[open] > summary { margin-bottom: .6rem; }

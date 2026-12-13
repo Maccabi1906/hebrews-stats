@@ -319,6 +319,7 @@
         <p class="cp-why">${esc(p.positionWhy)}</p>
         ${pts('חוזקות', p.strengths, 'aw-plus')}${pts('חולשות שחוזרות', p.weaknesses, 'aw-minus')}${pts('להתמקד בעכשיו', p.focus, 'aw-focus')}
       </article>`).join('');
+    $('#coach-profiles-sub').textContent = `איך המאמן רואה את הקבוצה ואת כל שחקן, מכל ${pr.matches} המשחקים עד הסיכום. מתעדכן כל 15 משחקים, והבא ייכתב אחרי ${(Math.floor(pr.matches / 15) + 1) * 15} משחקים.`;
     root.innerHTML = `${window.HB.coachByline()}
       <h3 class="cp-head">${esc(pr.headline)}</h3>
       <p class="aw-small">פרופיל אחרי ${fmt(pr.matches)} משחקים. ${esc(pr.sample || '')}</p>
@@ -357,34 +358,27 @@
         note: 'הדוח השבועי של המאמן ייכתב ביום חמישי ב-18:00, על המשחקים של ראשון עד חמישי.',
       })),
     ];
-    /* Period picker: first the kind (week, 10 matches, day), then the period itself as chips, newest first. */
-    const KINDS = [{ g: 'd', label: 'יום' }, { g: 'b', label: '10 משחקים' }].filter((k) => periods.some((p) => p.group === k.g));
-    const short = (p) => (p.group === 'w' ? weekLabel(p.period.key) : p.group === 'd' ? dayLabel(p.period.key) : `${fmt(p.period.first)}–${fmt(p.period.last)}${p.period.complete ? '' : ' (בתהליך)'}`);
-    const kindRoot = $('#awards-kind'), chipRoot = $('#awards-chips');
-    let current = null;
-    const show = (id) => {
-      const p = periods.find((x) => x.id === id);
-      if (!p) return;
-      current = p;
-      kindRoot.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.kind === p.group)));
-      chipRoot.innerHTML = periods.filter((x) => x.group === p.group).map((x) => `<button type="button" class="aw-chip${x.summary ? ' has-sum' : ''}" data-period="${x.id}" aria-pressed="${x.id === p.id}"${x.summary ? ' title="יש דוח מאמן לתקופה הזו"' : ''}>${esc(short(x))}</button>`).join('');
-      $('#awards-table').innerHTML = rankingTable(p.period, squad);
-      $('#awards-summary').innerHTML = (p.summary ? glossary : '') + summaryBlock(p.summary, squad, p.label, p.note);
-      window.HB.freshen($('#awards-table'));
-      window.HB.freshen($('#awards-summary'));
-    };
-    kindRoot.innerHTML = KINDS.map((k) => `<button role="tab" type="button" class="tab" data-kind="${k.g}" aria-selected="false">${k.label}</button>`).join('');
-    kindRoot.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-kind]');
-      if (!b || current?.group === b.dataset.kind) return;
-      const list = periods.filter((p) => p.group === b.dataset.kind);
+    /* Two pickers, each in its own panel: one gaming day, and one block of 10 matches. Newest first, a yellow dot = the coach wrote it. */
+    const short = (p) => (p.group === 'd' ? dayLabel(p.period.key) : `${fmt(p.period.first)}–${fmt(p.period.last)}${p.period.complete ? '' : ' (בתהליך)'}`);
+    const picker = (group, prefix, tableTitle) => {
+      const list = periods.filter((p) => p.group === group);
+      const chipRoot = $(`#${prefix}-chips`);
+      if (!chipRoot) return;
+      if (!list.length) { $(`#${prefix}-summary`).innerHTML = '<p class="empty">אין עדיין משחקים שמורים.</p>'; return; }
+      const show = (id) => {
+        const p = list.find((x) => x.id === id);
+        if (!p) return;
+        chipRoot.innerHTML = list.map((x) => `<button type="button" class="aw-chip${x.summary ? ' has-sum' : ''}" data-period="${x.id}" aria-pressed="${x.id === p.id}"${x.summary ? ' title="יש סיכום מאמן"' : ''}>${esc(short(x))}</button>`).join('');
+        $(`#${prefix}-summary`).innerHTML = summaryBlock(p.summary, squad, p.label, p.note);
+        $(`#${prefix}-table`).innerHTML = `<details class="cs-rank"><summary>${tableTitle(p)}</summary>${rankingTable(p.period, squad)}${p.summary ? glossary : ''}</details>`;
+        window.HB.freshen($(`#${prefix}-table`));
+        window.HB.freshen($(`#${prefix}-summary`));
+      };
+      chipRoot.addEventListener('click', (e) => { const b = e.target.closest('[data-period]'); if (b) show(b.dataset.period); });
       show((list.find((p) => p.summary) || list[0]).id);
-    });
-    chipRoot.addEventListener('click', (e) => { const b = e.target.closest('[data-period]'); if (b) show(b.dataset.period); });
-    /* Open on the newest week with a report, else the newest 10 matches with a summary, else the newest period. */
-    const first = periods.find((p) => p.group === 'd' && p.summary) || periods.find((p) => p.group === 'd') || periods.find((p) => p.group === 'b') || periods[0];
-    if (first) show(first.id);
-    else $('#awards-table').innerHTML = '<p class="empty">אין עדיין משחקים שמורים.</p>';
+    };
+    picker('d', 'days', (p) => `דירוג השחקנים ביום ${dayLabel(p.period.key)}`);
+    picker('b', 'blocks', (p) => `דירוג השחקנים במשחקים ${fmt(p.period.first)}–${fmt(p.period.last)}`);
 
     $('#awards-hall').innerHTML = hallOfFame(awards, squad);
     $('#awards-formula').innerHTML = formulaBlock();
