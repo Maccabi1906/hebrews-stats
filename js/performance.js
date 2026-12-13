@@ -38,8 +38,8 @@
   const DRAW_BONUS = 0.5;
   const CLEAN_SHEET_BONUS = 3; /* defenders and goalkeepers only */
   const GK_CONCEDED = -1;
-  /* Sessions run past midnight, so a "day" ends at 06:00 Israel time. */
-  const DAY_CUTOFF_HOURS = 6;
+  /* Sessions run past midnight, so a "day" ends at 02:00 Israel time (owner, 2026-12-13). */
+  const DAY_CUTOFF_HOURS = 2;
   const MIN_SHARE_OF_BLOCK = 0.5; /* block of 10: play at least half its matches to be its standout */
   const DAY_MIN_MATCHES = 6;       /* a day has a standout only with more than 5 matches */
   const DAY_MIN_SHARE = 0.5;       /* and only for a player who played at least half of them (owner, 2026-12-13) */

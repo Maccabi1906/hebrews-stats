@@ -108,5 +108,10 @@ jobs:
           fi
           git commit -m "chore: match and 10-match summaries"
           git pull --rebase -X theirs  # on a clash, this run's summaries win
+          # data/summaries.js is one line, so on a clash it was taken whole from this run while summaries.json merged
+          # (2026-12-13: the site showed the old day keys). Rebuild it from the merged summaries.json.
+          node --input-type=module -e "import { readStore, writeStore } from './scripts/summary-core.mjs'; writeStore(readStore());"
+          git add data/summaries.json data/summaries.js
+          git diff --cached --quiet || git commit -m "chore: rebuild summaries.js from summaries.json"
           git push
           gh workflow run update.yml
