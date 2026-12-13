@@ -218,8 +218,32 @@
     return { init };
   })();
 
+  /* ================= 3. squad hologram transition =================
+   * Opening a player from the squad cards (#squad [data-player]) materialises the profile dialog as a hologram:
+   * a cyan line that unfolds, a scan band, a short flicker and the content rising in (css/ix-moments.css, .ixm-holo-open).
+   * Only from the squad (owner's request); other ways into the profile keep the regular opening. Off with reduced motion. */
+  const HoloOpen = (function () {
+    let timer = 0;
+    function init() {
+      const dialog = document.getElementById('player-panel');
+      if (!dialog) return;
+      const clear = () => { clearTimeout(timer); dialog.classList.remove('ixm-holo-open'); };
+      document.addEventListener('click', (e) => {
+        if (reduced() || dialog.open) return;
+        if (!e.target.closest || !e.target.closest('#squad [data-player]')) return;
+        clear();
+        void dialog.offsetWidth; /* restart the animation if it ran before */
+        dialog.classList.add('ixm-holo-open');
+        timer = setTimeout(clear, 1600);
+      }, true);
+      dialog.addEventListener('close', clear);
+    }
+    return { init };
+  })();
+
   function init() {
     try { Holo.init(); } catch (err) { if (window.console) console.warn('ix-moments: hologram failed', err); }
+    try { HoloOpen.init(); } catch (err) { if (window.console) console.warn('ix-moments: holo open failed', err); }
     try { Trophy.init(); } catch (err) { if (window.console) console.warn('ix-moments: trophy failed', err); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

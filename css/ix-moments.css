@@ -125,3 +125,52 @@
   .ixm-holo__frame { transform: none; transition: none; }
   .ixm-tour, .ixm-trophy__svg, .ixm-trophy canvas { transition: none; }
 }
+
+/* ================= 3. squad: the profile opens as a hologram (js/ix-moments.js HoloOpen) ================= */
+.player-panel.ixm-holo-open[open] {
+  animation: ixm-holo-in 820ms cubic-bezier(.2, .75, .25, 1) both;
+}
+.player-panel.ixm-holo-open::backdrop { animation: ixm-holo-scrim 820ms ease-out both; }
+@keyframes ixm-holo-in {
+  0%   { opacity: 0; clip-path: inset(50% 6% 50% 6%); filter: brightness(2.2) saturate(1.6) hue-rotate(-12deg);
+         box-shadow: 0 0 0 1px rgba(103, 232, 249, 1), 0 0 40px 6px rgba(34, 211, 238, 0.7); }
+  14%  { opacity: 1; clip-path: inset(49.4% 0 49.4% 0); filter: brightness(2.4) saturate(1.6); }
+  55%  { clip-path: inset(0 0 0 0); filter: brightness(1.35) saturate(1.3);
+         box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.9), 0 0 60px 4px rgba(34, 211, 238, 0.45); }
+  62%  { opacity: .55; }
+  66%  { opacity: 1; }
+  71%  { opacity: .75; }
+  76%  { opacity: 1; filter: brightness(1.1); }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); filter: none; }
+}
+@keyframes ixm-holo-scrim { from { background: rgba(34, 211, 238, 0.18); } }
+/* the scan band and scanlines over the whole panel */
+.player-panel.ixm-holo-open::after {
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(180deg, transparent 0, rgba(103, 232, 249, 0.55) 48%, rgba(190, 242, 100, 0.35) 50%, transparent 52%) 0 -100% / 100% 60% no-repeat,
+    repeating-linear-gradient(180deg, rgba(34, 211, 238, 0.10) 0 1px, transparent 1px 4px);
+  mix-blend-mode: screen;
+  animation: ixm-holo-scan 1100ms cubic-bezier(.4, 0, .2, 1) 260ms both;
+}
+@keyframes ixm-holo-scan {
+  0%   { opacity: 1; background-position: 0 -120%, 0 0; }
+  80%  { opacity: 1; }
+  100% { opacity: 0; background-position: 0 260%, 0 12px; }
+}
+/* content rises in from the light, one block after another */
+.player-panel.ixm-holo-open .pp-body > * { animation: ixm-holo-rise 560ms cubic-bezier(.2, .8, .2, 1) both; }
+.player-panel.ixm-holo-open .pp-body > :nth-child(1) { animation-delay: 300ms; }
+.player-panel.ixm-holo-open .pp-body > :nth-child(2) { animation-delay: 380ms; }
+.player-panel.ixm-holo-open .pp-body > :nth-child(3) { animation-delay: 450ms; }
+.player-panel.ixm-holo-open .pp-body > :nth-child(4) { animation-delay: 510ms; }
+.player-panel.ixm-holo-open .pp-body > :nth-child(n+5) { animation-delay: 560ms; }
+@keyframes ixm-holo-rise {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px) brightness(1.8); text-shadow: 0 0 12px rgba(34, 211, 238, 0.9); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-panel.ixm-holo-open[open], .player-panel.ixm-holo-open::backdrop,
+  .player-panel.ixm-holo-open::after, .player-panel.ixm-holo-open .pp-body > * { animation: none; }
+  .player-panel.ixm-holo-open::after { display: none; }
+}
