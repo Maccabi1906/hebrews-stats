@@ -36,6 +36,10 @@ on:
         description: "Rewrite the coach's all-matches profile (team identity and players) now"
         type: boolean
         default: false
+      plan:
+        description: "Rewrite the latest game plan on today's data (the next version still comes 30 matches after it)"
+        type: boolean
+        default: false
 
 # Nothing by default; the job below asks only for what it uses.
 permissions: {}
@@ -76,6 +80,7 @@ jobs:
           REDO: ${{ inputs.redo }}
           REDO_LAST: ${{ inputs.redo_last }}
           PROFILES: ${{ inputs.profiles }}
+          PLAN: ${{ inputs.plan }}
         run: |
           args=()
           [ -n "$BLOCK" ] && args+=(--block "$BLOCK")
@@ -85,6 +90,7 @@ jobs:
           [ "$REDO" = "true" ] && args+=(--redo)
           [ -n "$REDO_LAST" ] && args+=(--redo-last "$REDO_LAST")
           [ "$PROFILES" = "true" ] && args+=(--profiles)
+          [ "$PLAN" = "true" ] && args+=(--plan)
           node scripts/summary.mjs "${args[@]}"
 
       - name: Commit and republish

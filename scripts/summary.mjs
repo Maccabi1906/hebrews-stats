@@ -27,6 +27,7 @@ import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
 import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, STAFF_EVERY, staffSheet, STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, STAFF_COACH_SYSTEM, StaffSchema, staffAgreements } from './assistant-coach.mjs';
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
+import { positionCompare, partnerships } from './position-compare.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -59,6 +60,8 @@ async function main() {
 
   const HB = loadModel();
   const matches = loadMatches(HB);
+  /* Fair comparison within each position (weighted by matches played) and partnerships, for the profiles and the game plan. */
+  const fairCompare = (ms) => ({ 'השוואה בתוך העמדה (משוקלל לפי מספר המשחקים)': positionCompare(HB, ms), 'שיתופי פעולה (זוגות ששיחקו יחד)': partnerships(HB, ms) });
   const opponentNames = [...new Set(matches.map((m) => m.opponent?.name).filter(Boolean))];
   let store = readStore();
   const week = weekKey();
@@ -179,7 +182,9 @@ async function main() {
   const staffTodo = !redoLast && matches.length >= STAFF_EVERY && (redo || !store.staff?.[staffKey]);
 
   /* The game plan: version 1 now, then every PLAN_EVERY matches. Runs even when the cap is full, like the profiles. */
-  const planTodo = redoLast ? null : planDue(store, matches.length);
+  /* --plan rewrites the latest plan version on today's data (owner's request), without moving the next version. */
+  const latestPlan = Object.values(store.plans || {}).sort((a, b) => b.version - a.version)[0];
+  const planTodo = args.includes('--plan') && latestPlan ? { version: latestPlan.version, matches: latestPlan.matches } : redoLast ? null : planDue(store, matches.length);
 
   if (!blockTodo.length && !matchTodo.length && !standoutTodo.length && !dayTodo.length && !profileTodo && !staffTodo && !planTodo) {
     console.log('Nothing new to summarize');
@@ -242,7 +247,7 @@ async function main() {
     const rows = HB.playerPeriod(matches).filter((r) => r.games >= 3);
     const period = { matches: matches.length, rows, winner: null };
     const team = buildTeamMemory(HB, matches);
-    const body = profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() });
+    const body = { ...profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), ...fairCompare(matches) };
     try {
       const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body, { review: true });
       if (result) store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length } };
@@ -265,14 +270,14 @@ async function main() {
   if (planTodo && !late()) {
     const team = buildTeamMemory(HB, matches);
     const rows = HB.playerPeriod(matches);
-    const base = profilesPayload({ matches: matches.length, rows, winner: null }, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() });
+    const base = { ...profilesPayload({ matches: matches.length, rows, winner: null }, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), ...fairCompare(matches) };
     const sheet = `נתוני כל ${matches.length} המשחקים:\n${JSON.stringify(planSheet(base, store))}`;
     try {
       const proposal = await ask(PLAN_ASSISTANT_OPEN, PlanProposalSchema, sheet);
       const reply = proposal && await ask(PLAN_COACH_REPLY(PERSONA), PlanReplySchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}`);
       const rebuttal = reply && await ask(PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, `${sheet}\n\nההצעה שלך:\n${JSON.stringify(proposal)}\n\nהתשובה של המאמן:\n${JSON.stringify(reply)}`);
       const result = rebuttal && await ask(PLAN_COACH_DECIDE(PERSONA), PlanSchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}\n\nהתשובה שלך:\n${JSON.stringify(reply)}\n\nהתשובה של העוזר:\n${JSON.stringify(rebuttal)}`, base);
-      if (result) store.plans = { ...(store.plans || {}), [planTodo.version]: { ...result, version: planTodo.version, matches: matches.length, discussion: { proposal, reply, rebuttal } } };
+      if (result) store.plans = { ...(store.plans || {}), [planTodo.version]: { ...result, version: planTodo.version, matches: planTodo.matches ?? matches.length, discussion: { proposal, reply, rebuttal } } };
       console.log(`Game plan v${planTodo.version} after ${matches.length} matches done`); save();
     } catch (error) { fail('Game plan', error); }
   }

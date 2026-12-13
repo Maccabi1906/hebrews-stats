@@ -313,6 +313,7 @@
         <div class="cp-build">${line('סגנון המשחק', id.style)}${line('תלות בשחקנים', id.dependency)}${line('יציבות', id.stability)}</div>
         ${pts('החוזקות שלנו', id.strengths, 'aw-plus')}${pts('חולשות שחוזרות', id.weaknesses, 'aw-minus')}
         <div class="cp-build">${line('כך נראים הניצחונות שלנו', id.winsLookLike)}${line('כך נראים ההפסדים שלנו', id.lossesLookLike)}</div>
+        ${pts('שיתופי פעולה', id.pairs, '')}
       </div>`;
   }
 
@@ -380,6 +381,7 @@
         <p class="cp-why">${esc(p.why)}</p>
       </article>`).join('');
     const debate = (pl.debate || []).map((d) => `<li><b>${esc(d.topic)}</b><p><span class="pl-who">העוזר:</span> ${esc(d.assistant)}</p><p><span class="pl-who">המאמן:</span> ${esc(d.coach)}</p><p><span class="pl-who">ההחלטה:</span> ${esc(d.decision)}</p></li>`).join('');
+    const pairs = (pl.partnerships || []).map((x) => `<li><b>${x.players.map((n) => playerBtn(squad, n)).join(' ו')}:</b> ${esc(x.seen)} ${esc(x.use)}</li>`).join('');
     const disc = pl.discussion || {};
     const rounds = [
       ['עוזר המאמן פותח', (disc.proposal?.points || []).map((p) => `<li><b>${esc(p.topic)}:</b> ${esc(p.proposal)} <span class="aw-small">(${esc(p.evidence)})</span></li>`).join('') + (disc.proposal?.challenges || []).map((c) => `<li><b>אתגר למאמן:</b> ${esc(c)}</li>`).join('')],
@@ -396,6 +398,7 @@
         <div><h5>ניהול ההגנה</h5><p>${esc(pl.defense || '')}</p></div>
       </div>
       <div class="cp-players">${players}</div>
+      ${pairs ? `<div class="cp-pts pl-pairs"><h5>מי משחק טוב ליד מי</h5><ul>${pairs}</ul></div>` : ''}
       <div class="cp-pts cp-conc"><h5>למה החלטתי כך</h5><p>${esc(pl.explanation || '')}</p><p class="aw-small">${esc(pl.sample || '')}</p></div>
       ${debate ? `<div class="cp-pts pl-debate"><h5>איפה לא הסכמנו ואיך הכרענו</h5><ul>${debate}</ul></div>` : ''}
       ${rounds ? `<details class="cs-rank pl-disc"><summary>הדיון המלא בין המאמן לעוזר המאמן</summary>${rounds}</details>` : ''}

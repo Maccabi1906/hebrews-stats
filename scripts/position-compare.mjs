@@ -1,0 +1,134 @@
+/*
+ * Comparing players fairly (at the owner's request), for the profiles and the game plan:
+ *  1. Within a position, weighted by how much each player played there. A player with few matches has a noisy average,
+ *     so every rate is pulled toward the average of everyone in that position, by PRIOR_GAMES matches' worth of weight:
+ *     weighted = (games * his rate + PRIOR_GAMES * position average) / (games + PRIOR_GAMES).
+ *     With 3 matches he is pulled most of the way to the average; with 28 he is mostly himself. The raw rate is kept beside it.
+ *  2. Partnerships: for each pair of regulars, how the team and each of them did in the matches they played together,
+ *     and in the same position (both forwards, both midfielders), against the matches one played without the other.
+ *     EA gives no "who passed to whom", so this is only what happened when they were on the pitch together, never a link
+ *     between two players' actions. Fewer than PAIR_SOLID matches together is a first impression, and is labelled so.
+ * Code only, no model and no tokens.
+ */
+const PRIOR_GAMES = 5; /* matches' worth of weight given to the position average */
+const MIN_PAIR = 3; /* matches together before a pair is shown */
+const PAIR_SOLID = 8; /* matches together before a pair is more than a first impression */
+const ROLE_HE = { forward: 'חלוץ', midfielder: 'קשר', defender: 'מגן', goalkeeper: 'שוער' };
+const round1 = (n) => Math.round(n * 10) / 10;
+const avg = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
+
+/** How sure we are about a player's numbers in a position, from how many matches he played there. */
+export function confidence(games) {
+  if (games < 3) return 'ניסיון בלבד (פחות מ-3 משחקים)';
+  if (games < 10) return 'התרשמות ראשונית (3 עד 9 משחקים)';
+  return 'מבוסס (10 משחקים ומעלה)';
+}
+
+const STATS = [
+  ['שערים ל-90 דקות', (p) => p.goals || 0],
+  ['בישולים ובישולים שניים ל-90 דקות', (p) => (p.assists || 0) + (p.secondAssists || 0)],
+  ['בעיטות ל-90 דקות', (p) => p.shots || 0],
+  ['כדורי עומק ל-90 דקות', (p) => p.throughBalls || 0],
+  ['תיקולים, חטיפות וזכיות בכדור ל-90 דקות', (p) => (p.tacklesWon || 0) + (p.interceptions || 0) + (p.possessionWon || 0)],
+  ['איבודים ל-90 דקות', (p) => p.possessionLost || 0],
+];
+
+function lineOf(m, name) { return m.ourPlayers.find((p) => p.name === name && (p.secondsPlayed || 0) > 0); }
+
+/** Every player in every position he played, raw and weighted by games, ranked within the position by the weighted rating. */
+export function positionCompare(HB, matches) {
+  const score = (p, m) => HB.performanceIndex(p, m, { version: HB.CURRENT_RATING_VERSION }).score;
+  const byRole = {};
+  for (const m of matches) for (const p of m.ourPlayers) {
+    if (!(p.secondsPlayed > 0)) continue;
+    const role = HB.roleOf(p);
+    ((byRole[role] ||= {})[p.name] ||= []).push({ p, m });
+  }
+  return Object.fromEntries(Object.entries(byRole).map(([role, players]) => {
+    const rows = Object.entries(players).map(([name, list]) => {
+      const sec = list.reduce((n, { p }) => n + (p.secondsPlayed || 0), 0) || 1;
+      const goals = list.reduce((n, { p }) => n + (p.goals || 0), 0);
+      const shots = list.reduce((n, { p }) => n + (p.shots || 0), 0);
+      return {
+        name, games: list.length, full: sec / 5400,
+        score: avg(list.map(({ p, m }) => score(p, m))),
+        rates: Object.fromEntries(STATS.map(([he, f]) => [he, (list.reduce((n, { p }) => n + f(p), 0) / sec) * 5400])),
+        finishing: shots ? goals / shots : null, shots, goals,
+      };
+    });
+    /* Position averages weigh each player by his matches, so one short spell doesn't set the bar. */
+    const games = rows.reduce((n, r) => n + r.games, 0);
+    const mean = (f) => rows.reduce((n, r) => n + f(r) * r.games, 0) / games;
+    const meanScore = mean((r) => r.score);
+    const meanRates = Object.fromEntries(STATS.map(([he]) => [he, mean((r) => r.rates[he])]));
+    const withShots = rows.filter((r) => r.shots);
+    const meanFinish = withShots.length ? withShots.reduce((n, r) => n + r.goals, 0) / withShots.reduce((n, r) => n + r.shots, 0) : null;
+    const shrink = (x, mu, n) => (n * x + PRIOR_GAMES * mu) / (n + PRIOR_GAMES);
+    const out = rows.map((r) => ({
+      'שם': r.name,
+      'משחקים בעמדה': r.games,
+      'כמה בטוח': confidence(r.games),
+      'דירוג ביצוע ממוצע, גולמי': HB.toRating(r.score),
+      'דירוג ביצוע משוקלל לפי מספר המשחקים': HB.toRating(shrink(r.score, meanScore, r.games)),
+      'ל-90 דקות, גולמי': Object.fromEntries(STATS.map(([he]) => [he, round1(r.rates[he])])),
+      'ל-90 דקות, משוקלל': Object.fromEntries(STATS.map(([he]) => [he, round1(shrink(r.rates[he], meanRates[he], r.games))])),
+      'ניצול מצבים (שערים מתוך בעיטות, באחוזים)': r.shots ? { 'גולמי': Math.round(r.finishing * 100), 'משוקלל': Math.round(shrink(r.finishing, meanFinish, r.games) * 100), 'בעיטות': r.shots } : null,
+      _rank: shrink(r.score, meanScore, r.games),
+    })).sort((a, b) => b._rank - a._rank).map(({ _rank, ...r }) => r);
+    return [ROLE_HE[role] || role, {
+      'משחקים בעמדה הזו (כל השחקנים יחד)': games,
+      'ממוצע העמדה': { 'דירוג ביצוע': HB.toRating(meanScore), ...Object.fromEntries(STATS.map(([he]) => [he, round1(meanRates[he])])) },
+      'שחקנים, מהמשוקלל הגבוה לנמוך': out,
+    }];
+  }));
+}
+
+/** Pairs of players: the team and each of them together, in the same position, and apart. */
+export function partnerships(HB, matches, minGames = 3) {
+  const score = (p, m) => HB.performanceIndex(p, m, { version: HB.CURRENT_RATING_VERSION }).score;
+  const names = [...new Set(matches.flatMap((m) => m.ourPlayers.filter((p) => p.secondsPlayed > 0).map((p) => p.name)))]
+    .filter((n) => matches.filter((m) => lineOf(m, n)).length >= minGames);
+  const teamLine = (ms) => ({
+    'משחקים': ms.length,
+    'ניצחונות-תיקו-הפסדים': `${ms.filter((m) => m.result === 'W').length}-${ms.filter((m) => m.result === 'D').length}-${ms.filter((m) => m.result === 'L').length}`,
+    'שערים שלנו למשחק': round1(avg(ms.map((m) => m.gf)) ?? 0),
+    'שערים שספגנו למשחק': round1(avg(ms.map((m) => m.ga)) ?? 0),
+  });
+  const pairs = [];
+  for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+    const [a, b] = [names[i], names[j]];
+    const together = matches.filter((m) => lineOf(m, a) && lineOf(m, b));
+    if (together.length < MIN_PAIR) continue;
+    const sameRole = together.filter((m) => HB.roleOf(lineOf(m, a)) === HB.roleOf(lineOf(m, b)));
+    const roles = [...new Set(sameRole.map((m) => ROLE_HE[HB.roleOf(lineOf(m, a))]))];
+    const side = (me, other) => {
+      const without = matches.filter((m) => lineOf(m, me) && !lineOf(m, other));
+      const rate = (ms) => HB.toRating(avg(ms.map((m) => score(lineOf(m, me), m))));
+      const goals = (ms) => round1(avg(ms.map((m) => lineOf(m, me).goals || 0)));
+      return {
+        'דירוג ביצוע ממוצע כשהם יחד': rate(together),
+        'שערים למשחק כשהם יחד': goals(together),
+        /* One or two matches apart say nothing, so they are not compared. */
+        ...(without.length >= MIN_PAIR
+          ? { 'בלי השני': { 'משחקים': without.length, 'דירוג ביצוע ממוצע': rate(without), 'שערים למשחק': goals(without) } }
+          : { 'בלי השני': without.length ? `רק ${without.length} משחקים בלי השני: אין השוואה` : 'לא שיחק אף משחק בלי השני' }),
+      };
+    };
+    pairs.push({
+      'זוג': [a, b],
+      'כמה בטוח': together.length < PAIR_SOLID ? `התרשמות ראשונית בלבד (${together.length} משחקים יחד)` : `מבוסס יחסית (${together.length} משחקים יחד)`,
+      'יחד': teamLine(together),
+      ...(sameRole.length ? { 'באותה עמדה': { 'עמדה': roles.join(' / '), ...teamLine(sameRole) } } : {}),
+      [a]: side(a, b),
+      [b]: side(b, a),
+    });
+  }
+  return pairs.sort((x, y) => y['יחד']['משחקים'] - x['יחד']['משחקים']);
+}
+
+/** The rules both the profile and the plan follow when they compare players or connect them. */
+export const FAIR_COMPARE = `השוואה הוגנת בין שחקנים ושיתופי פעולה (כלל של בעל הפרויקט):
+- משווים שחקנים רק בתוך אותה עמדה, ורק לפי "השוואה בתוך העמדה": הדירוג והנתונים המשוקללים לפי מספר המשחקים. שחקן עם מעט משחקים נמשך לממוצע העמדה, כי ממוצע של 3 או 9 משחקים הוא רעש יותר ממוצע של 28. הגולמי מופיע לידו כדי לראות את הפער.
+- כשבוחרים בין שני שחקנים לאותו תפקיד (למשל מי מסיים את ההתקפות), אומרים במפורש כמה משחקים יש לכל אחד בעמדה הזו, מה המשוקלל אומר, ואם ההכרעה בטוחה או רק התרשמות. שחקן עם מעט משחקים ומספרים טובים הוא מועמד שצריך לבדוק, לא מישהו שנפסל: אומרים מה צריך לראות ממנו כדי שההחלטה תשתנה.
+- "שיתופי פעולה": לכל זוג, איך הקבוצה ושני השחקנים הלכו כשהם יחד, באותה עמדה (למשל שני חלוצים), ובלי השני. מחברים את זה למסקנות: מי משחק טוב יותר ליד מי, איזה צמד חלוצים או קישור עובד, ומי נחלש בלי מי. משתמשים בזה כשבונים את ההרכב ואת דרך בניית ההתקפה.
+- ב-EA אין נתון על מי מסר למי. לכן אסור לכתוב שאחד בישל לשני או "החיבור ביניהם" כעובדה. כותבים רק מה קרה כשהם שיחקו יחד, וזוג עם פחות מ-8 משחקים יחד הוא התרשמות ראשונית, ונאמר כך.`;
