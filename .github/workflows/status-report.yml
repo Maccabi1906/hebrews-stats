@@ -1,0 +1,72 @@
+# The owner's weekly status report (at his request): every Thursday at 05:00 UTC (07:00 in Israel), written on Sonnet
+# by scripts/status-report.mjs from data computed in code. Saved in docs/status/ and opened as a GitHub issue, which
+# GitHub emails to the owner. Its tokens count in the weekly cap (the reserve kept for the weekly report).
+# Needs the CLAUDE_CODE_OAUTH_TOKEN secret, like summary.yml.
+name: Weekly status report
+
+on:
+  schedule:
+    - cron: "0 5 * * 4"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: status-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # commit the report
+      issues: write     # open it as an issue (GitHub emails it)
+      actions: read     # this week's runs, for the report
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.341  # pinned; bump on purpose
+
+      - name: This week's workflow runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '7 days ago' +%Y-%m-%d)
+          gh api "repos/${{ github.repository }}/actions/runs?per_page=100&created=>=$since" \
+            --jq '[.workflow_runs[] | {name, conclusion}] | group_by(.name) | map({workflow: .[0].name, runs: length, success: map(select(.conclusion=="success")) | length, failed: map(select(.conclusion=="failure")) | length})' > /tmp/runs.json || echo 'null' > /tmp/runs.json
+
+      - name: Write the report with Claude (Sonnet)
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RUNS_JSON: /tmp/runs.json
+        run: node scripts/status-report.mjs
+
+      - name: Commit, count the tokens, and open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "hebrews-stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -r docs/status /tmp/status
+          date=$(date -u +%Y-%m-%d)
+          # Summary runs push often: start from the newest main each try, so their summaries are never overwritten.
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p docs/status && cp -r /tmp/status/. docs/status/
+            node scripts/status-report.mjs --add-usage
+            git add docs/status data/summaries.json data/summaries.js
+            git commit -q -m "chore: weekly status report $date"
+            if git push -q origin HEAD:main; then break; fi
+            sleep 10
+          done
+          gh issue create --repo "${{ github.repository }}" --title "דוח שבועי: $date" --body-file "docs/status/$date.md"
