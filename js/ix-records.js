@@ -124,35 +124,70 @@
     </article>`;
   }
 
-  /* ---------- team records (match level) ---------- */
-  function teamCard(title, code, list, valueHtml, i) {
-    if (!list.length) return '';
-    return `<article class="ixr-card ixr-card--team" style="--i:${i}" aria-label="${esc(title)}">
-      <header class="ixr-card__head"><h3 class="ixr-card__title">${esc(title)}</h3><span class="ixr-card__code" lang="en">${esc(code)}</span></header>
-      <div class="ixr-card__body">
-        ${valueHtml}
-        <ul class="ixr-holders">${list.map((m) => `<li class="ixr-holder ixr-holder--team">${matchLink(m)}</li>`).join('')}</ul>
-      </div>
-    </article>`;
-  }
+  /* ---------- team records: one card, facts only (owner, 2026-12-13) ----------
+     Every row is a counted number from the stored matches: the team's total in one match, or a run of results.
+     Nothing estimated. A tie shows the first match that set it and how many share it. */
   function teamRecords(start) {
     if (!matches.length) return '';
+    const T = (m, k) => (m.ourTotals && m.ourTotals[k]) || 0;
     const oldest = (a, b) => a.timestamp - b.timestamp;
+    const best = (list, val, min = 1) => {
+      const v = list.length ? Math.max(...list.map(val)) : 0;
+      if (!(v >= min)) return null;
+      const holders = list.filter((m) => val(m) === v).sort(oldest);
+      return { v, holders };
+    };
     const wins = matches.filter((m) => m.result === 'W');
-    const margin = wins.length ? Math.max(...wins.map((m) => m.gf - m.ga)) : 0;
-    const bigWins = wins.filter((m) => m.gf - m.ga === margin).sort(oldest);
-    const most = Math.max(...matches.map((m) => m.gf));
-    const mostGoals = most > 0 ? matches.filter((m) => m.gf === most).sort(oldest) : [];
-    const cards = [
-      teamCard('הניצחון הגדול', 'BIGGEST WIN', bigWins,
-        `<p class="ixr-value"><b class="ixr-num">${fmt(margin)}</b><span class="ixr-value__unit">${plural(margin, 'שער הפרש', 'שערי הפרש')}</span>${bigWins.length > 1 ? `<span class="ixr-shared">${fmt(bigWins.length)} משחקים</span>` : ''}</p>`, start),
-      teamCard('הכי הרבה שערים במשחק', 'MOST GOALS', mostGoals,
-        `<p class="ixr-value"><b class="ixr-num">${fmt(most)}</b><span class="ixr-value__unit">${plural(most, 'שער שלנו', 'שערים שלנו')} במשחק אחד</span>${mostGoals.length > 1 ? `<span class="ixr-shared">${fmt(mostGoals.length)} משחקים</span>` : ''}</p>`, start + 1),
-    ].join('');
-    return cards ? `<section class="ixr-block" aria-labelledby="ixr-team-h">
-        <h2 class="ixr-block__title" id="ixr-team-h">שיאי הקבוצה במשחק</h2>
-        <div class="ixr-grid ixr-grid--team">${cards}</div>
-      </section>` : '';
+    const pctOK = matches.filter((m) => T(m, 'passattempts') >= 40);
+    const scorers = (m) => m.ourPlayers.filter((l) => (l.goals || 0) > 0).length;
+    const ONE = (n, a, b) => `${plural(n, a, b)}`;
+    const rows = [
+      ['הניצחון הגדול', best(wins, (m) => m.gf - m.ga), (v) => ONE(v, 'שער הפרש', 'שערי הפרש')],
+      ['הכי הרבה שערים', best(matches, (m) => m.gf), (v) => ONE(v, 'שער שלנו', 'שערים שלנו')],
+      ['הכי הרבה כובשים שונים', best(matches, scorers, 2), () => 'שחקנים שכבשו באותו משחק'],
+      ['מסירות מוצלחות', best(matches, (m) => T(m, 'passesmade')), () => 'של כל הקבוצה'],
+      ['דיוק מסירות', best(pctOK, (m) => Math.round((T(m, 'passesmade') / T(m, 'passattempts')) * 100)), () => 'מהמסירות הצליחו (לפחות 40 ניסיונות)', '%'],
+      ['בישולים שניים', best(matches, (m) => T(m, 'secondAssists')), () => 'המסירה שלפני הבישול'],
+      ['כדורי עומק', best(matches, (m) => T(m, 'throughBalls')), () => 'מוצלחים, של כל הקבוצה'],
+      ['בעיטות למסגרת', best(matches, (m) => T(m, 'shotsOn')), () => 'של כל הקבוצה'],
+      ['תיקולים', best(matches, (m) => T(m, 'tacklesmade')), () => 'מוצלחים, של כל הקבוצה'],
+      ['חטיפות', best(matches, (m) => T(m, 'interceptions')), () => 'של כל הקבוצה'],
+      ['זכיות בכדור', best(matches, (m) => T(m, 'possessionWon')), () => 'פעמים שזכינו בכדור'],
+    ].filter(([, r]) => r).map(([title, r, unit, suf = '']) => ({ title, value: fmt(r.v) + suf, unit: unit(r.v), m: r.holders[0], shared: r.holders.length }));
+
+    /* runs and totals over league and playoff matches, oldest to newest */
+    const comp = HB.competitive(matches).slice().sort(oldest);
+    const run = (ok) => {
+      let bestN = 0; let bestEnd = -1; let n = 0;
+      comp.forEach((m, k) => { n = ok(m) ? n + 1 : 0; if (n > bestN) { bestN = n; bestEnd = k; } });
+      return bestN ? { n: bestN, from: comp[bestEnd - bestN + 1], to: comp[bestEnd] } : null;
+    };
+    const span = (r) => {
+      const a = SHORT_DATE.format(new Date(r.from.timestamp * 1000)); const z = SHORT_DATE.format(new Date(r.to.timestamp * 1000));
+      return `<span class="ixr-trow__match">${esc(a === z ? `ב-${a}` : `${a} עד ${z}`)}</span>`;
+    };
+    const streaks = [
+      ['רצף ניצחונות', run((m) => m.result === 'W'), 'ניצחונות ברצף'],
+      ['רצף בלי הפסד', run((m) => m.result !== 'L'), 'משחקים ברצף בלי הפסד'],
+      ['רצף כיבושים', run((m) => m.gf > 0), 'משחקים ברצף עם שער שלנו'],
+    ].filter(([, r]) => r && r.n > 1);
+    const clean = comp.filter((m) => m.ga === 0).length;
+
+    const row = (r) => `<li class="ixr-trow">
+        <span class="ixr-trow__k">${esc(r.title)}<small>${esc(r.unit)}</small></span>
+        <span class="ixr-trow__v"><b class="ixr-num">${esc(r.value)}</b></span>
+        ${r.m ? `${matchLine(r.m)}${r.shared > 1 ? `<span class="ixr-trow__shared">שיא משותף ל-${fmt(r.shared)} משחקים</span>` : ''}` : r.extra || ''}
+      </li>`;
+    const runRows = streaks.map(([title, r, unit]) => ({ title, value: fmt(r.n), unit, extra: span(r) }));
+    if (comp.length) runRows.push({ title: 'משחקים בלי ספיגה', value: fmt(clean), unit: `מתוך ${fmt(comp.length)} משחקים`, extra: '' });
+    return `<section class="ixr-block" aria-labelledby="ixr-team-h">
+        <h2 class="ixr-block__title" id="ixr-team-h">שיאי הקבוצה</h2>
+        <article class="ixr-card ixr-teamcard" style="--i:${start}">
+          <h3 class="ixr-teamcard__h">במשחק אחד <small>סך הקבוצה, מכל המשחקים השמורים</small></h3>
+          <ul class="ixr-trows">${rows.map(row).join('')}</ul>
+          ${runRows.length ? `<h3 class="ixr-teamcard__h">רצפים <small>ליגה ופלייאוף</small></h3><ul class="ixr-trows">${runRows.map(row).join('')}</ul>` : ''}
+        </article>
+      </section>`;
   }
 
   /* ---------- each player's own bests ---------- */
@@ -209,7 +244,8 @@
   function render() {
     const cats = CATS.filter((c) => ranked(c).length);
     const typeParts = (HB.MATCH_TYPES || []).filter((t) => counts[t.key]).map((t) => `${fmt(counts[t.key])} ${t.label}`).join(', ');
-    const recordCards = cats.map((c, i) => recordCard(c, i)).join('');
+    /* no rating tiles among the records (owner, 2026-12-13): ours and EA's stay in each player's card */
+    const recordCards = cats.filter((c) => c.key !== 'ourRating' && c.key !== 'eaRating').map((c, i) => recordCard(c, i)).join('');
     root.innerHTML = `<div class="ixr wrap">
       <p class="ixr-intro">השיא של משחק אחד בכל נתון, מכל ${fmt(matches.length)} המשחקים השמורים (${esc(typeParts)}). שחקן שלא שיחק במשחק לא נספר. כל שיא מראה באיזה משחק נקבע ומאיזה סוג. הדירוג שלנו נספר רק בליגה ובפלייאוף.</p>
       <section class="ixr-block" aria-labelledby="ixr-records-h">

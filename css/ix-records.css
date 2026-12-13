@@ -202,3 +202,17 @@
 .ixr-prate > span { display: flex; flex-direction: column; font-size: var(--ix-fs-xs); color: var(--ix-text); line-height: 1.2; }
 .ixr-prate small { font-size: var(--ix-fs-micro); color: var(--ix-text-3); }
 .ixr-pcard__who { flex: 1 1 9rem; }
+
+/* team records in one card (owner, 2026-12-13) */
+.ixr-teamcard { padding: .4rem 1rem 1rem; }
+.ixr-teamcard__h { margin: .8rem 0 .2rem; font-size: .95rem; font-weight: 700; color: var(--ix-text); display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.ixr-teamcard__h small { font-size: .74rem; font-weight: 500; color: var(--ix-text-3); }
+.ixr-trows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 1.2rem; }
+.ixr-trow { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; padding: .6rem 0; border-block-end: 1px solid var(--ix-line); min-width: 0; }
+.ixr-trow__k { font-size: .86rem; color: var(--ix-text-2); font-weight: 600; }
+.ixr-trow__v { text-align: end; white-space: nowrap; }
+.ixr-trow__v .ixr-num { font-size: 1.35rem; color: var(--ix-lime); line-height: 1; }
+.ixr-trow__v small { display: none; }
+.ixr-trow > .ixr-match--line, .ixr-trow__match, .ixr-trow__shared { grid-column: 1 / -1; font-size: .76rem; color: var(--ix-text-3); display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; }
+.ixr-trow__shared { color: var(--ix-cyan-2); }
+.ixr-trow__k small { display: block; font-size: .72rem; font-weight: 400; color: var(--ix-text-3); }
