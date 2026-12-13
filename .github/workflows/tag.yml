@@ -1,0 +1,45 @@
+# Every pushed update gets a version tag (owner's rule in CLAUDE.md): v0.<n>-<YYYY-MM-DD>, with the commit's subject as its message.
+# Runs on each push to main. Data commits by the bot (and any "chore" commit) are not versions and get no tag.
+# Commits pushed since the last tag that have none yet are tagged in order, so a missed run catches up on the next one.
+# Uses only the workflow's own GITHUB_TOKEN (contents: write). No secrets.
+name: Version tags
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag every untagged update since the last version
+        run: |
+          git config user.name "hebrews-stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --tags --force
+          last=$(git tag -l 'v0.*' | sed -E 's/^v0\.([0-9]+)-.*/\1 &/' | sort -n | tail -1)
+          n=${last%% *}; ref=${last#* }
+          for c in $(git log --reverse --format=%H "$ref"..origin/main); do
+            subject=$(git log -1 --format=%s "$c")
+            author=$(git log -1 --format=%an "$c")
+            case "$subject" in chore*|Merge*) continue ;; esac
+            [ "$author" = "hebrews-stats-bot" ] && continue
+            [ -n "$(git tag --points-at "$c" -l 'v0.*')" ] && continue
+            n=$((n + 1))
+            name="v0.${n}-$(TZ=Asia/Jerusalem git log -1 --date=format-local:%Y-%m-%d --format=%cd "$c")"
+            git tag -a "$name" "$c" -m "$subject"
+            echo "$name  $subject"
+          done
+          git push origin --tags
