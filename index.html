@@ -50,7 +50,6 @@
 
   <nav class="nav" aria-label="ניווט בעמוד">
     <div class="wrap nav-inner">
-      <a href="#today"><img class="nav-ic" src="assets/icons/matches.webp" width="160" height="160" alt="">משחקי היום</a>
       <a href="#matches"><img class="nav-ic" src="assets/icons/matches.webp" width="160" height="160" alt="">משחקים</a>
       <a href="#awards"><img class="nav-ic" src="assets/icons/awards.webp" width="160" height="160" alt="">מצטיינים</a>
       <a href="#overview"><img class="nav-ic" src="assets/icons/overview.webp" width="160" height="160" alt="">סקירה</a>
@@ -65,19 +64,20 @@
 
   <main id="main">
 
-    <section class="section wrap" id="today" aria-labelledby="today-h">
-      <div class="section-head">
-        <h2 id="today-h"><img class="ic3d" src="assets/icons/matches.webp" width="160" height="160" alt="" loading="lazy">משחקי היום</h2>
-        <p class="section-sub" id="today-sub"></p>
-      </div>
-      <div class="panel today" id="today-body"></div>
-    </section>
-
     <section class="section wrap" id="matches" aria-labelledby="matches-h">
       <div class="section-head">
-        <h2 id="matches-h"><img class="ic3d" src="assets/icons/matches.webp" width="160" height="160" alt="" loading="lazy">משחקים אחרונים</h2>
+        <h2 id="matches-h"><img class="ic3d" src="assets/icons/matches.webp" width="160" height="160" alt="" loading="lazy">משחקים</h2>
         <p class="section-sub" id="matches-sub"></p>
       </div>
+      <div class="tabs" role="tablist" aria-label="אילו משחקים להציג" id="matches-view">
+        <button role="tab" type="button" class="tab" data-view="today" aria-selected="true">משחקי היום</button>
+        <button role="tab" type="button" class="tab" data-view="all" aria-selected="false">כל העונה</button>
+      </div>
+      <div id="matches-today">
+        <p class="section-sub" id="today-sub"></p>
+        <div class="panel today" id="today-body"></div>
+      </div>
+      <div id="matches-all" hidden>
       <div class="match-summary" id="match-summary"></div>
       <figure class="panel chart-panel">
         <figcaption class="gc-head">
@@ -90,6 +90,7 @@
       </figure>
       <div class="tabs" role="tablist" aria-label="סוג משחק" id="match-tabs"></div>
       <ol class="match-list" id="match-list"></ol>
+      </div>
     </section>
 
     <section class="section wrap" id="awards" aria-labelledby="awards-h">

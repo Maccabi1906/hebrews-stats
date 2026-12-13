@@ -181,7 +181,16 @@
   }
 
   /* Opens one match's box score from anywhere on the page (hero cards, chart columns, #match-<id> links). */
+  /* "Today's matches" (the default) or "the whole season", in the one matches section. */
+  function setView(view) {
+    const all = view === 'all';
+    $('#matches-all').hidden = !all;
+    $('#matches-today').hidden = all;
+    $('#matches-view').querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  }
+
   function openMatch(id, matches) {
+    setView('all');
     if (!$(`#match-${CSS.escape(id)}`)) {
       $('#match-tabs').querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === 'all')));
       renderMatchList(matches, 'all');
@@ -229,6 +238,7 @@
   }
 
   function setupMatchLinks(matches) {
+    $('#matches-view').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
     document.addEventListener('click', (e) => {
       const link = e.target.closest('[data-open-match]');
       if (!link) return;
