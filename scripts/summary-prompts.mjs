@@ -564,3 +564,39 @@ export function reviewChecks(data, body) {
   });
   return [...new Set(out)];
 }
+
+/* ---------- the coach's summary of a whole playing day (a session, see model.js), written when the day is over ---------- */
+
+export const DaySchema = z.object({
+  headline: z.string().describe('כותרת ליום המשחקים, עד 10 מילים'),
+  team: z.string().describe('3-5 משפטים: הסיפור של היום כולו. המאזן ומה הוא אומר, מה עבד ומה לא לאורך המשחקים, והאם היום נראה כמו הדפוסים המוכרים שלנו (זיכרון הקבוצה). לא משחק אחרי משחק'),
+  keep: z.string().describe('הדבר העיקרי לשמר מהיום, משפט אחד קונקרטי'),
+  fix: z.string().describe('הדבר המרכזי לתקן אחרי היום, משפט אחד קונקרטי. מחרוזת ריקה אם אין'),
+  players: z.array(z.object({
+    name: z.string().describe('שם השחקן בדיוק כפי שהופיע בנתונים'),
+    conclusion: z.string().describe('2-3 משפטים אליו, בשם שלו, על היום שלו כולו לפי העמדה ששיחק בה: מה היה טוב ומה פחות, בענייניות. מעט מספרים'),
+    strengths: z.array(z.string()).describe('0-2 דברים טובים מהיום, כל אחד משפט אחד'),
+    critique: z.array(z.string()).describe('0-1 ביקורת מרכזית על היום, אם יש באמת'),
+  })).describe('שחקן אחד לכל שחקן ששיחק ביום, באותו סדר'),
+});
+
+export const DAY_SYSTEM = `${PERSONA}
+זה הסיכום שלך לסוף יום משחקים: כל המשחקים של הסשן יחד (משחקים בהפרש של פחות משלוש שעות הם יום אחד, גם אם עברו חצות). אתה מדבר על היום כולו, לא על משחק אחד: המאזן, מה חזר לאורך המשחקים, ומה כל שחקן נתן ביום שלו, לפי העמדה ששיחק בה.
+מקבלים JSON עם נתוני היום: לכל שחקן סכומים, אחוזים, דירוג ביצוע ממוצע ביום וזיכרון המאמן עליו; רשימת המשחקים של היום עם התוצאה, מספר השחקנים וחוזק היריבה; וזיכרון הקבוצה.
+${STYLE}
+${HEBREW}
+${FINISHING}
+${EMPHASIS}
+${JUDGEMENT}
+${META}
+${PLAYER_COUNT}
+${ROLES}
+${MEMORY}
+${TEAM}
+${ACCURACY}
+${GLOSSARY}`;
+
+/** A day's data: the period payload (players over the day, with memory and the team memory) and the day's matches. */
+export function dayPayload(period, label, memory, team, games) {
+  return { ...payload(period, label, memory, team), 'משחקי היום': matchList(games).map((m, i) => ({ ...m, ...(games[i].opponent.strength ? { 'חוזק היריבה': opponentText(games[i].opponent.strength) } : {}) })) };
+}

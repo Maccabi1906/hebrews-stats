@@ -37,6 +37,12 @@ const weekKey = (d = new Date()) => {
 const spent = store.usage?.[weekKey()]?.tokens || 0;
 const hasBudget = spent < CAP;
 
-/* A new match is always started; a block of 10 waits for budget (matches are exempt from the cap, see summary.mjs). */
-console.log(matchPending || (blockPending && hasBudget) ? 'yes' : 'no');
+/* A finished day (no match for 3 hours) without the coach's day summary, among the newest 3 days. Exempt from the cap like matches. */
+const nowS = Math.floor(Date.now() / 1000);
+const dayPending = HB.buildAwards(matches).days.slice(0, 3).some((d) => {
+  const games = matches.filter((m) => HB.dayOf(m) === d.key);
+  return games.length >= 2 && nowS - Math.max(...games.map((m) => m.timestamp)) >= 3 * 3600 && store.days?.[d.key]?.matches !== games.length;
+});
+/* A new match or a finished day is always started; a block of 10 waits for budget (matches are exempt from the cap, see summary.mjs). */
+console.log(matchPending || dayPending || (blockPending && hasBudget) ? 'yes' : 'no');
 if (blockPending || matchPending) console.error(hasBudget ? `Summary pending, ${CAP - spent} tokens of budget left this week` : `Summary pending, but the weekly cap is used (${spent} of ${CAP}); it starts on its own after the reset`);

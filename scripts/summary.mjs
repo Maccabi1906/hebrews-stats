@@ -19,7 +19,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
-import { ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { DaySchema, DAY_SYSTEM, dayPayload, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -124,7 +124,18 @@ async function main() {
       return kind === 'day' || dayOf(Date.parse(cur.generatedAt)) !== dayOf(Date.now());
     });
 
-  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length) {
+  /* The coach's day summary, once the day is over (no match for 3 hours, the same rule that groups a session into one day).
+     Written for the newest finished days that have none, or again if a late match joined the day. */
+  const DAY_OVER_SECONDS = 3 * 3600;
+  const nowS = Math.floor(Date.now() / 1000);
+  const dayTodo = awards.days.slice(0, 3).filter((d) => {
+    const games = matches.filter((m) => HB.dayOf(m) === d.key);
+    const over = nowS - Math.max(...games.map((m) => m.timestamp)) >= DAY_OVER_SECONDS;
+    const cur = store.days?.[d.key];
+    return games.length >= 2 && over && (redo || redoLast || !cur || cur.matches !== games.length);
+  });
+
+  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length && !dayTodo.length) {
     console.log('Nothing new to summarize');
     return;
   }
@@ -164,6 +175,23 @@ async function main() {
       if (result) store.standouts = { ...(store.standouts || {}), [id]: { ...result, kind, key: period.key, winner: period.winner.name, matches: period.matches } };
       console.log(`Standout ${id} (${period.winner.name}) done`);
     } catch (error) { fail(`Standout ${id}`, error); }
+  }
+
+  for (const d of dayTodo) {
+    const games = matches.filter((m) => HB.dayOf(m) === d.key).sort((a, b) => a.timestamp - b.timestamp);
+    /* Each player's memory is that of the role he played most that day. */
+    const rolesOfDay = Object.fromEntries([...new Set(games.flatMap((m) => m.ourPlayers.map((p) => p.name)))].map((name) => {
+      const counts = games.flatMap((m) => m.ourPlayers.filter((p) => p.name === name)).reduce((c, p) => { const r = HB.roleOf(p); return { ...c, [r]: (c[r] || 0) + 1 }; }, {});
+      return [name, Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]];
+    }));
+    const dayTeam = buildTeamMemory(HB, matches, games[0].timestamp);
+    const label = `יום המשחקים ${d.key}`;
+    const body = dayPayload(d, label, buildMemory(HB, matches, store, games[0].timestamp, rolesOfDay), dayTeam && { memory: teamShown(dayTeam), learned: learnedFindings() }, games);
+    try {
+      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body);
+      if (result) store.days = { ...(store.days || {}), [d.key]: { ...result, key: d.key, matches: games.length } };
+      console.log(`Day ${d.key} (${games.length} matches) done`);
+    } catch (error) { fail(`Day ${d.key}`, error); }
   }
 
   if (!ignoreCap && spent() >= CAP) {

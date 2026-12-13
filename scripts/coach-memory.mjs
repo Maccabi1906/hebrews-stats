@@ -131,6 +131,23 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       .map(([, sm]) => (sm.players || []).find((p) => p.name === r.name)?.recommendation)
       .filter(Boolean).slice(0, 3);
 
+    /* How he does in each role he has played, so the weekly report can recommend positions from his own numbers. */
+    const roleSplit = Object.fromEntries(Object.keys(roleCount).map((role) => {
+      const ms = allMine.filter((m) => HB.roleOf(lineIn(m)) === role);
+      const lines = ms.map((m) => lineIn(m));
+      const sec = lines.reduce((n, p) => n + (p.secondsPlayed || 0), 0) || 1;
+      const p90 = (f) => round1((lines.reduce((n, p) => n + f(p), 0) / sec) * 5400);
+      return [ROLE_HE[role] || role, {
+        'משחקים': ms.length,
+        'דירוג ביצוע ממוצע': rate(avg(ms.map((m) => HB.performanceIndex(lineIn(m), m, { version: HB.CURRENT_RATING_VERSION }).score))),
+        'שערים ובישולים ל-90 דקות': p90((p) => (p.goals || 0) + (p.assists || 0)),
+        'כדורי עומק ל-90 דקות': p90((p) => p.throughBalls || 0),
+        'תיקולים, חטיפות וזכיות בכדור ל-90 דקות': p90((p) => (p.tacklesWon || 0) + (p.interceptions || 0) + (p.possessionWon || 0)),
+        'איבודים ל-90 דקות': p90((p) => p.possessionLost || 0),
+        'ניצחונות': ms.filter((m) => m.result === 'W').length,
+      }];
+    }));
+
     const talks = Object.entries(store.matches || {})
       .map(([id, s]) => ({ ts: s.timestamp || 0, line: (s.players || []).find((p) => p.name === r.name), id }))
       .filter((t) => t.line && t.ts < before)
@@ -147,6 +164,7 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       'עמדות שבהן שיחק (משחקים)': Object.fromEntries(Object.entries(roleCount).map(([k, n]) => [ROLE_HE[k] || k, n])),
       'העמדה שהזיכרון הזה מתאר': `${ROLE_HE[roleNow] || roleNow} (${inRole.length} משחקים בעמדה הזו)${roleNow !== usualRole ? `, לא העמדה הרגילה שלו (${ROLE_HE[usualRole] || usualRole})` : ''}`,
       'עמדה רגילה': ROLE_HE[usualRole] || usualRole,
+      'לפי עמדה (כל המשחקים)': roleSplit,
       'דירוג ביצוע ממוצע בעמדה הזו': scores.length ? rate(avg(scores)) : null, /* one scale for all matches, so the trend compares like with like */
       [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
       'מגמה': trend,

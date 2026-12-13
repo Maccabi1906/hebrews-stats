@@ -179,6 +179,19 @@
   }
 
   /* Weekly report: who we are as a team, built up over time from the team memory. */
+  /* Weekly report: recommended positions and how we build our play, from the sample so far. */
+  function lineup(summary) {
+    const l = summary.lineup;
+    if (!l) return '';
+    const rows = (l.positions || []).map((p) => `<li><b><bdi>${esc(window.HB.displayName(p.name))}</bdi></b> <span class="aw-pos">${esc(p.position)}</span> ${esc(p.why)}</li>`).join('');
+    return `<section class="aw-identity" aria-label="הרכב ובניית משחק">
+      <h4>עמדות ובניית המשחק</h4>
+      ${l.buildUp ? `<p>${esc(l.buildUp)}</p>` : ''}
+      ${rows ? `<ul class="aw-lineup">${rows}</ul>` : ''}
+      ${l.sample ? `<p class="aw-small">${esc(l.sample)}</p>` : ''}
+    </section>`;
+  }
+
   function teamIdentity(summary) {
     const t = summary.teamIdentity;
     if (!t) return '';
@@ -205,6 +218,8 @@
       ${summary.from ? `<p class="aw-small">דוח שבועי של המאמן: ראשון עד חמישי, ${fmt(summary.games)} משחקים.</p>` : ''}
       <p class="aw-team">${esc(summary.team)}</p>
       ${teamIdentity(summary)}
+      ${lineup(summary)}
+      ${summary.keep || summary.fix ? `<div class="ms-keepfix">${summary.keep ? `<p><b>לשמר:</b> ${esc(summary.keep)}</p>` : ''}${summary.fix ? `<p><b>לתקן:</b> ${esc(summary.fix)}</p>` : ''}</div>` : ''}
       ${teamPoints(summary)}
       ${gamePlan(summary)}
       ${matchLessons(summary)}
@@ -290,6 +305,7 @@
   }
 
   function renderAwards(matches, squad) {
+    window.HB.__squad = squad;
     const awards = window.HB.buildAwards(matches);
     const store = window.HEBREWS_SUMMARIES || { days: {}, weeks: {} };
     const day = awards.days[0];
@@ -306,7 +322,7 @@
         id: `b:${b.key}`, group: 'b', label: `משחקים ${b.first}–${b.last}${b.complete ? '' : ' (בתהליך)'}`,
         period: b, summary: blockSums[b.key], note: blockNote(b),
       })),
-      ...awards.days.map((d) => ({ id: `d:${d.key}`, group: 'd', label: `יום ${dayLabel(d.key)}`, period: d, note: 'סיכום מילולי נכתב לכל 10 משחקים. בחרו בלוק משחקים מהרשימה.' })),
+      ...awards.days.map((d) => ({ id: `d:${d.key}`, group: 'd', label: `יום ${dayLabel(d.key)}`, period: d, summary: (store.days || {})[d.key], note: 'סיכום היום של המאמן נכתב כשיום המשחקים נגמר (שלוש שעות בלי משחק).' })),
       ...awards.weeks.map((w) => ({
         id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w, summary: (store.weeks || {})[w.key],
         note: 'הדוח השבועי של המאמן ייכתב ביום חמישי ב-18:00, על המשחקים של ראשון עד חמישי.',
@@ -345,5 +361,5 @@
     $('#awards-formula').innerHTML = formulaBlock();
   }
 
-  window.HB = Object.assign(window.HB, { renderAwards });
+  window.HB = Object.assign(window.HB, { renderAwards, summaryBlock: (summary, label, note) => summaryBlock(summary, window.HB.__squad || [], label, note) });
 })();
