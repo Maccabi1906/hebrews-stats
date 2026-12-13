@@ -85,7 +85,7 @@ export function goalCheck(HB, matches, prev) {
   const since = all.slice(prev.matches || 0);
   if (!since.length) return null;
   const judge = (spec, target, actual) => (actual === null ? 'אין מספיק נתונים' : (spec.up ? actual >= target : actual <= target) ? 'הושג' : 'לא הושג');
-  const team = (prev.identity?.teamGoals || []).map((g) => {
+  const team = (prev.period?.teamGoals || []).map((g) => {
     const spec = TEAM_MEASURES[g.measure];
     if (!spec) return null;
     const actual = fmt(g.measure, spec.read(since));
