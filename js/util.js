@@ -101,6 +101,10 @@
   const COACH = { name: 'אבי נמני', avatar: 'assets/coach.webp' };
   /* Who is talking, above every coach text, and the note under it that says it is written by Claude. */
   const coachByline = () => `<p class="coach-by"><img src="${COACH.avatar}" width="96" height="96" alt="" loading="lazy"><span><b>${COACH.name}</b> המאמן</span></p>`;
+  /* The assistant coach: a character too, written by Claude. The picture is an invented person made from a description. */
+  const ASSISTANT = { name: 'יואב זיו', avatar: 'assets/assistant.webp' };
+  const staffByline = () => `<div class="staff-by">${coachByline()}<p class="coach-by"><img src="${ASSISTANT.avatar}" width="96" height="96" alt="" loading="lazy"><span><b>${ASSISTANT.name}</b> עוזר המאמן</span></p></div>`;
+  const staffNote = (model, source) => `נכתב על ידי Claude (${esc(model || '')}) בדמות המאמן ${COACH.name} ובדמות עוזר המאמן ${ASSISTANT.name}, ${source}.`;
   const coachNote = (model, source = 'מתוך הנתונים בלבד') => `נכתב על ידי Claude (${esc(model || '')}) בדמות המאמן ${COACH.name}, ${source}.`;
 
   /* Animated football-star avatars made from the players' own photos (Higgsfield). Keyed by gamertag. */
@@ -111,7 +115,7 @@
 
   window.HB = Object.assign(window.HB || {}, {
     avatarHtml,
-    CALL_NAMES, COACH, coachByline, coachNote,
+    CALL_NAMES, COACH, coachByline, coachNote, ASSISTANT, staffByline, staffNote,
     gameDivision,
     divisionLabel,
     setDisplayNames,
