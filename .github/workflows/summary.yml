@@ -94,6 +94,8 @@ jobs:
           node scripts/summary.mjs "${args[@]}"
 
       - name: Commit and republish
+        # Also after a failed item: summary.mjs saves each finished item, and they must not be lost with the failed one.
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
