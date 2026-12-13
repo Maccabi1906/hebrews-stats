@@ -1087,3 +1087,9 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .pp-match { margin-top: .6rem; border: 1px solid var(--line); border-radius: 12px; padding: .6rem; background: var(--surface); scroll-margin-top: 5rem; }
 .pp-match-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; justify-content: space-between; margin-bottom: .4rem; }
 .pp-match-head span { color: var(--ink-2); font-size: var(--step--1); }
+
+/* Scroll motion (js/scroll-motion.js): a section below the fold rises in once; numbers tick up once. */
+.sc-pending > * { opacity: 0; transform: translateY(14px); }
+.sc-pending.sc-shown > * { opacity: 1; transform: none; transition: opacity 620ms var(--ease-out), transform 620ms var(--ease-out); transition-delay: calc(var(--sc-i, 0) * 70ms); }
+.sc-counting { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .sc-pending > * { opacity: 1; transform: none; } }

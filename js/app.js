@@ -81,6 +81,7 @@
       HB.setupRowPick();
       HB.setupNav?.();
       HB.setupHeroMotion?.();
+      HB.setupScrollMotion?.();
       renderFetched(club);
       setupTooltip();
     } catch (err) {
