@@ -105,30 +105,38 @@
     const hit = list.find((x) => (x.start == null || ts >= x.start) && (x.end == null || ts <= x.end));
     return hit ? hit.n : (list.length ? list[list.length - 1].n : FIRST_SEASON);
   }
-  /* Stats views (squad ratings, leaders, players table, records) count the current season by default once there are
-     two seasons (owner, 2026-12-13), with "כל העונות" as the other choice. The choice is kept in the browser. */
+  /* Stats views (squad ratings, leaders, players table, records) show one season, the current one by default, once there
+     are two (owner, 2026-12-13): a chip per season plus "כל העונות שלנו" (our saved seasons only). The choice is kept in the browser. */
   const SEASON_KEY = 'hb-season-scope';
   function seasonInfo(data) {
     const list = (data && data.seasons && data.seasons.seasons) || [];
-    return { current: (data && data.seasons && data.seasons.current) || FIRST_SEASON, multi: list.length > 1 };
+    const nums = list.map((x) => x.n).sort((x, y) => y - x);
+    return { current: (data && data.seasons && data.seasons.current) || FIRST_SEASON, nums, multi: nums.length > 1 };
   }
-  function seasonScope() {
-    try { return localStorage.getItem(SEASON_KEY) === 'all' ? 'all' : 'current'; } catch (e) { return 'current'; }
+  /* 'all' (every season we saved, never EA's all-time numbers: those stay in their own EA tabs) or a season number. */
+  function seasonScope(data) {
+    const s = seasonInfo(data);
+    let v = null;
+    try { v = localStorage.getItem(SEASON_KEY); } catch (e) { /* private mode */ }
+    if (v === 'all') return 'all';
+    const n = Number(v);
+    return s.nums.includes(n) ? n : s.current;
   }
   function seasonScoped(matches, data) {
     const s = seasonInfo(data);
-    if (!s.multi || seasonScope() === 'all') return matches;
-    return matches.filter((m) => m.season === s.current);
+    if (!s.multi) return matches;
+    const pick = seasonScope(data);
+    return pick === 'all' ? matches : matches.filter((m) => m.season === pick);
   }
   function renderSeasonBars(data) {
     const s = seasonInfo(data);
     document.querySelectorAll('.ix-season-bar').forEach((root) => {
       root.hidden = !s.multi;
       if (!s.multi) return;
-      const cur = seasonScope();
-      root.innerHTML = `<span class="ix-season-bar__label">הנתונים כאן:</span>`
-        + `<button type="button" class="aw-chip" data-season-scope="current" aria-pressed="${cur === 'current'}">עונה ${s.current}</button>`
-        + `<button type="button" class="aw-chip" data-season-scope="all" aria-pressed="${cur === 'all'}">כל העונות</button>`;
+      const cur = seasonScope(data);
+      root.innerHTML = `<span class="ix-season-bar__label">עונה:</span>`
+        + s.nums.map((n) => `<button type="button" class="aw-chip" data-season-scope="${n}" aria-pressed="${cur === n}">עונה ${n}</button>`).join('')
+        + `<button type="button" class="aw-chip" data-season-scope="all" aria-pressed="${cur === 'all'}">כל העונות שלנו</button>`;
       root.addEventListener('click', (e) => {
         const b = e.target.closest('[data-season-scope]');
         if (!b || b.getAttribute('aria-pressed') === 'true') return;
