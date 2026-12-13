@@ -170,27 +170,43 @@
     { key: 'redCards', label: 'אדומים', group: 'defense' },
   ];
 
+  /* Our stored matches (owner, 2026-12-13): counts, not percentages, and the numbers only our event decoding gives
+     (EA's own screens don't): shots on and off target, in and outside the box, failed passes, passes by direction,
+     second assists, through balls, possession lost and won by area, out of position. Each group stays narrow enough
+     for a phone. */
   const RECENT_COLS = [
     { key: 'name', label: 'שחקן', text: true, cell: (p) => `<bdi>${esc(window.HB.displayName(p.name))}</bdi>` },
-    { key: 'pos', label: 'עמדה', text: true, cell: (p) => posLabel(p.pos), group: 'general' },
     { key: 'games', label: 'משחקים', group: 'general' },
-    { key: 'goals', label: 'שערים', group: 'attack' },
-    { key: 'assists', label: 'בישולים', group: 'attack' },
-    { key: 'ratingAve', label: 'ציון', digits: 1, cell: (p) => `<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>` },
-    { key: 'mom', label: 'MOTM', group: 'general' },
-    { key: 'shots', label: 'בעיטות', group: 'attack' },
-    { key: 'shotConv', label: 'ניצול מצבים %', group: 'attack', get: (p) => (p.shots ? (p.goals / p.shots) * 100 : 0) },
-    { key: 'passPct', label: 'מסירות %', group: 'passing', get: (p) => (p.passattempts ? (p.passesmade / p.passattempts) * 100 : 0) },
-    { key: 'passesmade', label: 'מסירות', group: 'passing' },
-    { key: 'tacklePct', label: 'תיקולים %', group: 'defense', get: (p) => (p.tackleattempts ? (p.tacklesmade / p.tackleattempts) * 100 : 0) },
-    { key: 'tacklesmade', label: 'תיקולים', group: 'defense' },
-    { key: 'shotsOn', label: 'למסגרת' },
-    { key: 'dribbles', label: 'דריבלים', group: 'passing' },
-    { key: 'interceptions', label: 'חטיפות', group: 'defense' },
-    { key: 'possessionLost', label: 'איבודים', group: 'passing' },
-    { key: 'foulsConceded', label: 'עבירות', group: 'defense' },
+    { key: 'wins', label: 'ניצחונות', group: 'general' },
     { key: 'minutes', label: 'דקות', group: 'general', get: (p) => p.secondsPlayed / 60 },
+    { key: 'mom', label: 'MOTM', group: 'general' },
+    { key: 'shots', label: 'בעיטות', group: 'shots' },
+    { key: 'shotsOn', label: 'למסגרת', group: 'shots' },
+    { key: 'shotsOff', label: 'החוצה', group: 'shots' },
+    { key: 'goals', label: 'שערים', group: 'shots' },
+    { key: 'shotsInBox', label: 'מהרחבה', group: 'shots' },
+    { key: 'assists', label: 'בישולים', group: 'create' },
+    { key: 'secondAssists', label: 'בישול שני', group: 'create' },
+    { key: 'throughBalls', label: 'כדורי עומק', group: 'create' },
+    { key: 'beats', label: 'עקיפות', group: 'create' },
+    { key: 'dribbles', label: 'דריבלים', group: 'create' },
+    { key: 'passesmade', label: 'מוצלחות', group: 'passing' },
+    { key: 'passFailed', label: 'כושלות', group: 'passing', get: (p) => Math.max(0, (p.passattempts || 0) - (p.passesmade || 0)) },
+    { key: 'passFwdOk', label: 'קדימה', group: 'passing' },
+    { key: 'passBackSide', label: 'אחורה ולצד', group: 'passing', get: (p) => (p.passBackOk || 0) + (p.passSideOk || 0) },
+    { key: 'passLongOk', label: 'ארוכות', group: 'passing' },
+    { key: 'possessionLost', label: 'איבודים', group: 'ball' },
+    { key: 'lostDef', label: 'ליד השער שלנו', group: 'ball' },
+    { key: 'lostMid', label: 'באמצע', group: 'ball' },
+    { key: 'lostAtt', label: 'בהתקפה', group: 'ball' },
+    { key: 'possessionWon', label: 'זכיות בכדור', group: 'ball' },
+    { key: 'tacklesmade', label: 'תיקולים', group: 'defense' },
+    { key: 'tackleFailed', label: 'תיקולים שנכשלו', group: 'defense', get: (p) => Math.max(0, (p.tackleattempts || 0) - (p.tacklesmade || 0)) },
+    { key: 'interceptions', label: 'חטיפות', group: 'defense' },
+    { key: 'wonDef', label: 'זכיות ליד השער שלנו', group: 'defense' },
+    { key: 'outOfPosition', label: 'יציאות מעמדה', group: 'defense' },
   ];
+  const RECENT_GROUPS = [['general', 'כללי'], ['shots', 'בעיטות'], ['create', 'יצירה'], ['passing', 'מסירות'], ['ball', 'איבודים וזכיות'], ['defense', 'הגנה'], ['all', 'הכל']];
 
   const valueOf = (col, p) => (col.get ? col.get(p) : p[col.key]);
 
@@ -226,10 +242,12 @@
   }
 
   function setupTable(squad, recent) {
-    const state = { scope: 'career', pos: 'all', group: PHONE.matches ? 'general' : 'all', sort: 'games', dir: 'desc', squad, recent };
+    const state = { scope: 'recent', pos: 'all', group: PHONE.matches ? 'general' : 'all', sort: 'games', dir: 'desc', squad, recent };
     const groupRoot = $('#table-group');
     const paintGroups = () => {
-      groupRoot.innerHTML = GROUPS.map(([k, label]) =>
+      const groups = state.scope === 'career' ? GROUPS : RECENT_GROUPS;
+      if (!groups.some(([k]) => k === state.group)) state.group = PHONE.matches ? 'general' : 'all';
+      groupRoot.innerHTML = groups.map(([k, label]) =>
         `<button class="chip" aria-pressed="${k === state.group}" data-group="${k}">${label}</button>`).join('');
     };
     paintGroups();
@@ -242,8 +260,8 @@
     });
     const scopeRoot = $('#table-scope');
     scopeRoot.innerHTML = `
-      <button role="tab" class="tab" aria-selected="true" data-scope="career">קריירה במועדון</button>
-      <button role="tab" class="tab" aria-selected="false" data-scope="recent">משחקים שמורים</button>`;
+      <button role="tab" class="tab" aria-selected="true" data-scope="recent">משחקים שמורים</button>
+      <button role="tab" class="tab" aria-selected="false" data-scope="career">קריירה במועדון (EA)</button>`;
     const positions = ['all', ...new Set(squad.map((p) => String(p.pos).toLowerCase()))];
     const posRoot = $('#table-pos');
     posRoot.innerHTML = positions.map((p) =>
@@ -256,6 +274,7 @@
       state.sort = 'games';
       state.dir = 'desc';
       scopeRoot.querySelectorAll('[data-scope]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      paintGroups();
       renderTable(state);
     });
     posRoot.addEventListener('click', (e) => {

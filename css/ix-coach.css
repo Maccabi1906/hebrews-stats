@@ -110,3 +110,8 @@
 #coach .cp-player .cp-pts > h5 { font-size: .9rem; padding: .4rem .6rem; }
 #coach .cp-player .cp-pts, #coach .cp-player .cs-rank, #coach .cp-player .ixc-two { margin-block-start: .9rem; }
 #coach .ixc-staff > summary { font-size: 1rem; }
+
+/* phone: the chapter bar stays at the top of the page and does not follow the scroll (owner, 2026-12-13) */
+@media (max-width: 760px) {
+  .ixc-jump { position: static; }
+}
