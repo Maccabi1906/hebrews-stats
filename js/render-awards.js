@@ -251,7 +251,7 @@
     const item = (p, label) => (p.winner ? `<li><span>${esc(label)}</span>${playerBtn(squad, p.winner.name)}<b>${ratingText(p.rule === 'week' ? p.winner.weighted : p.winner.index)}</b></li>` : '');
     return `<div class="aw-hall">
       <div><h4>מצטייני היום</h4><ol>${awards.days.slice(0, 14).map((d) => item(d, dayLabel(d.key))).join('')}</ol></div>
-      <div><h4>מצטייני השבוע</h4><ol>${awards.weeks.slice(0, 10).map((w) => item(w, weekLabel(w.key))).join('')}</ol></div>
+      <div><h4>מצטייני השבוע</h4><ol>${awards.weeks.filter((w) => w.done).slice(0, 10).map((w) => item(w, weekLabel(w.key))).join('')}</ol></div>
     </div>`;
   }
 
@@ -404,8 +404,16 @@
     const awards = window.HB.buildAwards(matches);
     const store = window.HEBREWS_SUMMARIES || { days: {}, weeks: {} };
     const day = awards.days[0];
-    const week = awards.weeks[0];
-    $('#awards-cards').innerHTML = winnerCard('day', day, squad) + winnerCard('week', week, squad);
+    /* The week card shows the last finished week; the running week only as "leading so far" (owner, 2026-12-14). */
+    const week = awards.weeks.find((w) => w.done);
+    const running = awards.weeks[0] && !awards.weeks[0].done ? awards.weeks[0] : null;
+    const leader = running && running.winner
+      ? `<p class="aw-small aw-leader">בשבוע הנוכחי (${esc(weekLabel(running.key))}) מוביל כרגע ${playerBtn(squad, running.winner.name)}, ${ratingText(running.winner.weighted)}. מצטיין השבוע נבחר רק כשהשבוע נגמר, ביום ראשון ב-02:00.</p>`
+      : '';
+    const weekCard = week
+      ? winnerCard('week', week, squad).replace(/<\/article>\s*$/, `${leader}</article>`)
+      : `<article class="aw-card aw-empty"><h3>מצטיין השבוע</h3><p>מצטיין השבוע נבחר כשהשבוע נגמר.</p>${leader}</article>`;
+    $('#awards-cards').innerHTML = winnerCard('day', day, squad) + weekCard;
 
     const blocks = window.HB.buildBlocks(matches);
     const blockSums = store.blocks || {};

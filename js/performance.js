@@ -352,7 +352,10 @@
     const days = group((m) => m.day || gamingDay(m.timestamp));
     const weeks = group((m) => weekStart(m.day || gamingDay(m.timestamp)));
     const toList = (obj, rule) => Object.keys(obj).sort().reverse().map((key) => ({ key, ...standout(obj[key], rule) }));
-    return { days: toList(days, 'day'), weeks: toList(weeks, 'week') };
+    /* A week's standout is chosen only once the week is over (owner, 2026-12-14): Sunday 02:00 Israel time, the day cutoff.
+       Until then its winner is only the leader so far (done: false). */
+    const thisWeek = weekStart(gamingDay(Math.floor(Date.now() / 1000)));
+    return { days: toList(days, 'day'), weeks: toList(weeks, 'week').map((w) => ({ ...w, done: w.key < thisWeek })) };
   }
 
   const BLOCK_SIZE = 10;

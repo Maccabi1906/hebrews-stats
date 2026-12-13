@@ -171,7 +171,8 @@ async function main() {
 
   /* The day's and the week's standout each get a warm write-up, rewritten when a match joins the period or the winner changes. */
   const awards = HB.buildAwards(matches);
-  const standoutTodo = [['day', awards.days[0]], ['week', awards.weeks[0]]]
+  /* The week's write-up only for a finished week (owner, 2026-12-14): the running week has a leader, not a standout. */
+  const standoutTodo = [['day', awards.days[0]], ['week', awards.weeks.find((w) => w.done)]]
     .filter(([, period]) => period?.winner)
     .map(([kind, period]) => ({ kind, period, id: `${kind}:${period.key}` }))
     .filter(({ kind, id, period }) => {
