@@ -70,7 +70,7 @@ async function main() {
 
   /* review: the assistant coach reads the draft before it is published. At the owner's request only for the bigger picture
      (the all-matches profiles and the 10-match blocks), not for a single match or day. */
-  async function ask(system, schema, prompt, body = null, { review = false } = {}) {
+  async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT } = {}) {
     if (!client) {
       console.log(prompt + phraseBlock());
       return null;
@@ -83,7 +83,7 @@ async function main() {
     for (let attempt = 1; ; attempt++) {
       const t0 = Date.now();
       /* The first draft thinks at full effort; a retry only fixes what was rejected, so it thinks less. */
-      const r = await callClaude(client, { model: MODEL, effort: attempt === 1 ? EFFORT : 'low', system, schema, prompt: prompt + phrases + note });
+      const r = await callClaude(client, { model: MODEL, effort: attempt === 1 ? effort : 'low', system, schema, prompt: prompt + phrases + note });
       const usage = r.usage;
       const data = autoFix(r.data);
       store = addUsage(store, week, usage, MODEL);
@@ -219,7 +219,8 @@ async function main() {
     const teamBefore = buildTeamMemory(HB, matches, m.timestamp);
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp, Object.fromEntries(m.ourPlayers.map((p) => [p.name, HB.roleOf(p)]))), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) });
     try {
-      const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body);
+      /* Medium thinking for a single match and a day (owner's choice, for speed); the bigger summaries keep EFFORT. */
+      const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body, { effort: 'medium' });
       if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
       console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`); save();
     } catch (error) { fail(`Match ${m.id}`, error); }
@@ -288,7 +289,7 @@ async function main() {
     const label = `יום המשחקים ${d.key}`;
     const body = dayPayload(d, label, buildMemory(HB, matches, store, games[0].timestamp, rolesOfDay), dayTeam && { memory: teamShown(dayTeam), learned: learnedFindings() }, games);
     try {
-      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body);
+      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { effort: 'medium' });
       if (result) store.days = { ...(store.days || {}), [d.key]: { ...result, key: d.key, matches: games.length } };
       console.log(`Day ${d.key} (${games.length} matches) done`); save();
     } catch (error) { fail(`Day ${d.key}`, error); }
