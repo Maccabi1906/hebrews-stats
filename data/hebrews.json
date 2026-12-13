@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-13T21:26:49Z",
+  "fetchedAt": "2026-12-13T21:29:59Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -485,7 +485,7 @@
         "matchId": "251342901830445",
         "timestamp": 1797196513,
         "timeAgo": {
-          "number": 7,
+          "number": 14,
           "unit": "minutes"
         },
         "clubs": {
@@ -1005,7 +1005,7 @@
         "matchId": "251366776470219",
         "timestamp": 1797195278,
         "timeAgo": {
-          "number": 28,
+          "number": 35,
           "unit": "minutes"
         },
         "clubs": {
@@ -2319,7 +2319,7 @@
         "matchId": "251480003340283",
         "timestamp": 1797189934,
         "timeAgo": {
-          "number": 1,
+          "number": 2,
           "unit": "hours"
         },
         "clubs": {
@@ -3797,7 +3797,7 @@
         "matchId": "251156597540411",
         "timestamp": 1797186456,
         "timeAgo": {
-          "number": 2,
+          "number": 3,
           "unit": "hours"
         },
         "clubs": {
@@ -7172,6 +7172,21 @@
       },
       {
         "rank": 20,
+        "clubId": "648626",
+        "clubName": "Pro II Jack",
+        "skillRating": "2556",
+        "wins": "230",
+        "ties": "20",
+        "losses": "27",
+        "gamesPlayed": "277",
+        "goals": "1173",
+        "goalsAgainst": "476",
+        "currentDivision": "2",
+        "regionId": 5457237,
+        "crest": "99160115"
+      },
+      {
+        "rank": 21,
         "clubId": "1836457",
         "clubName": "VINDICTA",
         "skillRating": "2555",
@@ -7184,21 +7199,6 @@
         "currentDivision": "1",
         "regionId": 1112101682,
         "crest": "99150509"
-      },
-      {
-        "rank": 21,
-        "clubId": "648626",
-        "clubName": "Pro II Jack",
-        "skillRating": "2555",
-        "wins": "229",
-        "ties": "20",
-        "losses": "27",
-        "gamesPlayed": "276",
-        "goals": "1170",
-        "goalsAgainst": "476",
-        "currentDivision": "2",
-        "regionId": 5457237,
-        "crest": "99160115"
       },
       {
         "rank": 22,
@@ -8014,13 +8014,13 @@
         "rank": 76,
         "clubId": "573437",
         "clubName": "Pasa 2",
-        "skillRating": "2464",
-        "wins": "185",
+        "skillRating": "2466",
+        "wins": "186",
         "ties": "17",
         "losses": "21",
-        "gamesPlayed": "223",
-        "goals": "746",
-        "goalsAgainst": "186",
+        "gamesPlayed": "224",
+        "goals": "750",
+        "goalsAgainst": "188",
         "currentDivision": "3",
         "regionId": 4407629,
         "crest": "99161011"
