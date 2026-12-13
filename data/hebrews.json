@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-13T20:13:17Z",
+  "fetchedAt": "2026-12-13T20:25:31Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -430,12 +430,12 @@
       {
         "name": "Biton1996",
         "proPos": "25",
-        "gamesPlayed": "17",
+        "gamesPlayed": "18",
         "goals": "13",
-        "assists": "13",
+        "assists": "15",
         "manOfTheMatch": "1",
-        "ratingAve": "7.6",
-        "prevGoals": "1",
+        "ratingAve": "7.7",
+        "prevGoals": "0",
         "favoritePosition": "forward"
       },
       {
@@ -485,7 +485,7 @@
         "matchId": "251322544940011",
         "timestamp": 1797192129,
         "timeAgo": {
-          "number": 11,
+          "number": 23,
           "unit": "minutes"
         },
         "clubs": {
@@ -923,7 +923,7 @@
         "matchId": "251286540580335",
         "timestamp": 1797191099,
         "timeAgo": {
-          "number": 28,
+          "number": 40,
           "unit": "minutes"
         },
         "clubs": {
@@ -1320,7 +1320,7 @@
         "matchId": "251480003340283",
         "timestamp": 1797189934,
         "timeAgo": {
-          "number": 47,
+          "number": 59,
           "unit": "minutes"
         },
         "clubs": {
@@ -4673,7 +4673,7 @@
         "matchId": "251018536940202",
         "timestamp": 1797182423,
         "timeAgo": {
-          "number": 2,
+          "number": 3,
           "unit": "hours"
         },
         "clubs": {
@@ -5224,11 +5224,11 @@
         "clubId": "1233654",
         "clubName": "123edc",
         "skillRating": "2186",
-        "wins": "1569",
+        "wins": "1572",
         "ties": "3",
         "losses": "14",
-        "gamesPlayed": "1586",
-        "goals": "6308",
+        "gamesPlayed": "1589",
+        "goals": "6317",
         "goalsAgainst": "70",
         "currentDivision": "1",
         "regionId": 5456198,
@@ -5313,14 +5313,14 @@
         "rank": 7,
         "clubId": "2351958",
         "clubName": "we767",
-        "skillRating": "1580",
-        "wins": "660",
+        "skillRating": "1523",
+        "wins": "662",
         "ties": "2",
-        "losses": "677",
-        "gamesPlayed": "1339",
-        "goals": "1980",
-        "goalsAgainst": "2031",
-        "currentDivision": "3",
+        "losses": "680",
+        "gamesPlayed": "1344",
+        "goals": "1986",
+        "goalsAgainst": "2040",
+        "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160624"
       },
@@ -6214,12 +6214,12 @@
         "clubId": "458866",
         "clubName": "Real QuebradaFC",
         "skillRating": "1561",
-        "wins": "243",
+        "wins": "244",
         "ties": "28",
-        "losses": "234",
-        "gamesPlayed": "505",
-        "goals": "768",
-        "goalsAgainst": "739",
+        "losses": "235",
+        "gamesPlayed": "507",
+        "goals": "771",
+        "goalsAgainst": "742",
         "currentDivision": "2",
         "regionId": 1162171698,
         "crest": "99090909"
@@ -6619,12 +6619,12 @@
         "clubId": "2486731",
         "clubName": "MGFT7",
         "skillRating": "1529",
-        "wins": "191",
+        "wins": "192",
         "ties": "20",
-        "losses": "215",
-        "gamesPlayed": "426",
-        "goals": "573",
-        "goalsAgainst": "643",
+        "losses": "216",
+        "gamesPlayed": "428",
+        "goals": "576",
+        "goalsAgainst": "646",
         "currentDivision": "3",
         "regionId": 1162171698,
         "crest": "99160929"
@@ -8028,6 +8028,21 @@
       },
       {
         "rank": 88,
+        "clubId": "36096",
+        "clubName": "International",
+        "skillRating": "2455",
+        "wins": "152",
+        "ties": "22",
+        "losses": "24",
+        "gamesPlayed": "198",
+        "goals": "592",
+        "goalsAgainst": "151",
+        "currentDivision": "3",
+        "regionId": 1112101682,
+        "crest": "99160306"
+      },
+      {
+        "rank": 89,
         "clubId": "2181632",
         "clubName": "RAMPAGE ESPORTS",
         "skillRating": "2454",
@@ -8042,7 +8057,7 @@
         "crest": "99150109"
       },
       {
-        "rank": 89,
+        "rank": 90,
         "clubId": "1615238",
         "clubName": "G3R M4FI4 ST4RZ",
         "skillRating": "2453",
@@ -8057,7 +8072,7 @@
         "crest": "99160122"
       },
       {
-        "rank": 90,
+        "rank": 91,
         "clubId": "201745",
         "clubName": "aurora cf",
         "skillRating": "2452",
@@ -8072,7 +8087,7 @@
         "crest": "99160724"
       },
       {
-        "rank": 91,
+        "rank": 92,
         "clubId": "2484",
         "clubName": "Phoenix Fire XI",
         "skillRating": "2452",
@@ -8087,7 +8102,22 @@
         "crest": "99160802"
       },
       {
-        "rank": 92,
+        "rank": 93,
+        "clubId": "573437",
+        "clubName": "Pasa 2",
+        "skillRating": "2451",
+        "wins": "183",
+        "ties": "17",
+        "losses": "21",
+        "gamesPlayed": "221",
+        "goals": "738",
+        "goalsAgainst": "183",
+        "currentDivision": "3",
+        "regionId": 4407629,
+        "crest": "99161011"
+      },
+      {
+        "rank": 94,
         "clubId": "50598",
         "clubName": "Goytre United",
         "skillRating": "2451",
@@ -8102,22 +8132,7 @@
         "crest": "99160708"
       },
       {
-        "rank": 93,
-        "clubId": "36096",
-        "clubName": "International",
-        "skillRating": "2450",
-        "wins": "151",
-        "ties": "22",
-        "losses": "24",
-        "gamesPlayed": "197",
-        "goals": "591",
-        "goalsAgainst": "151",
-        "currentDivision": "3",
-        "regionId": 1112101682,
-        "crest": "99160306"
-      },
-      {
-        "rank": 94,
+        "rank": 95,
         "clubId": "11973",
         "clubName": "Sudan 249",
         "skillRating": "2450",
@@ -8132,7 +8147,7 @@
         "crest": "99160602"
       },
       {
-        "rank": 95,
+        "rank": 96,
         "clubId": "484",
         "clubName": "BROTHERHOOD FC",
         "skillRating": "2450",
@@ -8147,7 +8162,7 @@
         "crest": "99160218"
       },
       {
-        "rank": 96,
+        "rank": 97,
         "clubId": "1060199",
         "clubName": "CLAWS",
         "skillRating": "2449",
@@ -8162,7 +8177,7 @@
         "crest": "99160622"
       },
       {
-        "rank": 97,
+        "rank": 98,
         "clubId": "423902",
         "clubName": "EIite",
         "skillRating": "2449",
@@ -8175,21 +8190,6 @@
         "currentDivision": "3",
         "regionId": 4543827,
         "crest": "99161024"
-      },
-      {
-        "rank": 98,
-        "clubId": "573437",
-        "clubName": "Pasa 2",
-        "skillRating": "2448",
-        "wins": "182",
-        "ties": "17",
-        "losses": "21",
-        "gamesPlayed": "220",
-        "goals": "733",
-        "goalsAgainst": "179",
-        "currentDivision": "3",
-        "regionId": 4407629,
-        "crest": "99161011"
       },
       {
         "rank": 99,
