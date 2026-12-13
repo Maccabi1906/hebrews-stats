@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-13T21:16:40Z",
+  "fetchedAt": "2026-12-13T21:22:58Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -485,7 +485,7 @@
         "matchId": "251342901830445",
         "timestamp": 1797196513,
         "timeAgo": {
-          "number": 1,
+          "number": 7,
           "unit": "minutes"
         },
         "clubs": {
@@ -1005,7 +1005,7 @@
         "matchId": "251366776470219",
         "timestamp": 1797195278,
         "timeAgo": {
-          "number": 21,
+          "number": 28,
           "unit": "minutes"
         },
         "clubs": {
@@ -5477,13 +5477,13 @@
         "rank": 7,
         "clubId": "2351958",
         "clubName": "we767",
-        "skillRating": "1568",
+        "skillRating": "1507",
         "wins": "670",
         "ties": "2",
-        "losses": "690",
-        "gamesPlayed": "1362",
+        "losses": "692",
+        "gamesPlayed": "1364",
         "goals": "2010",
-        "goalsAgainst": "2070",
+        "goalsAgainst": "2076",
         "currentDivision": "5",
         "regionId": 4281153,
         "crest": "99160624"
@@ -7187,6 +7187,21 @@
       },
       {
         "rank": 21,
+        "clubId": "648626",
+        "clubName": "Pro II Jack",
+        "skillRating": "2555",
+        "wins": "229",
+        "ties": "20",
+        "losses": "27",
+        "gamesPlayed": "276",
+        "goals": "1170",
+        "goalsAgainst": "476",
+        "currentDivision": "2",
+        "regionId": 5457237,
+        "crest": "99160115"
+      },
+      {
+        "rank": 22,
         "clubId": "421098",
         "clubName": "S P U R S",
         "skillRating": "2555",
@@ -7199,21 +7214,6 @@
         "currentDivision": "1",
         "regionId": 1296384306,
         "crest": "99160823"
-      },
-      {
-        "rank": 22,
-        "clubId": "648626",
-        "clubName": "Pro II Jack",
-        "skillRating": "2552",
-        "wins": "228",
-        "ties": "20",
-        "losses": "27",
-        "gamesPlayed": "275",
-        "goals": "1166",
-        "goalsAgainst": "475",
-        "currentDivision": "2",
-        "regionId": 5457237,
-        "crest": "99160115"
       },
       {
         "rank": 23,
