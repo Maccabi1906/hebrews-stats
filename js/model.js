@@ -75,10 +75,13 @@
 
   /*
    * The "day" a match belongs to, for the day's standout and the day's matches: a session (matches less than 3 hours apart) is one day,
-   * and it takes the calendar date (Israel time) on which most of its matches were played. A session that starts at 23:00 and runs past
-   * midnight is therefore one day, not two halves that are each too short for a standout.
+   * and it takes the date (Israel time) on which it started (owner, 2026-12-13: matches after midnight belong to the day before). A session
+   * that starts at 23:00 and runs past midnight is therefore one day, not two halves. A session that starts before 06:00 belongs to the
+   * day before as well. The old rule (the date of most of its matches) gave a late-night session and the next evening's session the same
+   * date, so two sessions were merged and nobody had played every match of that "day".
    */
   const SESSION_GAP_SECONDS = 3 * 3600;
+  const SESSION_DAY_CUTOFF_SECONDS = 6 * 3600;  /* same as DAY_CUTOFF_HOURS in performance.js */
   const israelDate = (ts) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts * 1000));
   function assignDays(matches) {
     const byTime = [...matches].sort((a, b) => a.timestamp - b.timestamp);
@@ -89,9 +92,7 @@
     }, []);
     const dayOf = new Map();
     sessions.forEach((session) => {
-      const counts = session.reduce((c, m) => { const d = israelDate(m.timestamp); return { ...c, [d]: (c[d] || 0) + 1 }; }, {});
-      /* Most matches decide; on a tie, the later date (the session ran into it). */
-      const day = Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0][0];
+      const day = israelDate(session[0].timestamp - SESSION_DAY_CUTOFF_SECONDS);
       session.forEach((m) => dayOf.set(m, day));
     });
     return matches.map((m) => ({ ...m, day: dayOf.get(m) }));

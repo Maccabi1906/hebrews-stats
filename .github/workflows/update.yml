@@ -5,6 +5,9 @@ name: Update stats
 on:
   schedule:
     - cron: "*/10 * * * *"
+    # Nightly recheck at 02:00 Israel time (owner, 2026-12-13): fresh data, then the summary job always runs, so the previous
+    # day's standout and day summary include the matches played after midnight (they belong to the day the session started).
+    - cron: "0 0 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -65,6 +68,10 @@ jobs:
           # A failure here must not stop the deploy below.
           # A crash is shown as a warning (it once hid a missing package for hours: no summaries were started).
           pending=$(node scripts/pending-summary.mjs) || { echo "::warning::pending-summary.mjs failed; no summary started this run"; pending=no; }
+          if [ "${{ github.event.schedule }}" = "0 0 * * *" ]; then
+            pending=yes
+            echo "Nightly recheck of the previous day"
+          fi
           if [ "$pending" = "yes" ]; then
             # Do not pile up runs, and do not retry every 10 minutes after repeated failures (for example a used-up quota):
             # wait while a summary run is in progress, and for an hour after 3 failed runs in a row.
