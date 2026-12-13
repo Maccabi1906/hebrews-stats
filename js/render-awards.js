@@ -420,7 +420,7 @@
         if (!a) return;
         e.preventDefault();
         show(`d:${a.dataset.coachDay}`);
-        $('#coach-days').scrollIntoView({ block: 'start' });
+        $('#daily').scrollIntoView({ block: 'start' });
       });
       show((list.find((p) => p.summary) || list[0]).id);
     };

@@ -52,6 +52,7 @@
     <div class="wrap nav-inner">
       <a href="#matches"><img class="nav-ic" src="assets/icons/matches.webp" width="160" height="160" alt="">משחקים</a>
       <a href="#awards"><img class="nav-ic" src="assets/icons/awards.webp" width="160" height="160" alt="">מצטיינים</a>
+      <a href="#daily"><img class="nav-ic" src="assets/icons/coach.webp" width="160" height="160" alt="">הסיכום היומי</a>
       <a href="#overview"><img class="nav-ic" src="assets/icons/overview.webp" width="160" height="160" alt="">סקירה</a>
       <a href="#coach"><img class="nav-ic" src="assets/icons/coach.webp" width="160" height="160" alt="">דברי המאמן</a>
       <a href="#standings"><img class="nav-ic" src="assets/icons/standings.webp" width="160" height="160" alt="">מיקום</a>
@@ -103,6 +104,19 @@
       <div id="awards-formula"></div>
     </section>
 
+    <section class="section wrap" id="daily" aria-labelledby="daily-h">
+      <header class="section-head">
+        <h2 id="daily-h"><img class="ic3d" src="assets/icons/coach.webp" width="160" height="160" alt="" loading="lazy">הסיכום היומי</h2>
+        <p class="section-sub">המאמן על כל יום משחקים: הסיפור של היום, מה לשמר ומה לתקן, ומילה לכל שחקן. כל הימים הקודמים כאן.</p>
+      </header>
+      <div class="panel aw-rank" id="coach-days">
+        <div class="cs-head"><p class="cs-sub">המאמן על יום משחקים אחד, אחרי שהוא נגמר (שלוש שעות בלי משחק). בחרו יום:</p></div>
+        <div class="aw-chips" id="days-chips" role="group" aria-label="בחירת יום"></div>
+        <div id="days-summary"></div>
+        <div id="days-table"></div>
+      </div>
+    </section>
+
     <section class="section wrap" id="overview" aria-labelledby="overview-h">
       <div class="section-head">
         <h2 id="overview-h"><img class="ic3d" src="assets/icons/overview.webp" width="160" height="160" alt="" loading="lazy">סקירת המועדון</h2>
@@ -114,7 +128,7 @@
     <section class="section wrap" id="coach" aria-labelledby="coach-h">
       <header class="section-head">
         <h2 id="coach-h"><img class="ic3d" src="assets/icons/coach.webp" width="160" height="160" alt="" loading="lazy">דברי המאמן</h2>
-        <p class="section-sub">תוכנית המשחק של המאמן ועוזר המאמן, ושלושה סיכומים של המאמן, כל אחד על תקופה אחרת: כל המשחקים עד עכשיו, יום משחקים אחד, וכל 10 משחקים.</p>
+        <p class="section-sub">תוכנית המשחק של המאמן ועוזר המאמן, וסיכומי המאמן על תקופות ארוכות: כל המשחקים עד עכשיו וכל 10 משחקים. הסיכום של כל יום נמצא בקטגוריה "הסיכום היומי".</p>
       </header>
       <div class="panel cp" id="coach-plan-panel">
         <div class="cs-head"><h3>תוכנית המשחק</h3><p class="cs-sub" id="coach-plan-sub">המאמן ועוזר המאמן קובעים יחד מי משחק איפה, איך בונים את המשחק ודרך מי. מתעדכן כל 30 משחקים.</p></div>
@@ -123,12 +137,6 @@
       <div class="panel cp">
         <div class="cs-head"><h3>סיכום כל המשחקים</h3><p class="cs-sub" id="coach-profiles-sub">איך המאמן רואה את הקבוצה ואת כל שחקן, מכל המשחקים עד עכשיו. מתעדכן כל 15 משחקים.</p></div>
         <div id="coach-profiles"></div>
-      </div>
-      <div class="panel aw-rank" id="coach-days">
-        <div class="cs-head"><h3>הסיכום היומי</h3><p class="cs-sub">המאמן על יום משחקים אחד, אחרי שהוא נגמר (שלוש שעות בלי משחק). בחרו יום:</p></div>
-        <div class="aw-chips" id="days-chips" role="group" aria-label="בחירת יום"></div>
-        <div id="days-summary"></div>
-        <div id="days-table"></div>
       </div>
       <div class="panel aw-rank" id="coach-blocks">
         <div class="cs-head"><h3>סיכום כל 10 משחקים</h3><p class="cs-sub">המאמן על כל עשרה משחקי ליגה ופלייאוף. בחרו בלוק:</p></div>

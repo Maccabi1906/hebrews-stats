@@ -239,7 +239,7 @@
     const coach = daySum
       ? `<div class="today-coach">${window.HB.coachByline()}<b class="today-coach-head">${esc(daySum.headline)}</b>
           ${daySum.keep || daySum.fix ? `<div class="ms-keepfix">${daySum.keep ? `<p><b>לשמר:</b> ${esc(daySum.keep)}</p>` : ''}${daySum.fix ? `<p><b>לתקן:</b> ${esc(daySum.fix)}</p>` : ''}</div>` : ''}
-          <p><a class="link-btn" href="#coach-days" data-coach-day="${esc(day)}">לסיכום המלא של היום, עם כל שחקן ←</a></p></div>`
+          <p><a class="link-btn" href="#daily" data-coach-day="${esc(day)}">לסיכום המלא של היום, עם כל שחקן ←</a></p></div>`
       : `<p class="today-note">סיכום היום של המאמן ייכתב כשיום המשחקים ייגמר (שלוש שעות בלי משחק).</p>`;
     root.innerHTML = `${star}${coach}<ol class="today-list">${rows}</ol>`;
   }
