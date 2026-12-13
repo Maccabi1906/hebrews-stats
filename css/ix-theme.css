@@ -827,3 +827,12 @@ span.rating.r-high { color: var(--ix-lime); }
 span.rating.r-mid { color: var(--ix-cyan-2); }
 span.rating.r-low { color: var(--ix-red); }
 .rung.is-best .rung-num { color: var(--ix-cyan-2); }
+
+/* matches archive by gaming day (owner, 2026-12-13) */
+.m-days { margin-block: .6rem .4rem; }
+.m-days .aw-chip .count { opacity: .65; font-size: .85em; margin-inline-start: .2rem; }
+.m-days .aw-chip:disabled { opacity: .35; cursor: default; }
+.match-list > .m-dayhead { list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; padding: .9rem .2rem .4rem; margin-block-start: .4rem; border-block-end: 1px solid var(--ix-line); }
+.match-list > .m-dayhead:first-child { margin-block-start: 0; }
+.match-list > .m-dayhead b { font-size: 1rem; color: var(--ix-text); }
+.match-list > .m-dayhead span { font-size: .8rem; color: var(--ix-text-3); }

@@ -130,11 +130,35 @@
     </li>`;
   }
 
-  function renderMatchList(matches, type) {
-    const list = type === 'all' ? matches : matches.filter((m) => m.type === type);
-    $('#match-list').innerHTML = list.length
-      ? list.map(matchItem).join('')
-      : '<li class="empty">אין משחקים מהסוג הזה בארכיון.</li>';
+  /* The archive by gaming day (owner, 2026-12-13): pick one day or see every day, each with its own header. */
+  const filter = { type: 'all', day: 'all' };
+  const DAY_FMT = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+  const cnt = (k, one, many) => (k === 1 ? `${one} אחד` : `${fmt(k)} ${many}`);
+  const dayName = (key) => DAY_FMT.format(new Date(`${key}T12:00:00Z`));
+  function dayHead(day, list) {
+    const n = (r) => list.filter((m) => m.result === r).length;
+    const gf = list.reduce((t, m) => t + m.gf, 0);
+    const ga = list.reduce((t, m) => t + m.ga, 0);
+    return `<li class="m-dayhead"><b>${esc(dayName(day))}</b>
+      <span>${fmt(list.length)} ${list.length === 1 ? 'משחק' : 'משחקים'} · ${cnt(n('W'), 'ניצחון', 'ניצחונות')}, ${fmt(n('D'))} תיקו, ${cnt(n('L'), 'הפסד', 'הפסדים')} · שערים <bdi dir="ltr">${fmt(gf)}–${fmt(ga)}</bdi></span></li>`;
+  }
+  function renderMatchList(matches, type = filter.type, day = filter.day) {
+    filter.type = type; filter.day = day;
+    const list = matches.filter((m) => (type === 'all' || m.type === type) && (day === 'all' || m.day === day));
+    if (!list.length) { $('#match-list').innerHTML = '<li class="empty">אין משחקים כאלה בארכיון.</li>'; return; }
+    const days = [...new Set(list.map((m) => m.day))];
+    $('#match-list').innerHTML = days.map((d) => {
+      const dl = list.filter((m) => m.day === d);
+      return dayHead(d, dl) + dl.map(matchItem).join('');
+    }).join('');
+  }
+  function renderDayChips(matches) {
+    const root = $('#match-days');
+    if (!root) return;
+    const days = [...new Set(matches.map((m) => m.day))];
+    const count = (d) => matches.filter((m) => m.day === d && (filter.type === 'all' || m.type === filter.type)).length;
+    root.innerHTML = `<button type="button" class="aw-chip" data-day="all" aria-pressed="${filter.day === 'all'}">כל הימים</button>${
+      days.map((d) => `<button type="button" class="aw-chip" data-day="${esc(d)}" aria-pressed="${filter.day === d}"${count(d) ? '' : ' disabled'}>${esc(dayName(d))} <span class="count">${fmt(count(d))}</span></button>`).join('')}`;
   }
 
   function renderMatches(matches) {
@@ -166,8 +190,16 @@
       if (!btn) return;
       tabRoot.querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
       renderMatchList(matches, btn.dataset.type);
+      renderDayChips(matches);
     });
-    renderMatchList(matches, 'all');
+    $('#match-days').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-day]');
+      if (!b || b.disabled) return;
+      renderMatchList(matches, filter.type, b.dataset.day);
+      renderDayChips(matches);
+    });
+    renderMatchList(matches, 'all', 'all');
+    renderDayChips(matches);
 
     $('#match-list').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-group]');
@@ -193,7 +225,8 @@
     setView('all');
     if (!$(`#match-${CSS.escape(id)}`)) {
       $('#match-tabs').querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === 'all')));
-      renderMatchList(matches, 'all');
+      renderMatchList(matches, 'all', 'all');
+      renderDayChips(matches);
     }
     const item = $(`#match-${CSS.escape(id)}`);
     if (!item) return;
