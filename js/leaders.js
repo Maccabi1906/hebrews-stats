@@ -9,9 +9,9 @@
   const { esc, fmt } = window.HB;
 
   const MIN_SHARE_OF_CLUB_GAMES = 1 / 3; /* rate cards: play at least a third of the club's games */
-  const PRIOR_GAMES = 50;
-  const PRIOR_PASSES = 500;
-  const PRIOR_TACKLES = 100;
+  const PRIOR_GAMES_EA = 50;
+  const PRIOR_PASSES_EA = 500;
+  const PRIOR_TACKLES_EA = 100;
   const PRIOR_RECENT_GAMES = 5;          /* our index over the stored matches, like the week's standout */
 
   const sum = (rows, fn) => rows.reduce((s, r) => s + fn(r), 0);
@@ -24,9 +24,33 @@
     return rows.reduce((best, r) => (best === null || score(r) > score(best) ? r : best), null);
   }
 
+  /* Priors for the stored matches (tens of games, not hundreds): the same idea at the scale of the sample. */
+  const STORED_PRIOR = { games: 5, passes: 100, tackles: 20 };
+
+  /** The squad in the shape buildLeaders reads, from our stored league and playoff matches (not EA's career totals). */
+  function storedSquad(squad, matches) {
+    const by = new Map();
+    matches.forEach((m) => m.ourPlayers.filter((l) => (l.secondsPlayed || 0) > 0).forEach((l) => {
+      const r = by.get(l.name) || { tag: l.name, games: 0, wins: 0, goals: 0, assists: 0, motm: 0, pm: 0, pa: 0, tm: 0, ta: 0 };
+      r.games += 1; r.wins += m.result === 'W' ? 1 : 0; r.goals += l.goals || 0; r.assists += l.assists || 0; r.motm += l.mom ? 1 : 0;
+      r.pm += l.passesmade || 0; r.pa += l.passattempts || 0; r.tm += l.tacklesmade || 0; r.ta += l.tackleattempts || 0;
+      by.set(l.name, r);
+    }));
+    return [...by.values()].map((r) => ({
+      tag: r.tag, proName: squad.find((p) => p.tag === r.tag)?.proName || window.HB.displayName?.(r.tag) || r.tag,
+      games: r.games, goals: r.goals, assists: r.assists, motm: r.motm,
+      winRate: Math.round((r.wins / r.games) * 100),
+      passesMade: r.pm, passPct: r.pa ? (r.pm / r.pa) * 100 : 0,
+      tackles: r.tm, tacklePct: r.ta ? (r.tm / r.ta) * 100 : 0,
+    }));
+  }
+
   /** Every leader card as {label, value, name, note, tip}. Pure, so it can be tested apart from the page. */
-  function buildLeaders(squad, club, matches) {
-    if (!squad.length) return [];
+  function buildLeaders(squad, club, matches, prior) {
+    if (!squad.length) return { cards: [], minGames: 0 };
+    const PRIOR_GAMES = prior?.games ?? PRIOR_GAMES_EA;
+    const PRIOR_PASSES = prior?.passes ?? PRIOR_PASSES_EA;
+    const PRIOR_TACKLES = prior?.tackles ?? PRIOR_TACKLES_EA;
     const clubGames = club.games || Math.max(...squad.map((p) => p.games));
     const minGames = Math.ceil(clubGames * MIN_SHARE_OF_CLUB_GAMES);
     const pool = squad.filter((p) => p.games >= minGames);
@@ -106,8 +130,26 @@
     'דירוג הביצוע שלנו': 'rating', 'דיוק מסירות': 'pass', 'הצלחת תיקולים': 'tackle', 'שחקן המשחק': 'motm',
   };
 
+  /* Default: what we collected from our stored league and playoff matches (owner, 2026-12-13).
+     EA's all-time club numbers are one tap away. */
+  const SCOPES = [['stored', 'מהמשחקים שלנו'], ['ea', 'EA, כל הזמנים']];
+  let scope = 'stored';
   function renderLeaders(squad, club, matches) {
-    const { cards, minGames } = buildLeaders(squad, club, matches);
+    const tabs = document.getElementById('records-scope');
+    if (tabs && !tabs.dataset.bound) {
+      tabs.dataset.bound = '1';
+      tabs.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-lscope]');
+        if (!b || b.dataset.lscope === scope) return;
+        scope = b.dataset.lscope;
+        renderLeaders(squad, club, matches);
+      });
+    }
+    if (tabs) tabs.innerHTML = SCOPES.map(([k, l]) => `<button role="tab" class="tab" aria-selected="${k === scope}" data-lscope="${k}">${l}</button>`).join('');
+    const stored = scope === 'stored';
+    const rows = stored ? storedSquad(squad, matches || []) : squad;
+    const base = stored ? { games: (matches || []).length, wins: (matches || []).filter((m) => m.result === 'W').length } : club;
+    const { cards, minGames } = buildLeaders(rows, base, matches, stored ? STORED_PRIOR : null);
     document.getElementById('leaders').innerHTML = cards.map((c) => `<div class="leader" data-tip="${esc(c.tip)}" tabindex="0">
       ${ICON[c.label] ? `<img class="leader-ic" src="assets/icons/lead-${ICON[c.label]}.webp" width="160" height="160" alt="" loading="lazy">` : ''}
       <span class="leader-cat">${esc(c.label)}</span>
@@ -117,9 +159,13 @@
     </div>`).join('');
     const sub = document.getElementById('records-sub');
     if (sub) {
-      sub.textContent = `סך שערים ובישולים לכל אורך הדרך. שאר הכרטיסים לא סופרים נתון יבש: הם משוקללים לפי כמות המשחקים, ונכנס אליהם רק מי ששיחק לפחות שליש ממשחקי הקבוצה (${fmt(minGames)} משחקים). לחיצה על כרטיס מסבירה איך הוא מחושב.`;
+      sub.textContent = stored
+        ? `מתוך ${fmt((matches || []).length)} משחקי הליגה והפלייאוף השמורים אצלנו. הכרטיסים משוקללים לפי כמות המשחקים, ונכנס אליהם רק מי ששיחק לפחות שליש מהמשחקים (${fmt(minGames)}). לחיצה על כרטיס מסבירה איך הוא מחושב.`
+        : `נתוני EA של המועדון מכל הזמנים. סך שערים ובישולים לכל אורך הדרך. שאר הכרטיסים לא סופרים נתון יבש: הם משוקללים לפי כמות המשחקים, ונכנס אליהם רק מי ששיחק לפחות שליש ממשחקי הקבוצה (${fmt(minGames)} משחקים). לחיצה על כרטיס מסבירה איך הוא מחושב.`;
     }
-    document.getElementById('ga-chart').innerHTML = window.HB.goalsAssistsChart(squad);
+    document.getElementById('ga-chart').innerHTML = window.HB.goalsAssistsChart(rows);
+    const cap = document.getElementById('ga-cap');
+    if (cap) cap.textContent = stored ? 'שערים ובישולים לכל שחקן, במשחקים השמורים' : 'שערים ובישולים לכל שחקן, כל הזמנים (EA)';
   }
 
   window.HB = Object.assign(window.HB, { buildLeaders, renderLeaders });
