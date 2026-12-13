@@ -345,17 +345,28 @@
     const pr = key && all[key];
     if (!pr) { root.innerHTML = '<p class="aw-nosum">פרופיל השחקנים של המאמן ייכתב אחרי 15 משחקים, ויתעדכן כל 15 משחקים.</p>'; return; }
     const pts = (title, items, cls) => (items?.length ? `<div class="cp-pts ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
+    /* Targets until the next assessment: where it stands now and where it should be. */
+    const goalList = (goals) => (goals?.length ? `<ul class="pg-goals">${goals.map((g) => `<li><span>${esc(g.measure)}</span> <b>עכשיו <bdi>${g.from ?? '?'}</bdi> · יעד <bdi>${g.target}</bdi></b></li>`).join('')}</ul>` : '');
+    const nextAt = pr.matches + (pr.every || 15);
+    const gc = pr.goalCheck;
+    const checkRow = (g, who) => `<li class="${g['תוצאה'] === 'הושג' ? 'pg-met' : 'pg-miss'}">${who ? `<b>${who}</b> ` : ''}${esc(g['מדד'])}: יעד <bdi>${g['יעד']}</bdi>, בפועל <bdi>${g['בפועל'] ?? '?'}</bdi> · ${esc(g['תוצאה'])}</li>`;
+    const lastGoals = gc && (gc['קבוצה'].length || gc['שחקנים'].length) ? `<details class="cs-rank pg-check" open><summary>היעדים מההערכה הקודמת (${gc['משחקים מאז ההערכה הקודמת']} משחקים מאז)</summary>
+        ${pr.period?.lastGoals ? `<p>${esc(pr.period.lastGoals)}</p>` : ''}
+        <ul>${gc['קבוצה'].map((g) => checkRow(g, 'הקבוצה')).join('')}${gc['שחקנים'].map((g) => checkRow(g, playerBtn(squad, g['שם']))).join('')}</ul></details>` : '';
+    const period = pr.period ? `<div class="cp-pts cp-conc pg-period"><h5>עד ההערכה הבאה (אחרי ${nextAt} משחקים)</h5><p>${esc(pr.period.trend || '')}</p>${goalList(pr.period.teamGoals)}</div>` : '';
     const players = (pr.players || []).map((p) => `<article class="cp-player">
         <header>${window.HB.avatarHtml(p.name, 'cp-av')}<div><h4>${playerBtn(squad, p.name)}</h4><span class="aw-pos">${esc(p.position)}</span></div></header>
         <p class="cp-profile">${esc(p.profile)}</p>
         <p class="cp-why">${esc(p.positionWhy)}</p>
-        ${pts('חוזקות', p.strengths, 'aw-plus')}${pts('חולשות שחוזרות', p.weaknesses, 'aw-minus')}${pts('להתמקד בעכשיו', p.focus, 'aw-focus')}
+        ${pts('חוזקות', p.strengths, 'aw-plus')}${pts('חולשות שחוזרות', p.weaknesses, 'aw-minus')}${p.trend ? `<div class="cp-pts aw-focus"><h5>מה אני רוצה לראות עד ההערכה הבאה</h5><p>${esc(p.trend)}</p>${goalList(p.goals)}</div>` : pts('להתמקד בעכשיו', p.focus, 'aw-focus')}
       </article>`).join('');
     $('#coach-profiles-sub').textContent = `איך המאמן רואה את הקבוצה ואת כל שחקן, מכל ${pr.matches} המשחקים עד הסיכום. מתעדכן כל 15 משחקים, והבא ייכתב אחרי ${(Math.floor(pr.matches / 15) + 1) * 15} משחקים.`;
     root.innerHTML = `${window.HB.coachByline()}
       <h3 class="cp-head">${esc(pr.headline)}</h3>
       <p class="aw-small">פרופיל אחרי ${fmt(pr.matches)} משחקים. ${esc(pr.sample || '')}</p>
+      ${lastGoals}
       ${identity(pr.identity, pts)}
+      ${period}
       ${pts('המסקנות שלי', pr.conclusions, 'cp-conc')}
       <div class="cp-build">
         <div><h5>התקפה</h5><p>${esc(pr.build?.attack || '')}</p></div>

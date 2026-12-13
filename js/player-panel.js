@@ -99,14 +99,14 @@
     /* One main card: the weekly report when he is in it, otherwise the latest 10-match summary (they cover the same games). */
     /* The coach's profile of him comes first when there is one: it is built from every match. */
     const main = profile
-      ? { label: `איך המאמן רואה אותו (אחרי ${fmt(profile.s.matches)} משחקים)`, me: { conclusion: `${profile.me.profile} ${profile.me.position ? `העמדה שלו: ${profile.me.position}.` : ''}`, strengths: profile.me.strengths, critique: profile.me.weaknesses, focus: profile.me.focus } }
+      ? { label: `איך המאמן רואה אותו (אחרי ${fmt(profile.s.matches)} משחקים)`, me: { conclusion: `${profile.me.profile} ${profile.me.position ? `העמדה שלו: ${profile.me.position}.` : ''}`, strengths: profile.me.strengths, critique: profile.me.weaknesses, focusLabel: 'עד ההערכה הבאה', focus: profile.me.trend ? [profile.me.trend, ...(profile.me.goals || []).map((g) => `יעד: ${g.measure}, מ-${g.from ?? '?'} ל-${g.target}`)] : profile.me.focus } }
       : week
       ? { label: `הדוח השבועי (${DAY.format(new Date(`${week.s.from}T12:00:00Z`))} עד ${DAY.format(new Date(`${week.s.to}T12:00:00Z`))})`, me: week.me }
       : block ? { label: `סיכום משחקים ${fmt(block.s.first)}–${fmt(block.s.last)}`, me: block.me } : null;
     const mainCard = main ? `<article class="pp-cw"><h4>${main.label}</h4><p class="pp-cw-main">${esc(main.me.conclusion)}</p>
       ${list('pp-cw-plus', 'חוזקות', fresh(main.me.strengths, main.me.conclusion))}
       ${list('pp-cw-minus', 'מה לתקן', fresh(main.me.critique, main.me.conclusion))}
-      ${list('pp-cw-focus', 'משימות לשבוע הבא', main.me.focus)}
+      ${list('pp-cw-focus', main.me.focusLabel || 'משימות לשבוע הבא', main.me.focus)}
       ${main.me.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(main.me.role)}</p>` : ''}</article>` : '';
     /* The latest match adds one line of its own: the verdict on that game. */
     const matchLine = match ? `<p class="pp-cw-match"><b>במשחק האחרון עם סיכום (${esc(match.s.headline || '')}):</b> ${esc(match.me.verdict)}</p>` : '';

@@ -28,6 +28,7 @@ import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, ST
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
 import { positionCompare, partnerships } from './position-compare.mjs';
+import { goalMenu, goalCheck, measureNow } from './period-goals.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -62,6 +63,23 @@ async function main() {
   const matches = loadMatches(HB);
   /* Fair comparison within each position (weighted by matches played) and partnerships, for the profiles and the game plan. */
   const fairCompare = (ms) => ({ 'השוואה בתוך העמדה (משוקלל לפי מספר המשחקים)': positionCompare(HB, ms), 'שיתופי פעולה (זוגות ששיחקו יחד)': partnerships(HB, ms) });
+  const periodChecks = (data, menu) => {
+    const out = [];
+    if (/(?:ב|ל)?משחק(?:ים)? (?:הבא|הקרוב|הבאים)/.test(JSON.stringify(data))) out.push('זו הערכה של תקופה: אין "במשחק הבא" או "במשחק הקרוב". כתוב מגמה ויעד עד ההערכה הבאה');
+    if (menu && menu !== true) {
+      for (const p of data.players || []) for (const g of p.goals || []) {
+        const opt = menu['שחקנים'].find((x) => x['שם'] === p.name)?.['יעדים אפשריים'].find((o) => o['מדד'] === g.measure);
+        if (!opt) out.push(`אצל ${p.name} היעד "${g.measure}" לא נמצא ב"יעדים אפשריים" שלו. בחר מדד מהרשימה שלו`);
+        else if (opt['יעד אפשרי להערכה הבאה'] !== g.target) out.push(`אצל ${p.name} היעד ב"${g.measure}" צריך להיות בדיוק ${opt['יעד אפשרי להערכה הבאה']}`);
+      }
+      for (const g of data.period?.teamGoals || []) {
+        const opt = menu['קבוצה'].find((o) => o['מדד'] === g.measure);
+        if (!opt) out.push(`היעד הקבוצתי "${g.measure}" לא נמצא ב"יעדים אפשריים" של הקבוצה`);
+        else if (opt['יעד אפשרי להערכה הבאה'] !== g.target) out.push(`היעד הקבוצתי ב"${g.measure}" צריך להיות בדיוק ${opt['יעד אפשרי להערכה הבאה']}`);
+      }
+    }
+    return out;
+  };
   const opponentNames = [...new Set(matches.map((m) => m.opponent?.name).filter(Boolean))];
   let store = readStore();
   const week = weekKey();
@@ -73,7 +91,7 @@ async function main() {
 
   /* review: the assistant coach reads the draft before it is published. At the owner's request only for the bigger picture
      (the all-matches profiles and the 10-match blocks), not for a single match or day. */
-  async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT } = {}) {
+  async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT, period = null } = {}) {
     if (!client) {
       console.log(prompt + phraseBlock());
       return null;
@@ -95,6 +113,8 @@ async function main() {
       const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames)];
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
+      /* A period assessment (profile, plan) talks about the period until the next one, never the next match, and its targets are the menu's. */
+      if (period) periodChecks(data, period).forEach((u) => bad.push(u));
       if (body) {
         unsupportedClaims(data, body).forEach((u) => bad.push(u));
         reviewChecks(data, body).forEach((u) => bad.push(u));
@@ -247,10 +267,20 @@ async function main() {
     const rows = HB.playerPeriod(matches).filter((r) => r.games >= 3);
     const period = { matches: matches.length, rows, winner: null };
     const team = buildTeamMemory(HB, matches);
-    const body = { ...profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), ...fairCompare(matches) };
+    /* The previous assessment: the one before this key (a rewrite of the same key looks at the one before it). */
+    const prevProfile = Object.values(store.profiles || {}).filter((p) => (p.matches || 0) < matches.length && String(p.key) !== String(profileKey)).sort((a, b) => b.matches - a.matches)[0];
+    const menu = goalMenu(HB, matches, PROFILE_EVERY);
+    const check = goalCheck(HB, matches, prevProfile);
+    const body = { ...profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), ...fairCompare(matches),
+      [`יעדים אפשריים להערכה הבאה (אחרי עוד ${PROFILE_EVERY} משחקים)`]: menu, ...(check ? { 'היעדים מההערכה הקודמת': check } : {}) };
     try {
-      const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body, { review: true });
-      if (result) store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length } };
+      const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body, { review: true, period: menu });
+      if (result) {
+        /* Each target keeps where it started, so the next assessment can say how far it moved. */
+        (result.players || []).forEach((p) => (p.goals || []).forEach((g) => { g.from = measureNow(menu, p.name, g.measure); }));
+        (result.period?.teamGoals || []).forEach((g) => { g.from = measureNow(menu, null, g.measure); });
+        store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length, every: PROFILE_EVERY, ...(check ? { goalCheck: check } : {}) } };
+      }
       console.log(`Profiles after ${matches.length} matches done`); save();
     } catch (error) { fail('Profiles', error); }
   }
@@ -276,7 +306,7 @@ async function main() {
       const proposal = await ask(PLAN_ASSISTANT_OPEN, PlanProposalSchema, sheet);
       const reply = proposal && await ask(PLAN_COACH_REPLY(PERSONA), PlanReplySchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}`);
       const rebuttal = reply && await ask(PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, `${sheet}\n\nההצעה שלך:\n${JSON.stringify(proposal)}\n\nהתשובה של המאמן:\n${JSON.stringify(reply)}`);
-      const result = rebuttal && await ask(PLAN_COACH_DECIDE(PERSONA), PlanSchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}\n\nהתשובה שלך:\n${JSON.stringify(reply)}\n\nהתשובה של העוזר:\n${JSON.stringify(rebuttal)}`, base);
+      const result = rebuttal && await ask(PLAN_COACH_DECIDE(PERSONA), PlanSchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}\n\nהתשובה שלך:\n${JSON.stringify(reply)}\n\nהתשובה של העוזר:\n${JSON.stringify(rebuttal)}`, base, { period: true });
       if (result) store.plans = { ...(store.plans || {}), [planTodo.version]: { ...result, version: planTodo.version, matches: planTodo.matches ?? matches.length, discussion: { proposal, reply, rebuttal } } };
       console.log(`Game plan v${planTodo.version} after ${matches.length} matches done`); save();
     } catch (error) { fail('Game plan', error); }

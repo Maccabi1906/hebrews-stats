@@ -1121,3 +1121,10 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 /* Coach's corner: the "team identity" line under the title, and readable small print on the light panels */
 .section-kicker { margin: 0; font-weight: 700; font-size: var(--step-1); color: var(--ink-2); }
 #coach .aw-small, #daily .aw-small { color: var(--ink-2); }
+
+/* Period targets in the coach's profile: from where it stands now to the target by the next assessment. */
+.pg-goals { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .3rem; }
+.pg-goals li { display: flex; justify-content: space-between; gap: .5rem; font-size: var(--step--1); }
+.pg-goals b { white-space: nowrap; }
+.pg-check li.pg-met::before { content: '✓ '; color: #4ade80; }
+.pg-check li.pg-miss::before { content: '✗ '; color: #f87171; }
