@@ -13,6 +13,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { loadModel, loadMatches, root } from './load-model.mjs';
 import { learnedFindings } from './team-memory.mjs';
+import { autoFix } from './coach-lessons.mjs';
 import { MODELS, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = MODELS.sonnet; /* the owner asked for this report on Sonnet */
@@ -91,7 +92,15 @@ const SYSTEM = `אתה כותב לבעל הפרויקט דוח שבועי מפו
 מקבלים JSON שחושב בקוד: העדכונים מיומן הגרסאות, מצב הקבוצה, הדיונים וההסכמות בין המאמן לעוזר, מה הבדיקות בקוד תופסות, מה המערכת למדה על הקבוצה, השימוש בטוקנים, הריצות של השבוע, והתמונה מהדוח הקודם אם יש.
 - עברית פשוטה וברורה, משפטים קצרים, בלי מונחים של קוד ובלי שמות קבצים. מספר רק כשהוא מוסיף, ותמיד עם הסבר על מה הוא.
 - רק מה שבנתונים. אין המצאות. כשמשהו לא ידוע, אומרים את זה.
-- כנה: מה עובד, מה לא, ומה עוד לא נבדק.`;
+- כנה: מה עובד, מה לא, ומה עוד לא נבדק.
+- עברית של כדורגל: "כחלוץ", "בהתקפה" או "בעמדת החלוץ", אף פעם לא "בחלוצה". בלי ז'רגון של פרשן ובלי תרגום מאנגלית.`;
+
+/* The same one-answer fixes the coach gets ("בחלוצה" and the rest). A quoted word is a mention of the rule, so it stays. */
+function fixReport(r) {
+  const kept = [];
+  const masked = JSON.parse(JSON.stringify(r).replace(/\\"[^"\\]{1,20}\\"/g, (m) => `@@${kept.push(m) - 1}@@`));
+  return JSON.parse(JSON.stringify(autoFix(masked)).replace(/@@(\d+)@@/g, (_, i) => kept[i]));
+}
 
 function toMarkdown(r, date, data) {
   const list = (items) => items.map((t) => `- ${t}`).join('\n');
@@ -169,7 +178,8 @@ async function main() {
   if (dryRun) { console.log(JSON.stringify(data, null, 1)); return; }
   const client = pickClient();
   if (!client) { console.log('::error::No CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY'); process.exit(1); }
-  const { data: report, usage } = await callClaude(client, { model: MODEL, effort: 'high', system: SYSTEM, schema: ReportSchema, prompt: `נתוני הדוח:\n${JSON.stringify(data)}` });
+  const { data: raw, usage } = await callClaude(client, { model: MODEL, effort: 'high', system: SYSTEM, schema: ReportSchema, prompt: `נתוני הדוח:\n${JSON.stringify(data)}` });
+  const report = fixReport(raw);
   fs.mkdirSync(DIR, { recursive: true });
   /* The usage goes into the weekly cap in a separate step, right before the push, so it never clashes with a summary run. */
   fs.writeFileSync(path.join(DIR, '.usage.json'), JSON.stringify(usage));
