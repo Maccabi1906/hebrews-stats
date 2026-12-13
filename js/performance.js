@@ -102,7 +102,16 @@
     const mates = (match.ourPlayers || []).filter((p) => p.name !== line.name);
     const mateAvg = mates.length ? mates.reduce((n, p) => n + (p.outOfPosition || 0), 0) / mates.length : 0;
     const defending = (line.tacklesWon || 0) + (line.interceptions || 0) + (version >= 6 ? line.possessionWon || 0 : 0);
-    return Math.max(0, (line.outOfPosition || 0) - mateAvg - DEFENDING_ALLOWANCE * defending);
+    /* Version 8: a playmaker leaves his spot to create, like a defender to defend (half an event per creative action). */
+    const creating = version >= 8 ? (line.throughBalls || 0) + (line.beats || 0) + (line.assists || 0) + (line.secondAssists || 0) : 0;
+    /* Version 8 (owner, 2026-12-14): a player who tackles and intercepts at least as much as the team's average in the match is never
+       marked down for leaving his spot. */
+    if (version >= 8) {
+      const def = (p) => (p.tacklesWon || 0) + (p.interceptions || 0);
+      const all = match.ourPlayers || [line];
+      if (def(line) > 0 && def(line) >= all.reduce((n, p) => n + def(p), 0) / all.length) return 0;
+    }
+    return Math.max(0, (line.outOfPosition || 0) - mateAvg - DEFENDING_ALLOWANCE * (defending + creating));
   }
 
   /*
@@ -145,6 +154,34 @@
    * Defenders and keepers are not softened. Older matches keep their version.
    */
   const RATING_V7_FROM = 1797203400;
+  /*
+   * Version 8 (owner, 2026-12-14), from the first match after 2026-12-14 00:00 UTC: role and workload.
+   *  - Losses within a fair allowance for the player's workload count half; losses beyond it count fully. Allowance (losses in the
+   *    middle and attacking thirds only, never near our goal), at most LOAD_MAX: forward and midfielder 1.5 per successful beat of a
+   *    player, 0.5 per through ball, 1 per assist or second assist; defender 0.5 per tackle won or interception. Replaces the
+   *    version 4 creative-risk allowance.
+   *  - Decisive match: a midfielder or defender with 2 goals and assists together is rated at least 7.5, with 3 or more at least 8.5;
+   *    a forward, whose job is scoring, needs 3 and 4.
+   *  - A forward's losses weigh 0.8 again (version 6 cut them to 0.6 for the same reason the allowance now covers).
+   *  - The curve centre moves up V8_SHIFT points, so the average rating stays where it was.
+   *  - Out of position: half an event allowed per creative action, as for defending; none at all is held against a player whose tackles
+   *    and interceptions are at least the team's average in the match.
+   */
+  const RATING_V8_FROM = 1797206400;
+  const LOAD_MAX = 6;
+  /* Goals + assists in a match -> the lowest rating. Scoring is a forward's job, so he needs one more for the same floor. */
+  const DECISIVE_FLOORS = { forward: [[4, 8.5], [3, 7.5]], midfielder: [[3, 8.5], [2, 7.5]], defender: [[3, 8.5], [2, 7.5]] };
+  const V8_SHIFT = { forward: 0.3, midfielder: 1.8, defender: 1.8, goalkeeper: 0 }; /* points the curve centre moves up per role in version 8, so the matches without a decisive floor keep their version 7 average in each role (set on the 108 saved lines of versions 6-7; no defender lines yet, so the defender takes the midfielder's value). The allowance stays a relief for those who create, not a raise for everyone. */
+  function workloadRelief(line) {
+    const role = roleOf(line);
+    const raw = role === 'defender' ? 0.5 * ((line.tacklesWon || 0) + (line.interceptions || 0))
+      : role === 'goalkeeper' ? 0
+      : 1.5 * (line.beats || 0) + 0.5 * (line.throughBalls || 0) + (line.assists || 0) + (line.secondAssists || 0) + (role === 'forward' ? 0.5 * (line.shotsOn || 0) : 0);
+    let left = Math.min(LOAD_MAX, raw);
+    const att = Math.min(left, line.lostAtt || 0); left -= att;
+    const mid = Math.min(left, line.lostMid || 0);
+    return 0.5 * (att * 1 + mid * 2); /* half of the lostAtt (1) and lostMid (2) points back */
+  }
   const STRONGER_LOSS_PER_100 = 0.1;
   const STRONGER_LOSS_MAX = 0.3;
   const OUTNUMBERED_LOSS_FACTOR = 0.7;
@@ -161,7 +198,10 @@
   /* Version 3 changes the midfielder only: passing 1.2 -> 1.3 and defending 1.0 -> 1.15 (see CLAUDE.md for the reasoning). */
   const ROLE_WEIGHTS_V3 = { ...ROLE_WEIGHTS_V2, midfielder: { ...ROLE_WEIGHTS_V2.midfielder, passing: 1.3, defense: 1.15 } };
   const ROLE_WEIGHTS_V6 = { ...ROLE_WEIGHTS_V3, forward: { ...ROLE_WEIGHTS_V3.forward, possession: 0.6 } };
-  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6, 7: ROLE_WEIGHTS_V6 };
+  /* Version 8: the forward's blanket loss cut (0.6) goes back to 0.8, because the workload allowance now forgives the losses of a forward
+     who keeps trying; keeping both would forgive the same losses twice. */
+  const ROLE_WEIGHTS_V8 = { ...ROLE_WEIGHTS_V6, forward: { ...ROLE_WEIGHTS_V6.forward, possession: 0.8 } };
+  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6, 7: ROLE_WEIGHTS_V6, 8: ROLE_WEIGHTS_V8 };
   const RATING_VERSIONS = [
     { version: 1, from: 0, note: 'role-less points, scale 22 points = 10' },
     { version: 2, from: RATING_V2_FROM, note: 'role weights, scale stretched to 19 points = 10' },
@@ -170,9 +210,10 @@
     { version: 5, from: RATING_V5_FROM, note: 'version 4 with an S-curve from points to the 1-10 rating instead of a straight line cut at 1 and 10' },
     { version: 6, from: RATING_V6_FROM, note: 'version 5 with minutes played, losses softened when outnumbered, forward losses 0.6, balls won in the out-of-position allowance, and opponent strength' },
     { version: 7, from: RATING_V7_FROM, note: 'version 6 with forward and midfielder losses softened against a stronger opponent: 10% per 100 skill-rating points, at most 30%, not stacked with the outnumbered softening' },
+    { version: 8, from: RATING_V8_FROM, note: 'version 7 with a workload allowance on losses (half price within it, replaces the creative-risk allowance; forward losses back to 0.8), a 7.5/8.5 floor for a midfielder or defender with 2/3+ goals and assists (forward 3/4+), out-of-position forgiven for creating and for defending at or above the team average, and the curve centre moved up 2.5 points' },
   ];
   /** The version a match is rated with by its date. */
-  const ratingVersionOf = (match) => (match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
+  const ratingVersionOf = (match) => (match.timestamp >= RATING_V8_FROM ? 8 : match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
   /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
   function roleOf(line) {
     const pos = String(line.pos).toLowerCase();
@@ -197,7 +238,7 @@
     return att * -WEIGHTS.find(([k]) => k === 'lostAtt')[1] + mid * -WEIGHTS.find(([k]) => k === 'lostMid')[1];
   }
 
-  /** Index for one player line in one match, with points per group. opts.version forces a version 1-7 (default: by the match's date). */
+  /** Index for one player line in one match, with points per group. opts.version forces a version 1-8 (default: by the match's date). */
   function performanceIndex(raw, match, opts = {}) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
@@ -209,7 +250,8 @@
       if (PASS_V4.includes(key) ? version < 4 : (key === 'passOk' && version >= 4)) return;
       parts[group] += (line[key] || 0) * pts;
     });
-    if (version >= 4) parts.possession += creativeRiskAllowance(line);
+    if (version >= 8) parts.possession += workloadRelief(line);
+    else if (version >= 4) parts.possession += creativeRiskAllowance(line);
     const resultBonus = match.result === 'W' ? WIN_BONUS : match.result === 'D' ? DRAW_BONUS : 0;
     const cleanSheet = isBack(line) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
     const gk = isRealKeeper(line) ? (line.goalsconceded || 0) * GK_CONCEDED : 0;
@@ -233,13 +275,18 @@
       const share = Math.min(1, (line.secondsPlayed || 0) / full);
       if (share < 1) {
         const raw0 = Object.values(parts).reduce((t, v) => t + v, 0);
-        parts.scale = (CURVE_MEDIAN_POINTS - raw0) * (1 - share); /* folded into the scale part below */
+        parts.scale = (CURVE_MEDIAN_POINTS + (version >= 8 ? V8_SHIFT[roleOf(line)] : 0) - raw0) * (1 - share); /* folded into the scale part below */
       }
     }
     if (version >= 5) {
       /* The curve, as one more part, so 1 + the parts is still the rating shown. */
       const raw = Object.values(parts).reduce((t, v) => t + v, 0);
-      const rating = RATING_AT_MIN + (RATING_AT_MAX - RATING_AT_MIN) / (1 + Math.exp(-(raw - CURVE_CENTRE) / CURVE_WIDTH));
+      let rating = RATING_AT_MIN + (RATING_AT_MAX - RATING_AT_MIN) / (1 + Math.exp(-(raw - CURVE_CENTRE - (version >= 8 ? V8_SHIFT[roleOf(line)] : 0)) / CURVE_WIDTH));
+      if (version >= 8 && roleOf(line) !== 'goalkeeper') {
+        const decisive = (line.goals || 0) + (line.assists || 0);
+        const floor = (DECISIVE_FLOORS[roleOf(line)] || []).find(([n]) => decisive >= n);
+        if (floor) rating = Math.max(rating, floor[1]);
+      }
       parts.scale = (parts.scale || 0) + ((rating - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
     }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
@@ -387,7 +434,7 @@
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     /* RATING_V2 keeps its name for the callers; ROLES are the current (version 3) weights. */
     RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
-    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 7, roleOf,
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 8, roleOf,
     dayOf: (m) => m.day || gamingDay(m.timestamp),
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
