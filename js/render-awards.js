@@ -392,14 +392,7 @@
         <p class="cp-profile">${esc(p.task)}</p>
         <p class="cp-why">${esc(p.why)}</p>
       </article>`).join('');
-    const debate = (pl.debate || []).map((d) => `<li><b>${esc(d.topic)}</b><p><span class="pl-who">${window.HB.ASSISTANT.name}:</span> ${esc(d.assistant)}</p><p><span class="pl-who">${window.HB.COACH.name}:</span> ${esc(d.coach)}</p><p><span class="pl-who">ההחלטה:</span> ${esc(d.decision)}</p></li>`).join('');
     const pairs = (pl.partnerships || []).map((x) => `<li><b>${x.players.map((n) => playerBtn(squad, n)).join(' ו')}:</b> ${esc(x.seen)} ${esc(x.use)}</li>`).join('');
-    const disc = pl.discussion || {};
-    const rounds = [
-      [`${window.HB.ASSISTANT.name}, עוזר המאמן, פותח`, (disc.proposal?.points || []).map((p) => `<li><b>${esc(p.topic)}:</b> ${esc(p.proposal)} <span class="aw-small">(${esc(p.evidence)})</span></li>`).join('') + (disc.proposal?.challenges || []).map((c) => `<li><b>אתגר למאמן:</b> ${esc(c)}</li>`).join('')],
-      [`${window.HB.COACH.name} עונה`, (disc.reply?.replies || []).map((r) => `<li><b>${esc(r.topic)} (${esc(r.stance)}):</b> ${esc(r.answer)}</li>`).join('')],
-      [`${window.HB.ASSISTANT.name} משיב`, (disc.rebuttal?.replies || []).map((r) => `<li><b>${esc(r.topic)} (${esc(r.stance)}):</b> ${esc(r.answer)}</li>`).join('') || `<li>${window.HB.ASSISTANT.name} קיבל את התשובות של המאמן.</li>`],
-    ].filter(([, html]) => html).map(([t, html]) => `<h5>${t}</h5><ul>${html}</ul>`).join('');
     root.innerHTML = `${window.HB.staffByline()}
       <h3 class="cp-head">${esc(pl.headline)}</h3>
       <p class="cp-profile">${esc(pl.style || '')}</p>
@@ -412,8 +405,6 @@
       <div class="cp-players">${players}</div>
       ${pairs ? `<div class="cp-pts pl-pairs"><h5>מי משחק טוב ליד מי</h5><ul>${pairs}</ul></div>` : ''}
       <div class="cp-pts cp-conc"><h5>למה החלטתי כך</h5><p>${esc(pl.explanation || '')}</p><p class="aw-small">${esc(pl.sample || '')}</p></div>
-      ${debate ? `<div class="cp-pts pl-debate"><h5>איפה לא הסכמנו ואיך הכרענו</h5><ul>${debate}</ul></div>` : ''}
-      ${rounds ? `<details class="cs-rank pl-disc"><summary>הדיון המלא בין המאמן לעוזר המאמן</summary>${rounds}</details>` : ''}
       <p class="aw-small">${window.HB.staffNote(pl.model, 'מתוך כל המשחקים השמורים')}</p>`;
   }
 

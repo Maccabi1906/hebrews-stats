@@ -516,6 +516,7 @@ export function unsupportedClaims(data, body) {
 
 /* Translated or broken Hebrew the coach must not use, with the word to use instead. Partial: a word list, not a grammar check. */
 const HEBREW_TELLS = [
+  [/משוקלל|גולמי/, 'בלי מונחים פנימיים כמו "משוקלל" או "גולמי": כתוב במילים פשוטות מה זה אומר'],
   [/חלוצה/, 'אין עמדה "חלוצה": כתוב "בהתקפה", "כחלוץ" או "עמדת החלוץ"'],
   [/גימור/, 'כתוב "סיומת" או "ניצול מצבים", לא "גימור"'],
   [/התקפה מהירה|מתקפת נגד|מתקפות נגד/, 'כתוב "מתפרצת", לא "התקפה מהירה" או "מתקפת נגד"'],
