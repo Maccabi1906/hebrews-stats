@@ -1080,3 +1080,10 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .cp-av { inline-size: 2.6rem; block-size: 2.6rem; border-radius: 50%; object-fit: cover; }
 .cp-profile, .cp-why { margin: 0; }
 .cp-why { color: var(--ink-2); font-size: var(--step--1); }
+
+/* A match opened from the player's match log, inside the profile. */
+.pp-log-row { cursor: pointer; }
+.pp-log-row:hover th, .pp-log-row:hover td, .pp-log-row.is-open th, .pp-log-row.is-open td { background: rgb(33 82 208 / .08); }
+.pp-match { margin-top: .6rem; border: 1px solid var(--line); border-radius: 12px; padding: .6rem; background: var(--surface); scroll-margin-top: 5rem; }
+.pp-match-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; justify-content: space-between; margin-bottom: .4rem; }
+.pp-match-head span { color: var(--ink-2); font-size: var(--step--1); }

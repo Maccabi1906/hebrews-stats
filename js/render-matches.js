@@ -264,5 +264,8 @@
     if (fromHash) openMatch(decodeURIComponent(fromHash[1]), matches);
   }
 
-  window.HB = Object.assign(window.HB, { renderMatches, renderToday, setupMatchLinks });
+  /* One match's full box score, for the player profile: the coach's summary, the team comparison and the line-ups. */
+  const matchBoxHtml = (m) => `${matchSummary(m)}${compareBars(m)}${groupTabs(m.id)}<div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>`;
+
+  window.HB = Object.assign(window.HB, { renderMatches, renderToday, setupMatchLinks, matchBoxHtml, lineupsHtml: lineups });
 })();

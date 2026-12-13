@@ -58,7 +58,8 @@
   }
 
   function matchLog(log) {
-    const rows = log.map(({ match: m, line: l }) => `<tr>
+    /* Tapping a match opens its full box score in a pane right under the table, in the same profile. */
+    const rows = log.map(({ match: m, line: l }) => `<tr class="pp-log-row" data-pp-match="${esc(m.id)}" tabindex="0" role="button" aria-label="${esc(`פרטי המשחק מול ${m.opponent.name}`)}">
       <td>${formatDate(m.timestamp)}</td>
       <th scope="row"><bdi>${esc(m.opponent.name)}</bdi></th>
       <td><span class="pp-res pp-res-${m.result}" aria-label="${RESULT_LABEL[m.result]}">${RESULT_SHORT[m.result]}</span> <bdi dir="ltr">${m.gf}–${m.ga}</bdi></td>
@@ -74,7 +75,9 @@
     </tr>`).join('');
     return `<div class="table-wrap"><table class="stats-table pp-log">
       <thead><tr><th scope="col">תאריך</th><th scope="col">יריב</th><th scope="col">תוצאה</th><th scope="col">ציון EA</th><th scope="col">ש׳</th><th scope="col">ב׳</th><th scope="col">בעיטות (למסגרת)</th><th scope="col">מסירות</th><th scope="col">דריבלים</th><th scope="col">תיקולים</th><th scope="col">חטיפות</th><th scope="col">איבודים</th><th scope="col">דקות</th></tr></thead>
-      <tbody>${rows}</tbody></table></div>`;
+      <tbody>${rows}</tbody></table></div>
+      <p class="pp-sub">לחצו על משחק כדי לראות את כל הפרטים שלו כאן.</p>
+      <div class="pp-match" hidden></div>`;
   }
 
   /* What the coach said about this player: the latest weekly report, the latest 10-match summary and his latest match. */
@@ -206,9 +209,11 @@
     const dialog = $('#player-panel');
     const body = $('#player-panel-body');
     let opener = null;
+    let currentTag = null;
     const open = (tag, trigger, scope = '') => {
       const p = squad.find((s) => s.tag === tag);
       if (!p) return;
+      currentTag = tag;
       opener = trigger;
       body.innerHTML = scope ? scopedHtml(p, scope) : panelHtml(p);
       if (!dialog.open) dialog.showModal();
@@ -229,6 +234,36 @@
       const trigger = e.target.closest('[data-player]');
       if (trigger) open(trigger.dataset.player, trigger, trigger.dataset.scope || '');
     });
+    /* Match pane inside the profile: open a match from the match log, switch its line-up tabs, close it. */
+    const openPaneMatch = (row) => {
+      const id = row.dataset.ppMatch;
+      const p = squad.find((x) => x.tag === currentTag);
+      const entry = p?.recent?.log.find((x) => String(x.match.id) === id);
+      const pane = row.closest('.pp-section').querySelector('.pp-match');
+      if (!entry || !pane) return;
+      row.closest('tbody').querySelectorAll('.pp-log-row').forEach((r) => r.classList.toggle('is-open', r === row));
+      const m = entry.match;
+      pane.innerHTML = `<div class="pp-match-head"><b><bdi>${esc(m.opponent.name)}</bdi> <bdi dir="ltr">${m.gf}–${m.ga}</bdi></b> <span>${formatDate(m.timestamp)}</span>
+        <button class="link-btn" type="button" data-pp-close>סגירה</button></div><div class="box">${window.HB.matchBoxHtml(m)}</div>`;
+      pane.hidden = false;
+      pane.dataset.match = id;
+      pane.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+    body.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-pp-match]');
+      if (row) { openPaneMatch(row); return; }
+      const close = e.target.closest('[data-pp-close]');
+      if (close) { const pane = close.closest('.pp-match'); pane.hidden = true; pane.closest('.pp-section').querySelectorAll('.pp-log-row').forEach((r) => r.classList.remove('is-open')); return; }
+      const tab = e.target.closest('.pp-match [data-group]');
+      if (tab) {
+        const pane = tab.closest('.pp-match');
+        const entry = squad.find((x) => x.tag === currentTag)?.recent?.log.find((x) => String(x.match.id) === pane.dataset.match);
+        if (!entry) return;
+        pane.querySelectorAll('[data-group]').forEach((b) => b.setAttribute('aria-selected', String(b === tab)));
+        pane.querySelector('[data-lineups]').innerHTML = window.HB.lineupsHtml(entry.match, tab.dataset.group);
+      }
+    });
+    body.addEventListener('keydown', (e) => { const row = e.target.closest?.('[data-pp-match]'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPaneMatch(row); } });
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
     });
