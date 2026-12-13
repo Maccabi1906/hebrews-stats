@@ -385,9 +385,13 @@
         <header>${window.HB.avatarHtml(n, 'cp-av')}<div><h4>${playerBtn(squad, n)}</h4><span class="aw-pos">${esc(b.position || a.position || '')}</span>${b.role ? ` <span class="pl-role ${roleCls[b.role] || ''}">${esc(b.role)}</span>` : ''}</div></header>
         ${a.profile ? `<p class="cp-profile">${esc(a.profile)}</p>` : ''}
         ${b.task ? `<div class="cp-pts pl-task"><h5>התפקיד שלך בתוכנית</h5><p>${esc(b.task)}</p></div>` : ''}
-        <div class="ixc-two">${pts('חוזקות', a.strengths, 'aw-plus')}${pts('חולשות שחוזרות', a.weaknesses, 'aw-minus')}</div>
-        ${a.trend ? `<div class="cp-pts aw-focus"><h5>עד ההערכה הבאה</h5><p>${esc(a.trend)}</p>${goalList(a.goals)}</div>` : pts('להתמקד בעכשיו', a.focus, 'aw-focus')}
-        ${why ? `<details class="cs-rank"><summary>למה בעמדה הזאת</summary>${why}</details>` : ''}
+        ${pts('חוזקות', a.strengths, 'aw-plus')}
+        ${(() => { /* folded from the weaknesses on, to save room (owner, 2026-12-13) */
+          const more = `${pts('חולשות שחוזרות', a.weaknesses, 'aw-minus')}
+            ${a.trend ? `<div class="cp-pts aw-focus"><h5>עד ההערכה הבאה</h5><p>${esc(a.trend)}</p>${goalList(a.goals)}</div>` : pts('להתמקד בעכשיו', a.focus, 'aw-focus')}
+            ${why ? `<div class="cp-pts"><h5>למה בעמדה הזאת</h5>${why}</div>` : ''}`;
+          return more.trim() ? `<details class="cs-rank cp-more"><summary>חולשות, יעדים ולמה בעמדה הזאת</summary>${more}</details>` : '';
+        })()}
       </article>`;
     }).join('')}</div>`;
   }
