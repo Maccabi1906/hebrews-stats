@@ -43,7 +43,7 @@ concurrency:
 jobs:
   summary:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60  # the script stops starting new items after 35 minutes and saves after each one
     permissions:
       contents: write   # commit the summary
       actions: write    # start the deploy workflow

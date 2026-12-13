@@ -169,7 +169,19 @@ async function main() {
     return;
   }
 
+  /* Save after every item and stop starting new ones near the job's time limit, so a long run (a redo) never loses
+     what it already wrote: the job used to be cancelled at 45 minutes with nothing committed. */
+  const deadline = Date.now() + (Number(process.env.SUMMARY_MINUTES) || 35) * 60_000;
+  let outOfTime = false;
+  const late = () => {
+    if (Date.now() < deadline) return false;
+    if (!outOfTime) console.log('::warning::Time budget used: saving what was written, the rest waits for the next run.');
+    return (outOfTime = true);
+  };
+  const save = () => { if (!dryRun) writeStore(store); };
+
   for (const block of blockTodo) {
+    if (late()) break;
     if (!ignoreCap && spent() >= CAP) break;
     const label = `משחקים ${block.first}-${block.last}`;
     const blockTeam = buildTeamMemory(HB, matches, block.to + 1);
@@ -177,7 +189,7 @@ async function main() {
     try {
       const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body);
       if (result) store.blocks[block.key] = { ...result, first: block.first, last: block.last };
-      console.log(`Block ${block.key} (matches ${block.first}-${block.last}) done`);
+      console.log(`Block ${block.key} (matches ${block.first}-${block.last}) done`); save();
     } catch (error) { fail(`Block ${block.key}`, error); }
   }
 
@@ -186,27 +198,29 @@ async function main() {
   /* Match summaries are not held back by the weekly cap: they run on Haiku (a few thousand tokens each) and every new match
      must get one right away, at the owner's request. Only the 10-match blocks and the weekly report respect the cap. */
   for (const m of matchTodo) {
+    if (late()) break;
     const teamBefore = buildTeamMemory(HB, matches, m.timestamp);
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp, Object.fromEntries(m.ourPlayers.map((p) => [p.name, HB.roleOf(p)]))), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) });
     try {
       const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body);
       if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
-      console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`);
+      console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`); save();
     } catch (error) { fail(`Match ${m.id}`, error); }
   }
 
   for (const { kind, period, id } of standoutTodo) {
+    if (late()) break;
     const inPeriod = matches.filter((m) => (kind === 'day' ? HB.dayOf(m) === period.key : HB.weekStart(HB.dayOf(m)) === period.key));
     const label = kind === 'day' ? `יום המשחקים ${period.key}` : `השבוע שמתחיל ב-${period.key}`;
     const body = standoutPayload(kind, period, label, buildMemory(HB, matches, store, Math.min(...inPeriod.map((m) => m.timestamp))), inPeriod);
     try {
       const result = await ask(STANDOUT_SYSTEM, StandoutSchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
       if (result) store.standouts = { ...(store.standouts || {}), [id]: { ...result, kind, key: period.key, winner: period.winner.name, matches: period.matches } };
-      console.log(`Standout ${id} (${period.winner.name}) done`);
+      console.log(`Standout ${id} (${period.winner.name}) done`); save();
     } catch (error) { fail(`Standout ${id}`, error); }
   }
 
-  if (profileTodo) {
+  if (profileTodo && !late()) {
     const rows = HB.playerPeriod(matches).filter((r) => r.games >= 3);
     const period = { matches: matches.length, rows, winner: null };
     const team = buildTeamMemory(HB, matches);
@@ -214,11 +228,11 @@ async function main() {
     try {
       const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body);
       if (result) store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length } };
-      console.log(`Profiles after ${matches.length} matches done`);
+      console.log(`Profiles after ${matches.length} matches done`); save();
     } catch (error) { fail('Profiles', error); }
   }
 
-  if (staffTodo) {
+  if (staffTodo && !late()) {
     const team = buildTeamMemory(HB, matches);
     const prev = Object.entries(store.staff || {}).sort(([a], [b]) => Number(b) - Number(a))[0]?.[1];
     const sheet = { ...staffSheet(HB, matches, store), 'זיכרון הקבוצה': team ? teamShown(team) : null, 'מה למדנו על הקבוצה': learnedFindings(), 'ההסכמות מהפגישה הקודמת': prev?.agreements || [] };
@@ -226,11 +240,12 @@ async function main() {
       const findings = await ask(STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, `נתוני ${STAFF_EVERY} המשחקים האחרונים:\n${JSON.stringify(sheet)}`);
       const result = findings && await ask(STAFF_COACH_SYSTEM(PERSONA), StaffSchema, `נתוני ${STAFF_EVERY} המשחקים האחרונים:\n${JSON.stringify(sheet)}\n\nהממצאים של עוזר המאמן:\n${JSON.stringify(findings)}`);
       if (result) store.staff = { ...(store.staff || {}), [staffKey]: { ...result, assistant: findings, key: staffKey, matches: matches.length } };
-      console.log(`Staff meeting after ${matches.length} matches done`);
+      console.log(`Staff meeting after ${matches.length} matches done`); save();
     } catch (error) { fail('Staff meeting', error); }
   }
 
   for (const d of dayTodo) {
+    if (late()) break;
     const games = matches.filter((m) => HB.dayOf(m) === d.key).sort((a, b) => a.timestamp - b.timestamp);
     /* Each player's memory is that of the role he played most that day. */
     const rolesOfDay = Object.fromEntries([...new Set(games.flatMap((m) => m.ourPlayers.map((p) => p.name)))].map((name) => {
@@ -243,7 +258,7 @@ async function main() {
     try {
       const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body);
       if (result) store.days = { ...(store.days || {}), [d.key]: { ...result, key: d.key, matches: games.length } };
-      console.log(`Day ${d.key} (${games.length} matches) done`);
+      console.log(`Day ${d.key} (${games.length} matches) done`); save();
     } catch (error) { fail(`Day ${d.key}`, error); }
   }
 
