@@ -840,3 +840,11 @@ span.rating.r-low { color: var(--ix-red); }
 .ix-season-bar { align-items: center; margin-block: 1rem .2rem; }
 .ix-season-bar[hidden] { display: none; }
 .ix-season-bar__label { color: var(--ix-muted, #9aa7b4); font-size: .9rem; margin-inline-end: .2rem; }
+/* Players table, "בעיטות" on a phone: seven columns with "ניצול מצבים", so a little less padding to fit with no sideways scroll. */
+@media (max-width: 760px) {
+  .stats-table[data-group="shots"] th, .stats-table[data-group="shots"] td { padding-inline: .28rem; }
+}
+@media (max-width: 380px) {
+  .stats-table[data-group="shots"] th, .stats-table[data-group="shots"] td { padding-inline: .15rem; font-size: .8rem; }
+  .stats-table[data-group="shots"] tbody th[scope="row"] { max-inline-size: 5.2rem; }
+}

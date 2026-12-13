@@ -184,6 +184,8 @@
     { key: 'shotsOn', label: 'למסגרת', group: 'shots' },
     { key: 'shotsOff', label: 'החוצה', group: 'shots' },
     { key: 'goals', label: 'שערים', group: 'shots' },
+    /* Owner asked for it on the shots group (2026-12-13): goals from shots, the site's "ניצול מצבים". */
+    { key: 'conversion', label: 'ניצול<br>מצבים', group: 'shots', get: (p) => (p.shots ? (100 * (p.goals || 0)) / p.shots : 0), cell: (p) => (p.shots ? `${fmt((100 * (p.goals || 0)) / p.shots, 0)}%` : '–') },
     { key: 'shotsInBox', label: 'מהרחבה', group: 'shots' },
     { key: 'assists', label: 'בישולים', group: 'create' },
     { key: 'secondAssists', label: 'בישול שני', group: 'create' },
