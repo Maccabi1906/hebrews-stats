@@ -105,6 +105,38 @@
     const hit = list.find((x) => (x.start == null || ts >= x.start) && (x.end == null || ts <= x.end));
     return hit ? hit.n : (list.length ? list[list.length - 1].n : FIRST_SEASON);
   }
+  /* Stats views (squad ratings, leaders, players table, records) count the current season by default once there are
+     two seasons (owner, 2026-12-13), with "כל העונות" as the other choice. The choice is kept in the browser. */
+  const SEASON_KEY = 'hb-season-scope';
+  function seasonInfo(data) {
+    const list = (data && data.seasons && data.seasons.seasons) || [];
+    return { current: (data && data.seasons && data.seasons.current) || FIRST_SEASON, multi: list.length > 1 };
+  }
+  function seasonScope() {
+    try { return localStorage.getItem(SEASON_KEY) === 'all' ? 'all' : 'current'; } catch (e) { return 'current'; }
+  }
+  function seasonScoped(matches, data) {
+    const s = seasonInfo(data);
+    if (!s.multi || seasonScope() === 'all') return matches;
+    return matches.filter((m) => m.season === s.current);
+  }
+  function renderSeasonBars(data) {
+    const s = seasonInfo(data);
+    document.querySelectorAll('.ix-season-bar').forEach((root) => {
+      root.hidden = !s.multi;
+      if (!s.multi) return;
+      const cur = seasonScope();
+      root.innerHTML = `<span class="ix-season-bar__label">הנתונים כאן:</span>`
+        + `<button type="button" class="aw-chip" data-season-scope="current" aria-pressed="${cur === 'current'}">עונה ${s.current}</button>`
+        + `<button type="button" class="aw-chip" data-season-scope="all" aria-pressed="${cur === 'all'}">כל העונות</button>`;
+      root.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-season-scope]');
+        if (!b || b.getAttribute('aria-pressed') === 'true') return;
+        try { localStorage.setItem(SEASON_KEY, b.dataset.seasonScope); } catch (err) { /* private mode: nothing to keep */ }
+        location.reload();
+      });
+    });
+  }
   function buildMatches(data) {
     const source = data.history || data.matches || {};
     return assignDays(MATCH_TYPES.flatMap(({ key }) =>
@@ -316,6 +348,6 @@
 
   window.HB = Object.assign(window.HB, { SUM_KEYS,
     regionCode, buildStandings, ratingPace,
-    MATCH_TYPES, buildMatches, seasonOf, aggregateRecent, buildSquad, buildClub,
+    MATCH_TYPES, buildMatches, seasonOf, seasonInfo, seasonScope, seasonScoped, renderSeasonBars, aggregateRecent, buildSquad, buildClub,
   });
 })();

@@ -836,3 +836,7 @@ span.rating.r-low { color: var(--ix-red); }
 .match-list > .m-dayhead:first-child { margin-block-start: 0; }
 .match-list > .m-dayhead b { font-size: 1rem; color: var(--ix-text); }
 .match-list > .m-dayhead span { font-size: .8rem; color: var(--ix-text-3); }
+/* Season choice on the stats views (squad, players table, records): only once there are two seasons. */
+.ix-season-bar { align-items: center; margin-block: 1rem .2rem; }
+.ix-season-bar[hidden] { display: none; }
+.ix-season-bar__label { color: var(--ix-muted, #9aa7b4); font-size: .9rem; margin-inline-end: .2rem; }

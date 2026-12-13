@@ -59,10 +59,14 @@
     try {
       const club = HB.buildClub(data);
       const matches = HB.buildMatches(data);
-      const recent = HB.aggregateRecent(matches);
+      /* Squad, players table, leaders and records: current season by default once there are two (js/model.js). */
+      const seasonMatches = HB.seasonScoped(matches, data);
+      const recent = HB.aggregateRecent(seasonMatches);
       const squad = HB.buildSquad(data, recent);
       HB.setDisplayNames(squad);
-      const rated = HB.competitive(matches); /* league + playoff: what ratings, standouts and the coach use */
+      const rated = HB.competitive(matches); /* league + playoff: what standouts and the coach use (all seasons) */
+      const seasonRated = HB.competitive(seasonMatches);
+      HB.renderSeasonBars(data);
 
       HB.renderHero(club, matches);
       HB.renderBento(club, matches);
@@ -71,11 +75,11 @@
       HB.renderSeason(club);
       HB.renderMatches(matches);
       HB.renderToday(matches);
-      HB.renderSquadGrid(squad, rated);
+      HB.renderSquadGrid(squad, seasonRated);
       HB.setupTable(squad, recent);
-      HB.renderLeaders(squad, club, rated);
+      HB.renderLeaders(squad, club, seasonRated);
       HB.setupPlayerPanel(squad);
-      HB.renderSingleRecords(matches);
+      HB.renderSingleRecords(seasonMatches);
       HB.renderAwards(rated, squad);
       HB.setupMatchLinks(matches);
       HB.setupRowPick();

@@ -50,7 +50,7 @@
   ];
 
   /* ---------- data ---------- */
-  const matches = HB.buildMatches(window.HEBREWS_DATA); /* newest first, 0-second lines already out */
+  const matches = HB.seasonScoped(HB.buildMatches(window.HEBREWS_DATA), window.HEBREWS_DATA); /* newest first, 0-second lines out; current season once there are two */
   const squad = HB.buildSquad(window.HEBREWS_DATA, HB.aggregateRecent(matches));
   HB.setDisplayNames(squad);
   const name = (tag) => HB.displayName(tag);
