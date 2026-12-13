@@ -22,7 +22,7 @@ export const REPORT_RESERVE = 120000;
 
 const OUT_JSON = path.join(root, 'data/summaries.json');
 const OUT_JS = path.join(root, 'data/summaries.js');
-const KEEP = { blocks: 60, matches: 200, usage: 12, weeks: 26, standouts: 30, days: 60, profiles: 20, staff: 20 };
+const KEEP = { blocks: 60, matches: 200, usage: 12, weeks: 26, standouts: 30, days: 60, profiles: 20, staff: 20, plans: 10 };
 
 /* An API key in the environment would take precedence over the subscription token, so drop it. */
 function subscriptionEnv() {
@@ -88,9 +88,9 @@ export function weekKey(date = new Date()) {
 export function readStore() {
   try {
     const s = JSON.parse(fs.readFileSync(OUT_JSON, 'utf8'));
-    return { blocks: s.blocks || {}, matches: s.matches || {}, matchesSince: s.matchesSince || null, usage: s.usage || {}, weeks: s.weeks || {}, standouts: s.standouts || {}, days: s.days || {}, profiles: s.profiles || {}, staff: s.staff || {} };
+    return { blocks: s.blocks || {}, matches: s.matches || {}, matchesSince: s.matchesSince || null, usage: s.usage || {}, weeks: s.weeks || {}, standouts: s.standouts || {}, days: s.days || {}, profiles: s.profiles || {}, staff: s.staff || {}, plans: s.plans || {}, lessons: s.lessons || {} };
   } catch {
-    return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {}, standouts: {}, days: {}, profiles: {}, staff: {} };
+    return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {}, standouts: {}, days: {}, profiles: {}, staff: {}, plans: {}, lessons: {} };
   }
 }
 
@@ -123,9 +123,11 @@ export function writeStore(store) {
     weeks: withDisplayNames(newest(store.weeks, KEEP.weeks, ([a], [b]) => b.localeCompare(a)), pairs),
     profiles: withDisplayNames(newest(store.profiles || {}, KEEP.profiles, ([a], [b]) => Number(b) - Number(a)), pairs),
     staff: withDisplayNames(newest(store.staff || {}, KEEP.staff, ([a], [b]) => Number(b) - Number(a)), pairs),
+    plans: withDisplayNames(newest(store.plans || {}, KEEP.plans, ([a], [b]) => Number(b) - Number(a)), pairs),
     days: withDisplayNames(newest(store.days || {}, KEEP.days, ([a], [b]) => b.localeCompare(a)), pairs),
     standouts: withDisplayNames(newest(store.standouts || {}, KEEP.standouts, ([, a], [, b]) => (b.generatedAt || '').localeCompare(a.generatedAt || '')), pairs),
     usage: newest(store.usage, KEEP.usage, ([a], [b]) => b.localeCompare(a)),
+    lessons: store.lessons || {},
   };
   fs.writeFileSync(OUT_JSON, `${JSON.stringify(clean, null, 2)}\n`);
   fs.writeFileSync(OUT_JS, `window.HEBREWS_SUMMARIES = ${JSON.stringify(clean)};\n`);

@@ -1101,3 +1101,13 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .cs-rank[open] > summary { margin-bottom: .6rem; }
 .today-coach { display: grid; gap: .4rem; }
 .today-coach-head { color: var(--navy); font-size: var(--step-0); }
+
+/* Game plan (every 30 matches) */
+.pl-role{display:inline-block;margin-inline-start:.35rem;padding:.05rem .5rem;border-radius:999px;font-size:.78rem;font-weight:700;background:rgba(255,255,255,.08)}
+.pl-def{background:rgba(80,160,255,.18);color:#9cc8ff}
+.pl-init{background:rgba(255,196,60,.18);color:#ffd36b}
+.pl-bal{background:rgba(140,220,160,.16);color:#a6e6b8}
+.pl-debate ul,.pl-disc ul{display:grid;gap:.55rem;padding-inline-start:1rem}
+.pl-debate li p{margin:.15rem 0}
+.pl-who{font-weight:700;opacity:.8}
+.pl-disc h5{margin:.8rem 0 .3rem}

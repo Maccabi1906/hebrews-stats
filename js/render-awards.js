@@ -333,7 +333,46 @@
       <p class="aw-small">${window.HB.coachNote(pr.model, 'מתוך כל המשחקים השמורים')}</p>`;
   }
 
+  /* The game plan of the coach and his assistant (every 30 matches): the decision first, the discussion folded under it. */
+  function renderPlan(squad) {
+    const root = $('#coach-plan');
+    if (!root) return;
+    const all = (window.HEBREWS_SUMMARIES || {}).plans || {};
+    const key = Object.keys(all).sort((a, b) => Number(b) - Number(a))[0];
+    const pl = key && all[key];
+    if (!pl) { root.innerHTML = '<p class="aw-nosum">התוכנית הראשונה של המאמן ועוזר המאמן תיכתב בקרוב, ותתעדכן כל 30 משחקים.</p>'; return; }
+    $('#coach-plan-sub').textContent = `גרסה ${pl.version}, על סמך ${pl.matches} משחקים. המאמן ועוזר המאמן קבעו אותה יחד אחרי דיון. הגרסה הבאה תיכתב אחרי ${pl.matches + 30} משחקים.`;
+    const roleCls = { 'יותר הגנתי': 'pl-def', 'יוזם': 'pl-init', 'מאוזן': 'pl-bal' };
+    const players = (pl.players || []).map((p) => `<article class="cp-player">
+        <header>${window.HB.avatarHtml(p.name, 'cp-av')}<div><h4>${playerBtn(squad, p.name)}</h4><span class="aw-pos">${esc(p.position)}</span> <span class="pl-role ${roleCls[p.role] || ''}">${esc(p.role)}</span></div></header>
+        <p class="cp-profile">${esc(p.task)}</p>
+        <p class="cp-why">${esc(p.why)}</p>
+      </article>`).join('');
+    const debate = (pl.debate || []).map((d) => `<li><b>${esc(d.topic)}</b><p><span class="pl-who">העוזר:</span> ${esc(d.assistant)}</p><p><span class="pl-who">המאמן:</span> ${esc(d.coach)}</p><p><span class="pl-who">ההחלטה:</span> ${esc(d.decision)}</p></li>`).join('');
+    const disc = pl.discussion || {};
+    const rounds = [
+      ['עוזר המאמן פותח', (disc.proposal?.points || []).map((p) => `<li><b>${esc(p.topic)}:</b> ${esc(p.proposal)} <span class="aw-small">(${esc(p.evidence)})</span></li>`).join('') + (disc.proposal?.challenges || []).map((c) => `<li><b>אתגר למאמן:</b> ${esc(c)}</li>`).join('')],
+      ['המאמן עונה', (disc.reply?.replies || []).map((r) => `<li><b>${esc(r.topic)} (${esc(r.stance)}):</b> ${esc(r.answer)}</li>`).join('')],
+      ['העוזר משיב', (disc.rebuttal?.replies || []).map((r) => `<li><b>${esc(r.topic)} (${esc(r.stance)}):</b> ${esc(r.answer)}</li>`).join('') || '<li>העוזר קיבל את התשובות של המאמן.</li>'],
+    ].filter(([, html]) => html).map(([t, html]) => `<h5>${t}</h5><ul>${html}</ul>`).join('');
+    root.innerHTML = `${window.HB.coachByline()}
+      <h3 class="cp-head">${esc(pl.headline)}</h3>
+      <p class="cp-profile">${esc(pl.style || '')}</p>
+      <div class="cp-build">
+        <div><h5>בניית ההתקפה</h5><p>${esc(pl.attack?.build || '')}</p></div>
+        <div><h5>חלוץ</h5><p>${esc(pl.attack?.striker || '')}</p></div>
+        <div><h5>ניהול הקישור</h5><p>${esc(pl.midfield || '')}</p></div>
+        <div><h5>ניהול ההגנה</h5><p>${esc(pl.defense || '')}</p></div>
+      </div>
+      <div class="cp-players">${players}</div>
+      <div class="cp-pts cp-conc"><h5>למה החלטתי כך</h5><p>${esc(pl.explanation || '')}</p><p class="aw-small">${esc(pl.sample || '')}</p></div>
+      ${debate ? `<div class="cp-pts pl-debate"><h5>איפה לא הסכמנו ואיך הכרענו</h5><ul>${debate}</ul></div>` : ''}
+      ${rounds ? `<details class="cs-rank pl-disc"><summary>הדיון המלא בין המאמן לעוזר המאמן</summary>${rounds}</details>` : ''}
+      <p class="aw-small">${window.HB.coachNote(pl.model, 'מתוך כל המשחקים השמורים, אחרי דיון עם עוזר המאמן (גם הוא Claude)')}</p>`;
+  }
+
   function renderAwards(matches, squad) {
+    renderPlan(squad);
     renderProfiles(squad);
     window.HB.__squad = squad;
     const awards = window.HB.buildAwards(matches);

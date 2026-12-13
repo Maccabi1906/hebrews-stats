@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
+import { planDue } from './game-plan.mjs';
 
 const FIRST_MATCHES = 5; /* keep in step with summary.mjs */
 
@@ -48,5 +49,7 @@ const dayPending = HB.buildAwards(matches).days.slice(0, 3).some((d) => {
 const profilePending = matches.length >= 15 && !store.profiles?.[String(Math.floor(matches.length / 15))];
 /* The coach and assistant coach meeting, every 20 matches. Keep in step with STAFF_EVERY in assistant-coach.mjs. */
 const staffPending = matches.length >= 20 && !store.staff?.[String(Math.floor(matches.length / 20))];
-console.log(matchPending || dayPending || profilePending || staffPending || (blockPending && hasBudget) ? 'yes' : 'no');
+/* The game plan of the coach and his assistant: version 1 now, then every 30 matches. */
+const planPending = Boolean(planDue(store, matches.length));
+console.log(matchPending || dayPending || profilePending || staffPending || planPending || (blockPending && hasBudget) ? 'yes' : 'no');
 if (blockPending || matchPending) console.error(hasBudget ? `Summary pending, ${CAP - spent} tokens of budget left this week` : `Summary pending, but the weekly cap is used (${spent} of ${CAP}); it starts on its own after the reset`);

@@ -25,6 +25,8 @@ import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings 
 import { PERSONA, DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
 import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, STAFF_EVERY, staffSheet, STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, STAFF_COACH_SYSTEM, StaffSchema, staffAgreements } from './assistant-coach.mjs';
+import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
+import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -66,18 +68,27 @@ async function main() {
   const failures = [];
   const fail = (what, error) => { failures.push(what); console.error(`::error::${what} failed: ${error.message}`); };
 
-  async function ask(system, schema, prompt, body = null) {
+  /* review: the assistant coach reads the draft before it is published. At the owner's request only for the bigger picture
+     (the all-matches profiles and the 10-match blocks), not for a single match or day. */
+  async function ask(system, schema, prompt, body = null, { review = false } = {}) {
     if (!client) {
       console.log(prompt + phraseBlock());
       return null;
     }
     let note = '';
     /* A fresh random handful from the phrasebook for this item, the same across its retries, and the latest staff agreements. */
-    const phrases = phraseBlock() + staffAgreements(store);
+    const phrases = phraseBlock() + staffAgreements(store) + lessonsBlock(store.lessons);
     let reviewed = false;
+    const rejected = [];
     for (let attempt = 1; ; attempt++) {
-      const { data, usage } = await callClaude(client, { model: MODEL, effort: EFFORT, system, schema, prompt: prompt + phrases + note });
+      const t0 = Date.now();
+      /* The first draft thinks at full effort; a retry only fixes what was rejected, so it thinks less. */
+      const r = await callClaude(client, { model: MODEL, effort: attempt === 1 ? EFFORT : 'low', system, schema, prompt: prompt + phrases + note });
+      const usage = r.usage;
+      const data = autoFix(r.data);
       store = addUsage(store, week, usage, MODEL);
+      const secs = Math.round((Date.now() - t0) / 1000);
+      const tok = (usage?.input_tokens || 0) + (usage?.output_tokens || 0) + (usage?.cache_read_input_tokens || 0) + (usage?.cache_creation_input_tokens || 0);
       const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames)];
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
@@ -89,7 +100,7 @@ async function main() {
         wrong.forEach((w) => bad.push(`אצל ${w.name} כתבת ${w.numbers.join(', ')}, מספרים שמופיעים רק בנתונים של שחקן אחר. השתמש רק במספרים מהנתונים של השחקן עצמו (כולל הממוצע והגבוה ביותר של שאר השחקנים שבמספרים החריגים שלו), או ציין בשם את השחקן האחר`));
       }
       /* The assistant coach reads a draft that passed the code checks, once per item; the coach rewrites with his notes. */
-      if (body && !bad.length && !reviewed && attempt < 3) {
+      if (review && !bad.length && !reviewed && attempt < 3) {
         reviewed = true;
         try {
           const r = await callClaude(client, { model: MODEL, effort: 'medium', system: REVIEW_SYSTEM, schema: ReviewSchema, prompt: reviewPrompt(prompt, data) });
@@ -99,12 +110,15 @@ async function main() {
           bad.push(...notes);
         } catch (error) { console.log(`::warning::Assistant coach review skipped: ${error.message}`); }
       }
+      console.log(`  call ${attempt}: ${secs}s, ${tok} tokens (out ${usage?.output_tokens || 0}), prompt ${(prompt.length / 1000).toFixed(0)}k chars${bad.length ? `, rejected: ${bad.map((b) => b.slice(0, 80)).join(' | ')}` : ''}`);
       /* A second try with the problem named; after that the text is kept (and the warning shows in the log). */
+      rejected.push(...bad);
       if (!bad.length || attempt >= 3) {
+        if (rejected.length) store.lessons = learn(store.lessons, rejected);
         if (bad.length) console.log(`::warning::Unverified wording kept after ${attempt} tries: ${bad.join(' | ')}`);
         return { ...data, model: MODEL, generatedAt: new Date().toISOString() };
       }
-      note = `\n\nהטקסט הקודם שכתבת נפסל: ${bad.map((b) => `"${b}"`).join(', ')}. אסור לכתוב "פי", אסור לכתוב מספר שלא מופיע בנתונים (לא מחשבים אחוזים או סכומים חדשים), ואסור לטעון דבר שאין עליו נתון. כתוב מחדש את כל הסיכום עם המספרים כמו שהם בנתונים, ובדוק שאף משפט על שחקן אחד לא סותר מספר של שחקן אחר.`;
+      note = `\n\nזו הטיוטה שכתבת:\n${JSON.stringify(data)}\n\nהיא נפסלה בגלל: ${bad.map((b) => `"${b}"`).join(', ')}. אל תכתוב סיכום חדש: תקן רק את המשפטים שנפסלו, והשאר את כל השאר כמו שהוא. אסור לכתוב "פי", אסור לכתוב מספר שלא מופיע בנתונים, ואסור לטעון דבר שאין עליו נתון. החזר את כל ה-JSON המתוקן.`;
     }
   }
 
@@ -164,7 +178,10 @@ async function main() {
   const staffKey = String(Math.floor(matches.length / STAFF_EVERY));
   const staffTodo = !redoLast && matches.length >= STAFF_EVERY && (redo || !store.staff?.[staffKey]);
 
-  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length && !dayTodo.length && !profileTodo && !staffTodo) {
+  /* The game plan: version 1 now, then every PLAN_EVERY matches. Runs even when the cap is full, like the profiles. */
+  const planTodo = redoLast ? null : planDue(store, matches.length);
+
+  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length && !dayTodo.length && !profileTodo && !staffTodo && !planTodo) {
     console.log('Nothing new to summarize');
     return;
   }
@@ -187,7 +204,7 @@ async function main() {
     const blockTeam = buildTeamMemory(HB, matches, block.to + 1);
     const body = { ...payload(block, label, buildMemory(HB, matches, store, block.from), blockTeam && { memory: teamShown(blockTeam), learned: learnedFindings() }), 'המשחקים': matchList(block.games) };
     try {
-      const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body);
+      const result = await ask(SYSTEM, SummarySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { review: true });
       if (result) store.blocks[block.key] = { ...result, first: block.first, last: block.last };
       console.log(`Block ${block.key} (matches ${block.first}-${block.last}) done`); save();
     } catch (error) { fail(`Block ${block.key}`, error); }
@@ -226,7 +243,7 @@ async function main() {
     const team = buildTeamMemory(HB, matches);
     const body = profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() });
     try {
-      const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body);
+      const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body, { review: true });
       if (result) store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length } };
       console.log(`Profiles after ${matches.length} matches done`); save();
     } catch (error) { fail('Profiles', error); }
@@ -242,6 +259,21 @@ async function main() {
       if (result) store.staff = { ...(store.staff || {}), [staffKey]: { ...result, assistant: findings, key: staffKey, matches: matches.length } };
       console.log(`Staff meeting after ${matches.length} matches done`); save();
     } catch (error) { fail('Staff meeting', error); }
+  }
+
+  if (planTodo && !late()) {
+    const team = buildTeamMemory(HB, matches);
+    const rows = HB.playerPeriod(matches);
+    const base = profilesPayload({ matches: matches.length, rows, winner: null }, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() });
+    const sheet = `נתוני כל ${matches.length} המשחקים:\n${JSON.stringify(planSheet(base, store))}`;
+    try {
+      const proposal = await ask(PLAN_ASSISTANT_OPEN, PlanProposalSchema, sheet);
+      const reply = proposal && await ask(PLAN_COACH_REPLY(PERSONA), PlanReplySchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}`);
+      const rebuttal = reply && await ask(PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, `${sheet}\n\nההצעה שלך:\n${JSON.stringify(proposal)}\n\nהתשובה של המאמן:\n${JSON.stringify(reply)}`);
+      const result = rebuttal && await ask(PLAN_COACH_DECIDE(PERSONA), PlanSchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}\n\nהתשובה שלך:\n${JSON.stringify(reply)}\n\nהתשובה של העוזר:\n${JSON.stringify(rebuttal)}`, base);
+      if (result) store.plans = { ...(store.plans || {}), [planTodo.version]: { ...result, version: planTodo.version, matches: matches.length, discussion: { proposal, reply, rebuttal } } };
+      console.log(`Game plan v${planTodo.version} after ${matches.length} matches done`); save();
+    } catch (error) { fail('Game plan', error); }
   }
 
   for (const d of dayTodo) {
