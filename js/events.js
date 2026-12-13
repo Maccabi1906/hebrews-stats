@@ -55,14 +55,14 @@
   /* Display groups shared by the match box score and the player panel. [key, label, isPercent] */
   const STAT_GROUPS = [
     { key: 'general', label: 'כללי', stats: [
-      ['rating', 'ציון'], ['goals', 'שערים'], ['assists', 'בישולים'], ['shots', 'בעיטות'],
+      ['ourRating', 'הדירוג שלנו'], ['goals', 'שערים'], /* our own rating only; EA's score is not shown here (owner) */ ['assists', 'בישולים'], ['shots', 'בעיטות'],
       ['passesmade', 'מסירות מוצלחות'], ['passPct', 'דיוק מסירות', true], ['tacklesmade', 'תיקולים מוצלחים'],
       ['possessionLost', 'איבודים'], ['minutes', 'דקות'],
     ] },
     { key: 'attack', label: 'התקפה', stats: [
       ['goals', 'שערים'], ['assists', 'בישולים'], ['secondAssists', 'בישול שני'], ['shots', 'בעיטות'],
       ['shotsOn', 'למסגרת'], ['shotsOff', 'מחוץ למסגרת'], ['shotOnPct', 'דיוק בעיטות', true], ['shotsInBox', 'מתוך הרחבה'],
-      ['shotsOutBox', 'מחוץ לרחבה'], ['dribbles', 'דריבלים מוצלחים'], ['beats', 'עקיפות שחקן'], ['carries', 'הובלות כדור'],
+      ['shotsOutBox', 'מחוץ לרחבה'], ['dribbles', 'דריבלים מוצלחים'], ['beats', 'דריבל מוצלח על שחקן'], ['carries', 'הובלות כדור'],
     ] },
     { key: 'passing', label: 'מסירות', stats: [
       ['passesmade', 'מוצלחות'], ['passattempts', 'ניסיונות'], ['passPct', 'דיוק', true], ['passShortOk', 'קצרות'],

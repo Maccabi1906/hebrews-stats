@@ -13,15 +13,9 @@
 import { z } from 'zod';
 import { FAIR_COMPARE } from './position-compare.mjs';
 
-export const PLAN_EVERY = 30;
+import { PLAN_EVERY, planDue } from './plan-due.mjs';
 
-/** The plan due now, or null: version 1 when there is none yet, then one every PLAN_EVERY matches after the last. */
-export function planDue(store, matchCount) {
-  const versions = Object.values(store.plans || {});
-  if (!versions.length) return matchCount >= 10 ? { version: 1 } : null;
-  const last = versions.sort((a, b) => b.version - a.version)[0];
-  return matchCount - (last.matches || 0) >= PLAN_EVERY ? { version: last.version + 1 } : null;
-}
+export { PLAN_EVERY, planDue };
 
 const TOPICS = ['עמדות', 'סגנון המשחק שלנו', 'בניית ההתקפה ודרך מי', 'מי משחק חלוץ', 'מי מנהל את הקישור', 'מי מנהל את ההגנה', 'מי יותר הגנתי ומי יוזם'];
 export const PLAN_TOPICS = TOPICS;

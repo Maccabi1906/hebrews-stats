@@ -27,7 +27,7 @@
     ['דיוק מסירות %', 'passPct'], ['כדורי עומק', 'throughBalls'], ['דריבלים מוצלחים', 'dribbles'],
     ['תיקולים מוצלחים', 'tacklesmade'], ['הצלחת תיקולים %', 'tacklePct'], ['חטיפות', 'interceptions'],
     ['זכיות בכדור', 'possessionWon'], ['איבודים', 'possessionLost', true], ['עבירות', 'foulsConceded', true],
-    ['הצלות', 'saves'], ['ציון ממוצע', 'rating'],
+    ['הצלות', 'saves'],
   ];
 
   function compareBars(m) {
@@ -46,31 +46,39 @@
     }).join('')}</div>`;
   }
 
+  /* Our rating (1-10) of one of our lines in a league or playoff match; null for friendlies and for the opponent. */
+  const ourRatingOf = (p, m) => (m && m.type !== 'friendly' ? window.HB.toRating(window.HB.performanceIndex(p, m).score) : null);
+  const ratingCell = (v) => (v == null ? '<span class="muted">–</span>' : `<span class="rating ${ratingClass(v)}">${v.toFixed(1)}</span>`);
+
   function cell(p, key, isPct) {
     const v = statValue(p, key);
-    if (key === 'rating') return `<span class="rating ${ratingClass(v)}">${v.toFixed(1)}</span>`;
     return isPct ? `${v}%` : fmt(v);
   }
 
   /* One team's lineup for one stat group; the totals row sums the team (rating = average). */
-  function lineupTable(players, totals, caption, groupKey) {
+  function lineupTable(players, totals, caption, groupKey, m) {
+    /* "הדירוג שלנו" is ours only: our players get their rating, the totals row their average, the opponent a dash. */
+    const ratings = new Map(players.map((p) => [p, m ? ourRatingOf(p, m) : null]));
+    const rated = [...ratings.values()].filter((v) => v != null);
+    const teamRating = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
+    const cellOf = (p, key, isPct) => (key === 'ourRating' ? ratingCell(p === totals ? teamRating : ratings.get(p)) : cell(p, key, isPct));
     if (!players.length) return '';
     const group = STAT_GROUPS.find((g) => g.key === groupKey) || STAT_GROUPS[0];
     const head = group.stats.map(([, label, isPct]) => `<th scope="col">${label}${isPct ? ' %' : ''}</th>`).join('');
     const rows = players.map((p) => `<tr data-name="${esc(p.name)}">
       <th scope="row"><bdi>${esc(window.HB.displayName(p.name))}</bdi>${p.mom ? ' <span class="motm" title="שחקן המשחק">★</span>' : ''}<small>${posLabel(p.pos)}</small></th>
-      ${group.stats.map(([key, label, isPct]) => `<td data-label="${esc(label)}">${cell(p, key, isPct)}</td>`).join('')}
+      ${group.stats.map(([key, label, isPct]) => `<td data-label="${esc(label)}">${cellOf(p, key, isPct)}</td>`).join('')}
     </tr>`).join('');
     const foot = `<tr class="lineup-total"><th scope="row">סה״כ קבוצה</th>${group.stats.map(([key, label, isPct]) =>
-      (key === 'minutes' ? '<td class="lineup-empty"></td>' : `<td data-label="${esc(label)}">${cell(totals, key, isPct)}</td>`)).join('')}</tr>`;
+      (key === 'minutes' ? '<td class="lineup-empty"></td>' : `<td data-label="${esc(label)}">${cellOf(totals, key, isPct)}</td>`)).join('')}</tr>`;
     return `<div class="lineup-team"><h4 class="lineup-title" aria-hidden="true">${caption}</h4><div class="lineup-wrap"><table class="lineup"><caption class="sr-only">${caption}</caption>
       <thead><tr><th scope="col">שחקן</th>${head}</tr></thead>
       <tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div></div>`;
   }
 
   function lineups(m, groupKey) {
-    return lineupTable(m.ourPlayers, m.ourTotals, 'The Hebrews', groupKey) +
-      lineupTable(m.oppPlayers, m.oppTotals, esc(m.opponent.name), groupKey);
+    return lineupTable(m.ourPlayers, m.ourTotals, 'The Hebrews', groupKey, m) +
+      lineupTable(m.oppPlayers, m.oppTotals, esc(m.opponent.name), groupKey, null);
   }
 
   const groupTabs = (matchId) => `<div class="tabs tabs-sm" role="tablist" aria-label="קטגוריית סטטיסטיקה">${STAT_GROUPS.map((g, i) =>

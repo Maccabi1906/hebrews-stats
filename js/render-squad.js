@@ -190,7 +190,7 @@
     { key: 'assists', label: 'בישולים', group: 'create' },
     { key: 'secondAssists', label: 'בישול שני', group: 'create' },
     { key: 'throughBalls', label: 'כדורי עומק', group: 'create' },
-    { key: 'beats', label: 'עקיפות', group: 'create' },
+    { key: 'beats', label: 'דריבל מוצלח על שחקן', group: 'create' }, /* owner's name for EA event 112 (was "עקיפות") */
     { key: 'dribbles', label: 'דריבלים', group: 'create' },
     { key: 'passesmade', label: 'מוצלחות', group: 'passing' },
     { key: 'passFailed', label: 'כושלות', group: 'passing', get: (p) => Math.max(0, (p.passattempts || 0) - (p.passesmade || 0)) },

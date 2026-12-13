@@ -43,7 +43,7 @@
     { key: 'possessionWon', title: 'זכיות בכדור', code: 'BALL WINS', unit: (n) => plural(n, 'זכייה', 'זכיות'), note: 'כל פעם שהשחקן החזיר לנו את הכדור, בכל חלק של המגרש.' },
     { key: 'shotsOn', title: 'בעיטות למסגרת', code: 'SHOTS ON TARGET', unit: (n) => plural(n, 'בעיטה למסגרת', 'בעיטות למסגרת') },
     { key: 'passesmade', title: 'מסירות מוצלחות', code: 'PASSES', unit: (n) => plural(n, 'מסירה מוצלחת', 'מסירות מוצלחות') },
-    { key: 'beats', title: 'עקיפות שחקן', code: 'PLAYERS BEATEN', unit: (n) => plural(n, 'עקיפה', 'עקיפות') },
+    { key: 'beats', title: 'דריבל מוצלח על שחקן', code: 'PLAYERS BEATEN', unit: (n) => plural(n, 'דריבל מוצלח על שחקן', 'דריבלים מוצלחים על שחקן') },
     { key: 'dribbles', title: 'דריבלים מוצלחים', code: 'DRIBBLES', unit: (n) => plural(n, 'דריבל', 'דריבלים') },
     { key: 'ourRating', title: 'הדירוג שלנו', code: 'OUR RATING', unit: () => 'מתוך 10', comp: true, decimal: true, note: 'הדירוג שלנו מ-1 עד 10, רק במשחקי ליגה ופלייאוף. משחקי ידידות לא מדורגים.' },
     { key: 'eaRating', title: 'ציון EA', code: 'EA MATCH RATING', unit: () => 'מתוך 10 (EA)', decimal: true, note: 'הציון ש-EA נותנת בסוף המשחק. הוא של EA ולא נכנס לדירוג שלנו.' },
@@ -191,7 +191,7 @@
   }
 
   /* ---------- each player's own bests ---------- */
-  const SHORT = { goals: 'שערים', assists: 'בישולים', secondAssists: 'בישולים שניים', throughBalls: 'כדורי עומק', interceptions: 'חטיפות', tacklesmade: 'תיקולים', possessionWon: 'זכיות בכדור', shotsOn: 'בעיטות למסגרת', passesmade: 'מסירות מוצלחות', beats: 'עקיפות שחקן', dribbles: 'דריבלים', ourRating: 'הדירוג שלנו (שיא במשחק)', eaRating: 'ציון EA (של EA, לא בדירוג שלנו)' };
+  const SHORT = { goals: 'שערים', assists: 'בישולים', secondAssists: 'בישולים שניים', throughBalls: 'כדורי עומק', interceptions: 'חטיפות', tacklesmade: 'תיקולים', possessionWon: 'זכיות בכדור', shotsOn: 'בעיטות למסגרת', passesmade: 'מסירות מוצלחות', beats: 'דריבל מוצלח על שחקן', dribbles: 'דריבלים', ourRating: 'הדירוג שלנו (שיא במשחק)', eaRating: 'ציון EA (של EA, לא בדירוג שלנו)' };
   function playerBests(start, cats) {
     const records = Object.fromEntries(cats.map((c) => [c.key, ranked(c)[0]?.value ?? null]));
     // the same number as the squad card: our rating over the player's league and playoff games

@@ -63,7 +63,8 @@ jobs:
           WEEKLY_TOKEN_CAP: "570000"
         run: |
           # A failure here must not stop the deploy below.
-          pending=$(node scripts/pending-summary.mjs || echo no)
+          # A crash is shown as a warning (it once hid a missing package for hours: no summaries were started).
+          pending=$(node scripts/pending-summary.mjs) || { echo "::warning::pending-summary.mjs failed; no summary started this run"; pending=no; }
           if [ "$pending" = "yes" ]; then
             # Do not pile up runs, and do not retry every 10 minutes after repeated failures (for example a used-up quota):
             # wait while a summary run is in progress, and for an hour after 3 failed runs in a row.

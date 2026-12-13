@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
-import { planDue } from './game-plan.mjs';
+import { planDue } from './plan-due.mjs'; /* not game-plan.mjs: it needs zod, and update.yml has no npm ci */
 
 const FIRST_MATCHES = 5; /* keep in step with summary.mjs */
 
