@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-13T00:56:05Z",
+  "fetchedAt": "2026-12-13T01:03:28Z",
   "platform": "common-gen5",
   "clubId": "482660",
   "info": {
@@ -964,7 +964,7 @@
         "matchId": "249614250210354",
         "timestamp": 1797116251,
         "timeAgo": {
-          "number": 1,
+          "number": 2,
           "unit": "hours"
         },
         "clubs": {
@@ -2716,7 +2716,7 @@
         "matchId": "249232914100042",
         "timestamp": 1797112750,
         "timeAgo": {
-          "number": 2,
+          "number": 3,
           "unit": "hours"
         },
         "clubs": {
@@ -5182,12 +5182,12 @@
         "rank": 1,
         "clubId": "1233654",
         "clubName": "123edc",
-        "skillRating": "2206",
-        "wins": "1348",
+        "skillRating": "2207",
+        "wins": "1350",
         "ties": "3",
         "losses": "13",
-        "gamesPlayed": "1364",
-        "goals": "5458",
+        "gamesPlayed": "1366",
+        "goals": "5467",
         "goalsAgainst": "65",
         "currentDivision": "1",
         "regionId": 5719381,
@@ -6910,11 +6910,11 @@
         "clubId": "388064",
         "clubName": "SWAG 96",
         "skillRating": "2562",
-        "wins": "145",
+        "wins": "146",
         "ties": "9",
         "losses": "47",
-        "gamesPlayed": "201",
-        "goals": "741",
+        "gamesPlayed": "202",
+        "goals": "744",
         "goalsAgainst": "503",
         "currentDivision": "3",
         "regionId": 1296384306,
@@ -6952,6 +6952,21 @@
       },
       {
         "rank": 19,
+        "clubId": "648626",
+        "clubName": "Pro II Jack",
+        "skillRating": "2552",
+        "wins": "228",
+        "ties": "20",
+        "losses": "27",
+        "gamesPlayed": "275",
+        "goals": "1166",
+        "goalsAgainst": "475",
+        "currentDivision": "2",
+        "regionId": 5457237,
+        "crest": "99160115"
+      },
+      {
+        "rank": 20,
         "clubId": "612330",
         "clubName": "Team Zidane",
         "skillRating": "2552",
@@ -6966,7 +6981,7 @@
         "crest": "99160212"
       },
       {
-        "rank": 20,
+        "rank": 21,
         "clubId": "13255",
         "clubName": "O P 1",
         "skillRating": "2552",
@@ -6981,7 +6996,7 @@
         "crest": "99090806"
       },
       {
-        "rank": 21,
+        "rank": 22,
         "clubId": "243972",
         "clubName": "Saonice",
         "skillRating": "2551",
@@ -6996,7 +7011,7 @@
         "crest": "99160108"
       },
       {
-        "rank": 22,
+        "rank": 23,
         "clubId": "1974715",
         "clubName": "PETRØÑÅS",
         "skillRating": "2549",
@@ -7011,7 +7026,7 @@
         "crest": "99160124"
       },
       {
-        "rank": 23,
+        "rank": 24,
         "clubId": "1378347",
         "clubName": "OVER THE TOP",
         "skillRating": "2547",
@@ -7022,11 +7037,11 @@
         "goals": "673",
         "goalsAgainst": "131",
         "currentDivision": "2",
-        "regionId": 4543827,
+        "regionId": 1128353074,
         "crest": "99160527"
       },
       {
-        "rank": 24,
+        "rank": 25,
         "clubId": "6860",
         "clubName": "POR7UGOAL",
         "skillRating": "2544",
@@ -7041,7 +7056,7 @@
         "crest": "99160122"
       },
       {
-        "rank": 25,
+        "rank": 26,
         "clubId": "381",
         "clubName": "Envious",
         "skillRating": "2544",
@@ -7054,21 +7069,6 @@
         "currentDivision": "4",
         "regionId": 4543827,
         "crest": "99100107"
-      },
-      {
-        "rank": 26,
-        "clubId": "648626",
-        "clubName": "Pro II Jack",
-        "skillRating": "2538",
-        "wins": "227",
-        "ties": "20",
-        "losses": "27",
-        "gamesPlayed": "274",
-        "goals": "1154",
-        "goalsAgainst": "472",
-        "currentDivision": "2",
-        "regionId": 5457237,
-        "crest": "99160115"
       },
       {
         "rank": 27,
@@ -7477,6 +7477,21 @@
       },
       {
         "rank": 54,
+        "clubId": "1955490",
+        "clubName": "AetheriaAcademy",
+        "skillRating": "2498",
+        "wins": "143",
+        "ties": "14",
+        "losses": "15",
+        "gamesPlayed": "172",
+        "goals": "607",
+        "goalsAgainst": "135",
+        "currentDivision": "2",
+        "regionId": 5457237,
+        "crest": "99031138"
+      },
+      {
+        "rank": 55,
         "clubId": "2228615",
         "clubName": "AvengerSSZ",
         "skillRating": "2497",
@@ -7489,21 +7504,6 @@
         "currentDivision": "2",
         "regionId": 4543827,
         "crest": "99161204"
-      },
-      {
-        "rank": 55,
-        "clubId": "1955490",
-        "clubName": "AetheriaAcademy",
-        "skillRating": "2497",
-        "wins": "142",
-        "ties": "14",
-        "losses": "15",
-        "gamesPlayed": "171",
-        "goals": "606",
-        "goalsAgainst": "135",
-        "currentDivision": "2",
-        "regionId": 5457237,
-        "crest": "99031138"
       },
       {
         "rank": 56,
