@@ -23,7 +23,8 @@ const done = store.matches || {};
 const newestFirst = [...matches].sort((a, b) => b.timestamp - a.timestamp);
 const since = store.matchesSince ?? newestFirst[Math.min(FIRST_MATCHES, newestFirst.length) - 1]?.timestamp ?? Infinity;
 
-const blockPending = HB.buildBlocks(matches).some((b) => b.complete && !blocks[b.key]);
+/* The 10-match summaries stopped at the owner's request (2026-12-13): a finished block no longer starts a run. */
+const blockPending = false;
 const matchPending = newestFirst.some((m) => m.timestamp >= since && !done[m.id]);
 
 /* Budget: the summary job stops at the weekly cap (minus what is kept for the weekly report), so starting it when the cap is

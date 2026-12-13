@@ -304,114 +304,116 @@
     </details>`;
   }
 
-  /* Team identity: the team's professional profile, the heart of the coach's corner (at the owner's request). */
-  function identity(id, pts) {
-    if (!id) return '';
-    const line = (t, v) => (v ? `<div><h5>${t}</h5><p>${esc(v)}</p></div>` : '');
-    return `<div class="ti">
-        <h4 class="ti-head">הזהות של הקבוצה (Team Identity)</h4>
-        <div class="cp-build">${line('סגנון המשחק', id.style)}${line('תלות בשחקנים', id.dependency)}${line('יציבות', id.stability)}</div>
-        ${pts('החוזקות שלנו', id.strengths, 'aw-plus')}${pts('חולשות שחוזרות', id.weaknesses, 'aw-minus')}
-        <div class="cp-build">${line('כך נראים הניצחונות שלנו', id.winsLookLike)}${line('כך נראים ההפסדים שלנו', id.lossesLookLike)}</div>
-        ${pts('שיתופי פעולה', id.pairs, '')}
-      </div>`;
-  }
+  /* "דברי המאמן" at the owner's request (2026-12-13): one place for each thing, no repeats.
+     The data keeps every field (profiles, plans, staff); only the display is merged:
+     01 the team (identity + goals until the next assessment, from the latest profile),
+     02 the game plan (how we play, partnerships, why), 03 the players (one card each: the profile and the
+     plan's task together), 04 the staff meeting (folded). The 10-match summaries are no longer shown. */
+  const latest = (o) => { const k = Object.keys(o || {}).sort((x, y) => Number(y) - Number(x))[0]; return k && o[k]; };
+  const pts = (title, items, cls) => (items?.length ? `<div class="cp-pts ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
+  const goalList = (goals) => (goals?.length ? `<ul class="pg-goals">${goals.map((g) => `<li><span>${esc(g.measure)}</span> <b>עכשיו <bdi>${g.from ?? '?'}</bdi> · יעד <bdi>${g.target}</bdi></b></li>`).join('')}</ul>` : '');
 
-  /* The latest staff meeting (every 20 matches): what the coach and his assistant agreed on. */
-  function renderStaff(squad) {
-    const root = $('#coach-staff');
+  function renderTeam(squad) {
+    const root = $('#coach-team');
     if (!root) return;
-    const all = (window.HEBREWS_SUMMARIES || {}).staff || {};
-    const key = Object.keys(all).sort((a, b) => Number(b) - Number(a))[0];
-    const st = key && all[key];
-    if (!st) return;
-    $('#coach-staff-panel').hidden = false;
-    $('#coach-staff-sub').textContent = `הפגישה האחרונה, אחרי ${st.matches} משחקים. כל 20 משחקים המאמן ועוזר המאמן, ${window.HB.ASSISTANT.name}, בודקים אם הדרך שבה הם מנחים את הקבוצה מתאימה לדירוג. ההסכמות נכנסות לכל סיכום אחריה.`;
-    const players = (st.players || []).map((p) => `<li><b>${playerBtn(squad, p.name)}:</b> ${esc(p.approach)}</li>`).join('');
-    root.innerHTML = `${window.HB.staffByline()}
-      <h3 class="cp-head">${esc(st.headline || '')}</h3>
-      <p class="cp-profile">${esc(st.review || '')}</p>
-      <div class="cp-pts cp-conc"><h5>מה סיכמנו</h5><ul>${(st.agreements || []).map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>
-      ${players ? `<details class="cs-rank"><summary>איך ננחה כל שחקן</summary><ul>${players}</ul></details>` : ''}
-      <p class="aw-small">${window.HB.staffNote(st.model, 'מתוך הנתונים בלבד')}</p>`;
-  }
-
-  /* The coach's player profiles: how he sees each player and the team, from every match so far (rewritten every 15 matches). */
-  function renderProfiles(squad) {
-    const root = $('#coach-profiles');
-    if (!root) return;
-    const all = (window.HEBREWS_SUMMARIES || {}).profiles || {};
-    const key = Object.keys(all).sort((a, b) => Number(b) - Number(a))[0];
-    const pr = key && all[key];
-    if (!pr) { root.innerHTML = '<p class="aw-nosum">פרופיל השחקנים של המאמן ייכתב אחרי 15 משחקים, ויתעדכן כל 15 משחקים.</p>'; return; }
-    const pts = (title, items, cls) => (items?.length ? `<div class="cp-pts ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
-    /* Targets until the next assessment: where it stands now and where it should be. */
-    const goalList = (goals) => (goals?.length ? `<ul class="pg-goals">${goals.map((g) => `<li><span>${esc(g.measure)}</span> <b>עכשיו <bdi>${g.from ?? '?'}</bdi> · יעד <bdi>${g.target}</bdi></b></li>`).join('')}</ul>` : '');
+    const pr = latest((window.HEBREWS_SUMMARIES || {}).profiles);
+    if (!pr) { root.innerHTML = '<p class="aw-nosum">הפרופיל של הקבוצה ייכתב אחרי 15 משחקים, ויתעדכן כל 15 משחקים.</p>'; return; }
     const nextAt = pr.matches + (pr.every || 15);
+    $('#coach-team-sub').textContent = `איך המאמן רואה את הקבוצה, מכל ${pr.matches} המשחקים עד עכשיו. מתעדכן כל 15 משחקים, והבא ייכתב אחרי ${nextAt} משחקים.`;
+    const id = pr.identity || {};
+    const line = (t, v) => (v ? `<div><h5>${t}</h5><p>${esc(v)}</p></div>` : '');
     const gc = pr.goalCheck;
     const checkRow = (g, who) => `<li class="${g['תוצאה'] === 'הושג' ? 'pg-met' : 'pg-miss'}">${who ? `<b>${who}</b> ` : ''}${esc(g['מדד'])}: יעד <bdi>${g['יעד']}</bdi>, בפועל <bdi>${g['בפועל'] ?? '?'}</bdi> · ${esc(g['תוצאה'])}</li>`;
-    const lastGoals = gc && (gc['קבוצה'].length || gc['שחקנים'].length) ? `<details class="cs-rank pg-check" open><summary>היעדים מההערכה הקודמת (${gc['משחקים מאז ההערכה הקודמת']} משחקים מאז)</summary>
+    const lastGoals = gc && (gc['קבוצה'].length || gc['שחקנים'].length) ? `<details class="cs-rank pg-check"><summary>היעדים מההערכה הקודמת (${gc['משחקים מאז ההערכה הקודמת']} משחקים מאז)</summary>
         ${pr.period?.lastGoals ? `<p>${esc(pr.period.lastGoals)}</p>` : ''}
         <ul>${gc['קבוצה'].map((g) => checkRow(g, 'הקבוצה')).join('')}${gc['שחקנים'].map((g) => checkRow(g, playerBtn(squad, g['שם']))).join('')}</ul></details>` : '';
-    const period = pr.period ? `<div class="cp-pts cp-conc pg-period"><h5>עד ההערכה הבאה (אחרי ${nextAt} משחקים)</h5><p>${esc(pr.period.trend || '')}</p>${goalList(pr.period.teamGoals)}</div>` : '';
-    const players = (pr.players || []).map((p) => `<article class="cp-player">
-        <header>${window.HB.avatarHtml(p.name, 'cp-av')}<div><h4>${playerBtn(squad, p.name)}</h4><span class="aw-pos">${esc(p.position)}</span></div></header>
-        <p class="cp-profile">${esc(p.profile)}</p>
-        <p class="cp-why">${esc(p.positionWhy)}</p>
-        ${pts('חוזקות', p.strengths, 'aw-plus')}${pts('חולשות שחוזרות', p.weaknesses, 'aw-minus')}${p.trend ? `<div class="cp-pts aw-focus"><h5>מה אני רוצה לראות עד ההערכה הבאה</h5><p>${esc(p.trend)}</p>${goalList(p.goals)}</div>` : pts('להתמקד בעכשיו', p.focus, 'aw-focus')}
-      </article>`).join('');
-    $('#coach-profiles-sub').textContent = `איך המאמן רואה את הקבוצה ואת כל שחקן, מכל ${pr.matches} המשחקים עד הסיכום. מתעדכן כל 15 משחקים, והבא ייכתב אחרי ${(Math.floor(pr.matches / 15) + 1) * 15} משחקים.`;
+    /* Older profiles have no identity block: fall back to their conclusions. */
+    const body = pr.identity
+      ? `${line('סגנון המשחק', id.style) ? `<div class="cp-build">${line('סגנון המשחק', id.style)}</div>` : ''}
+        <div class="ixc-two">${pts('החוזקות שלנו', id.strengths, 'aw-plus')}${pts('חולשות שחוזרות', id.weaknesses, 'aw-minus')}</div>
+        <div class="cp-build">${line('כך נראים הניצחונות שלנו', id.winsLookLike)}${line('כך נראים ההפסדים שלנו', id.lossesLookLike)}</div>
+        <div class="cp-build">${line('תלות בשחקנים', id.dependency)}${line('יציבות', id.stability)}</div>`
+      : pts('המסקנות שלי', pr.conclusions, 'cp-conc');
+    const period = pr.period ? `<div class="cp-pts cp-conc pg-period"><h5>מה אני רוצה לראות עד ההערכה הבאה (אחרי ${nextAt} משחקים)</h5><p>${esc(pr.period.trend || '')}</p>${goalList(pr.period.teamGoals)}</div>` : '';
     root.innerHTML = `${window.HB.coachByline()}
       <h3 class="cp-head">${esc(pr.headline)}</h3>
-      <p class="aw-small">פרופיל אחרי ${fmt(pr.matches)} משחקים. ${esc(pr.sample || '')}</p>
-      ${lastGoals}
-      ${identity(pr.identity, pts)}
+      ${body}
       ${period}
-      ${pts('המסקנות שלי', pr.conclusions, 'cp-conc')}
-      <div class="cp-build">
-        <div><h5>התקפה</h5><p>${esc(pr.build?.attack || '')}</p></div>
-        <div><h5>קישור</h5><p>${esc(pr.build?.midfield || '')}</p></div>
-        <div><h5>הגנה</h5><p>${esc(pr.build?.defense || '')}</p></div>
-      </div>
-      <div class="cp-players">${players}</div>
-      <p class="aw-small">${window.HB.coachNote(pr.model, 'מתוך כל המשחקים השמורים')}</p>`;
+      ${lastGoals}
+      <p class="aw-small">${window.HB.coachNote(pr.model, `מתוך ${fmt(pr.matches)} המשחקים השמורים`)}</p>`;
   }
 
-  /* The game plan of the coach and his assistant (every 30 matches): the decision first, the discussion folded under it. */
   function renderPlan(squad) {
     const root = $('#coach-plan');
     if (!root) return;
-    const all = (window.HEBREWS_SUMMARIES || {}).plans || {};
-    const key = Object.keys(all).sort((a, b) => Number(b) - Number(a))[0];
-    const pl = key && all[key];
+    const pl = latest((window.HEBREWS_SUMMARIES || {}).plans);
     if (!pl) { root.innerHTML = '<p class="aw-nosum">התוכנית הראשונה של המאמן ועוזר המאמן תיכתב בקרוב, ותתעדכן כל 30 משחקים.</p>'; return; }
-    $('#coach-plan-sub').textContent = `גרסה ${pl.version}, על סמך ${pl.matches} משחקים. המאמן ועוזר המאמן, ${window.HB.ASSISTANT.name}, קבעו אותה יחד אחרי דיון. הגרסה הבאה תיכתב אחרי ${pl.matches + 30} משחקים.`;
-    const roleCls = { 'יותר הגנתי': 'pl-def', 'יוזם': 'pl-init', 'מאוזן': 'pl-bal' };
-    const players = (pl.players || []).map((p) => `<article class="cp-player">
-        <header>${window.HB.avatarHtml(p.name, 'cp-av')}<div><h4>${playerBtn(squad, p.name)}</h4><span class="aw-pos">${esc(p.position)}</span> <span class="pl-role ${roleCls[p.role] || ''}">${esc(p.role)}</span></div></header>
-        <p class="cp-profile">${esc(p.task)}</p>
-        <p class="cp-why">${esc(p.why)}</p>
-      </article>`).join('');
+    $('#coach-plan-sub').textContent = `גרסה ${pl.version}, על סמך ${pl.matches} משחקים. המאמן ועוזר המאמן, ${window.HB.ASSISTANT.name}, קבעו אותה יחד. הגרסה הבאה תיכתב אחרי ${pl.matches + 30} משחקים. התפקיד של כל שחקן נמצא בפרק "השחקנים".`;
     const pairs = (pl.partnerships || []).map((x) => `<li><b>${x.players.map((n) => playerBtn(squad, n)).join(' ו')}:</b> ${esc(x.seen)} ${esc(x.use)}</li>`).join('');
     root.innerHTML = `${window.HB.staffByline()}
       <h3 class="cp-head">${esc(pl.headline)}</h3>
-      <p class="cp-profile">${esc(pl.style || '')}</p>
       <div class="cp-build">
         <div><h5>בניית ההתקפה</h5><p>${esc(pl.attack?.build || '')}</p></div>
         <div><h5>חלוץ</h5><p>${esc(pl.attack?.striker || '')}</p></div>
         <div><h5>ניהול הקישור</h5><p>${esc(pl.midfield || '')}</p></div>
         <div><h5>ניהול ההגנה</h5><p>${esc(pl.defense || '')}</p></div>
       </div>
-      <div class="cp-players">${players}</div>
       ${pairs ? `<div class="cp-pts pl-pairs"><h5>מי משחק טוב ליד מי</h5><ul>${pairs}</ul></div>` : ''}
-      <div class="cp-pts cp-conc"><h5>למה החלטתי כך</h5><p>${esc(pl.explanation || '')}</p><p class="aw-small">${esc(pl.sample || '')}</p></div>
+      ${pl.explanation ? `<details class="cs-rank"><summary>למה החלטנו כך</summary><p>${esc(pl.explanation)}</p><p class="aw-small">${esc(pl.sample || '')}</p></details>` : ''}
       <p class="aw-small">${window.HB.staffNote(pl.model, 'מתוך כל המשחקים השמורים')}</p>`;
   }
 
+  /* One card per player: how the coach sees him (profile) and his task in the plan, together. */
+  function renderPlayers(squad) {
+    const root = $('#coach-players');
+    if (!root) return;
+    const S = window.HEBREWS_SUMMARIES || {};
+    const pr = latest(S.profiles);
+    const pl = latest(S.plans);
+    const prBy = new Map((pr?.players || []).map((p) => [p.name, p]));
+    const plBy = new Map((pl?.players || []).map((p) => [p.name, p]));
+    const names = [...new Set([...(pl?.players || []).map((p) => p.name), ...(pr?.players || []).map((p) => p.name)])];
+    if (!names.length) { root.innerHTML = '<p class="aw-nosum">פרופיל השחקנים של המאמן ייכתב אחרי 15 משחקים.</p>'; return; }
+    $('#coach-players-sub').textContent = 'לכל שחקן: איך המאמן רואה אותו, התפקיד שלו בתוכנית, ומה הוא צריך להראות עד ההערכה הבאה.';
+    const roleCls = { 'יותר הגנתי': 'pl-def', 'יוזם': 'pl-init', 'מאוזן': 'pl-bal' };
+    root.innerHTML = `<div class="cp-players">${names.map((n) => {
+      const a = prBy.get(n) || {};
+      const b = plBy.get(n) || {};
+      const why = [a.positionWhy, b.why].filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join('');
+      return `<article class="cp-player">
+        <header>${window.HB.avatarHtml(n, 'cp-av')}<div><h4>${playerBtn(squad, n)}</h4><span class="aw-pos">${esc(b.position || a.position || '')}</span>${b.role ? ` <span class="pl-role ${roleCls[b.role] || ''}">${esc(b.role)}</span>` : ''}</div></header>
+        ${a.profile ? `<p class="cp-profile">${esc(a.profile)}</p>` : ''}
+        ${b.task ? `<div class="cp-pts pl-task"><h5>התפקיד שלך בתוכנית</h5><p>${esc(b.task)}</p></div>` : ''}
+        <div class="ixc-two">${pts('חוזקות', a.strengths, 'aw-plus')}${pts('חולשות שחוזרות', a.weaknesses, 'aw-minus')}</div>
+        ${a.trend ? `<div class="cp-pts aw-focus"><h5>עד ההערכה הבאה</h5><p>${esc(a.trend)}</p>${goalList(a.goals)}</div>` : pts('להתמקד בעכשיו', a.focus, 'aw-focus')}
+        ${why ? `<details class="cs-rank"><summary>למה בעמדה הזאת</summary>${why}</details>` : ''}
+      </article>`;
+    }).join('')}</div>`;
+  }
+
+  /* The latest staff meeting (every 20 matches), folded: it is mostly how the coach writes. */
+  function renderStaff(squad) {
+    const root = $('#coach-staff');
+    if (!root) return;
+    const st = latest((window.HEBREWS_SUMMARIES || {}).staff);
+    if (!st) return;
+    $('#coach-staff-panel').hidden = false;
+    $('#coach-staff-sub').textContent = `הפגישה האחרונה, אחרי ${st.matches} משחקים. כל 20 משחקים המאמן ועוזר המאמן, ${window.HB.ASSISTANT.name}, בודקים אם הדרך שבה הם מנחים את הקבוצה מתאימה לדירוג.`;
+    const players = (st.players || []).map((p) => `<li><b>${playerBtn(squad, p.name)}:</b> ${esc(p.approach)}</li>`).join('');
+    root.innerHTML = `<details class="cs-rank ixc-staff"><summary>${esc(st.headline || 'מה סיכמנו בפגישה')}</summary>
+        ${window.HB.staffByline()}
+        <p class="cp-profile">${esc(st.review || '')}</p>
+        <div class="cp-pts cp-conc"><h5>מה סיכמנו</h5><ul>${(st.agreements || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        ${players ? `<div class="cp-pts"><h5>איך ננחה כל שחקן</h5><ul>${players}</ul></div>` : ''}
+        <p class="aw-small">${window.HB.staffNote(st.model, 'מתוך הנתונים בלבד')}</p>
+      </details>`;
+  }
+
   function renderAwards(matches, squad) {
+    renderTeam(squad);
     renderPlan(squad);
+    renderPlayers(squad);
     renderStaff(squad);
-    renderProfiles(squad);
     window.HB.__squad = squad;
     const awards = window.HB.buildAwards(matches);
     const store = window.HEBREWS_SUMMARIES || { days: {}, weeks: {} };

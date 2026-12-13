@@ -150,10 +150,10 @@ async function main() {
   const blockTodo = redoLast
     ? []
     : redo
-    ? blocks.filter((b) => store.blocks[b.key])
+    ? []
     : blockArg
     ? blocks.filter((b) => b.key === blockArg && (force || !store.blocks[b.key]))
-    : blocks.filter((b) => !store.blocks[b.key]).slice(0, MAX_BLOCKS_PER_RUN);
+    : []; /* the 10-match summaries stopped at the owner's request (2026-12-13): only by hand, with --block N */
 
   /* Matches: the 5 newest when this started, then every newer one. */
   const newestFirst = [...matches].sort((a, b) => b.timestamp - a.timestamp);

@@ -88,13 +88,7 @@
 #coach .pl-who { font-weight: 700; color: var(--ix-text); }
 
 /* players block gets a title of its own so it reads as a separate topic */
-#coach .cp-players { position: relative; padding-block-start: 2.6rem; }
-#coach .cp-players::before {
-  content: "התפקיד של כל שחקן"; position: absolute; inset-block-start: 0; inset-inline: 0;
-  padding: .55rem .75rem; font-size: 1.02rem; font-weight: 700; color: var(--ix-text);
-  background: var(--ix-surface-2, #171b21); border-radius: var(--ix-radius-sm);
-  border-inline-start: 3px solid var(--ix-cyan);
-}
+#coach .cp-players { position: relative; }
 #coach .cp-build { position: relative; }
 
 @media (max-width: 720px) {
@@ -107,3 +101,12 @@
   #coach > .panel > .cs-head h3 { animation: ixc-in .5s var(--ix-ease-out, ease-out) both; }
   @keyframes ixc-in { from { opacity: 0; transform: translateY(6px); } }
 }
+
+/* two topic blocks side by side (strengths / weaknesses) on wide screens */
+#coach .ixc-two { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+#coach .ixc-two > .cp-pts { margin-block-start: 0; }
+#coach .ixc-two:empty { display: none; }
+#coach .pl-task { --ixc-accent: var(--ix-cyan); }
+#coach .cp-player .cp-pts > h5 { font-size: .9rem; padding: .4rem .6rem; }
+#coach .cp-player .cp-pts, #coach .cp-player .cs-rank, #coach .cp-player .ixc-two { margin-block-start: .9rem; }
+#coach .ixc-staff > summary { font-size: 1rem; }
