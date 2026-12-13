@@ -1127,8 +1127,22 @@ function start() {
     if (state.focus) {
       const p = state.focus;
       const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      // portrait: the panel takes about a third of the screen height, above the dossier sheet; wide: the classic 5.2 m
-      const dist = camera.aspect < 0.8 ? Math.max(3.6, (p.h / 0.33) / 2 / tanV) : 5.2;
+      if (camera.aspect < 0.8) {
+        // portrait: fit the panel into the free area that the header and the sheet leave (museum:frames),
+        // so the picked hologram is never under the text
+        const f = frameOf(2);
+        const tanH = tanV * camera.aspect;
+        const rw = Math.max(0.15, (f.r - f.l) / 2), rh = Math.max(0.15, (f.t - f.b) / 2);
+        const cx = (f.l + f.r) / 2, cy = (f.t + f.b) / 2;
+        const d = Math.max((p.h * 0.56) / (rh * tanV), (p.w * 0.56) / (rw * tanH), 2.2);
+        tmpDir.set(p.normal.z, 0, -p.normal.x); // camera-right when looking along -normal
+        state.tgtPos.copy(p.base).addScaledVector(p.normal, d).addScaledVector(tmpDir, -cx * tanH * d);
+        state.tgtLook.copy(p.base).addScaledVector(tmpDir, -cx * tanH * d);
+        state.tgtLook.y = p.base.y - cy * tanV * d;
+        state.tgtPos.y = state.tgtLook.y;
+        return;
+      }
+      const dist = 5.2;
       state.tgtPos.copy(p.base).addScaledVector(p.normal, dist);
       state.tgtPos.y = p.base.y + 0.2;
       state.tgtLook.copy(p.base);
@@ -1137,8 +1151,7 @@ function start() {
         tmpDir.set(p.normal.z, 0, -p.normal.x); // camera-right when looking along -normal
         state.tgtLook.addScaledVector(tmpDir, -dist * 0.16);
       }
-      if (camera.aspect < 0.8) state.tgtLook.y -= 0.26 * tanV * dist; // above the dossier sheet
-      else state.tgtLook.y -= portraitF() * 1.5;
+      state.tgtLook.y -= portraitF() * 1.5;
       return;
     }
     if (reduced) holdPose(state.hall, 0.3, state.tgtPos, state.tgtLook);
@@ -1246,6 +1259,7 @@ function start() {
     if (e.target !== canvas) return; // a tap on a card, the rail or text is not a tap on a hologram
     const p = pick(e.clientX, e.clientY);
     if (p && p.tag) emit('museum:select', { tag: p.tag });
+    else emit('museum:empty-tap', {});
   }, { passive: true });
 
   /* ---------- sizing & quality ---------- */

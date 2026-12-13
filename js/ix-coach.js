@@ -22,7 +22,7 @@
       }).join('');
     };
     build();
-    /* the staff panel is shown only once there is a meeting: rebuild when it appears */
+    /* rebuild when a panel is shown or hidden */
     new MutationObserver(build).observe(root, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
     nav.addEventListener('click', (e) => {
       const a = e.target.closest('a[data-ch]');

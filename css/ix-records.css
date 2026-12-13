@@ -191,3 +191,14 @@
   .ixr-tile__value .ixr-num { font-size: 1.8rem; }
   .ixr-tile .ixr-match--line .ixr-type, .ixr-tile .ixr-match--line .ixr-type + .ixr-dot, .ixr-tile .ixr-match--line .ixr-dot:last-of-type { display: none; }
 }
+
+/* our rating on each player's card (owner, 2026-12-13): the average over his league and playoff games */
+.ixr-pcard__head { flex-wrap: wrap; }
+.ixr-prate {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px;
+  border-radius: var(--ix-radius-sm); border: 1px solid rgba(34, 211, 238, 0.3); background: var(--ix-cyan-dim);
+}
+.ixr-prate > b { font-size: 1.375rem; line-height: 1; color: var(--ix-cyan-2); font-weight: 700; }
+.ixr-prate > span { display: flex; flex-direction: column; font-size: var(--ix-fs-xs); color: var(--ix-text); line-height: 1.2; }
+.ixr-prate small { font-size: var(--ix-fs-micro); color: var(--ix-text-3); }
+.ixr-pcard__who { flex: 1 1 9rem; }

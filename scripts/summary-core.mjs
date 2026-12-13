@@ -130,7 +130,9 @@ export function writeStore(store) {
     lessons: store.lessons || {},
   };
   fs.writeFileSync(OUT_JSON, `${JSON.stringify(clean, null, 2)}\n`);
-  fs.writeFileSync(OUT_JS, `window.HEBREWS_SUMMARIES = ${JSON.stringify(clean)};\n`);
+  // The staff meeting is internal (owner, 2026-12-13): the coaches read it from the store, the site never gets it.
+  const { staff, ...site } = clean;
+  fs.writeFileSync(OUT_JS, `window.HEBREWS_SUMMARIES = ${JSON.stringify(site)};\n`);
 }
 
 /** Adds one call's tokens to this week's usage and returns the new store (the input is not changed). */

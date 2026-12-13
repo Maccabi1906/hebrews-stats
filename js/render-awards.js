@@ -308,7 +308,8 @@
      The data keeps every field (profiles, plans, staff); only the display is merged:
      01 the team (identity + goals until the next assessment, from the latest profile),
      02 the game plan (how we play, partnerships, why), 03 the players (one card each: the profile and the
-     plan's task together), 04 the staff meeting (folded). The 10-match summaries are no longer shown. */
+     plan's task together). The staff meeting is internal (owner 2026-12-13): it stays in the coaches' memory
+     and is not published. The 10-match summaries are no longer shown. */
   const latest = (o) => { const k = Object.keys(o || {}).sort((x, y) => Number(y) - Number(x))[0]; return k && o[k]; };
   const pts = (title, items, cls) => (items?.length ? `<div class="cp-pts ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
   const goalList = (goals) => (goals?.length ? `<ul class="pg-goals">${goals.map((g) => `<li><span>${esc(g.measure)}</span> <b>עכשיו <bdi>${g.from ?? '?'}</bdi> · יעד <bdi>${g.target}</bdi></b></li>`).join('')}</ul>` : '');
@@ -391,29 +392,10 @@
     }).join('')}</div>`;
   }
 
-  /* The latest staff meeting (every 20 matches), folded: it is mostly how the coach writes. */
-  function renderStaff(squad) {
-    const root = $('#coach-staff');
-    if (!root) return;
-    const st = latest((window.HEBREWS_SUMMARIES || {}).staff);
-    if (!st) return;
-    $('#coach-staff-panel').hidden = false;
-    $('#coach-staff-sub').textContent = `הפגישה האחרונה, אחרי ${st.matches} משחקים. כל 20 משחקים המאמן ועוזר המאמן, ${window.HB.ASSISTANT.name}, בודקים אם הדרך שבה הם מנחים את הקבוצה מתאימה לדירוג.`;
-    const players = (st.players || []).map((p) => `<li><b>${playerBtn(squad, p.name)}:</b> ${esc(p.approach)}</li>`).join('');
-    root.innerHTML = `<details class="cs-rank ixc-staff"><summary>${esc(st.headline || 'מה סיכמנו בפגישה')}</summary>
-        ${window.HB.staffByline()}
-        <p class="cp-profile">${esc(st.review || '')}</p>
-        <div class="cp-pts cp-conc"><h5>מה סיכמנו</h5><ul>${(st.agreements || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
-        ${players ? `<div class="cp-pts"><h5>איך ננחה כל שחקן</h5><ul>${players}</ul></div>` : ''}
-        <p class="aw-small">${window.HB.staffNote(st.model, 'מתוך הנתונים בלבד')}</p>
-      </details>`;
-  }
-
   function renderAwards(matches, squad) {
     renderTeam(squad);
     renderPlan(squad);
     renderPlayers(squad);
-    renderStaff(squad);
     window.HB.__squad = squad;
     const awards = window.HB.buildAwards(matches);
     const store = window.HEBREWS_SUMMARIES || { days: {}, weeks: {} };

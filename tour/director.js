@@ -118,7 +118,7 @@ function measureFrames() {
       if (!r.width || !r.height) return;
       const o = rel(r);
       if (el.classList.contains('is-sheet')) { // phone sheet: only its visible head counts
-        const peek = parseFloat(el.style.getPropertyValue('--peek')) || 150;
+        const peek = parseFloat(getComputedStyle(el).getPropertyValue('--peek')) || 150;
         o.t = el.classList.contains('is-open') ? o.b - peek : o.t;
       }
       if (el.classList.contains('hall__panel')) stage.style.setProperty('--sheet-top', `${Math.round(o.t)}px`);
@@ -215,6 +215,7 @@ function setActive(i) {
   document.querySelectorAll('[data-hall-index]').forEach((el) => { el.textContent = `${String(i).padStart(2, '0')}/04`; });
   document.querySelectorAll('[data-hall-name]').forEach((el) => { el.textContent = `אולם נוכחי: ${hallName(i)}`; });
   closeSheets(); // a new hall starts with its sheet closed, so the exhibit is in view
+  setClear(false);
 }
 
 /* ---------- the loop ---------- */
@@ -459,6 +460,7 @@ function sheetPeek(panel) {
 }
 
 function setSheet(panel, open, focusInside) {
+  if (open) setClear(false);
   const btn = panel.querySelector(':scope > .sheet-toggle');
   panel.classList.toggle('is-open', !!open);
   if (!open) panel.scrollTop = 0;
@@ -515,6 +517,16 @@ function buildSheets() {
   requestAnimationFrame(() => { measureSheets(); measureFrames(); });
 }
 
+// Phone "clear view": a tap on a hologram folds the hall's text away (the header keeps its title, the sheet
+// shows only its grip), so the picked image is not under the text. Opening the sheet, a tap on the empty
+// 3D view or a new hall brings the text back.
+function setClear(on) {
+  on = !!on && !!(phoneMQ && phoneMQ.matches);
+  if (root.classList.contains('dr-clear') === on) return;
+  root.classList.toggle('dr-clear', on);
+  requestAnimationFrame(() => { measureFrames(); setTimeout(measureFrames, 460); });
+}
+
 function closeSheets(except) {
   sheets.forEach((panel) => { if (panel !== except && panel.classList.contains('is-open')) setSheet(panel, false); });
 }
@@ -558,9 +570,14 @@ function stepPlayer(dir) {
 function bindSquad() {
   document.addEventListener('museum:select', (e) => {
     const tag = e && e.detail && e.detail.tag;
+    const fromScene = !(e.detail && e.detail.source === 'overlay');
+    if (fromScene) { closeSheets(); setClear(true); }
     if (tag && tag !== state.currentTag) selectPlayer(tag, { fromScene: true });
     else if (tag) emit('museum:focus', { tag });
   });
+
+  // a tap on the empty 3D view (not on a hologram) brings the text back
+  document.addEventListener('museum:empty-tap', () => setClear(false));
 
   document.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target : null;

@@ -156,9 +156,11 @@
   }
 
   /* ---------- each player's own bests ---------- */
-  const SHORT = { goals: 'שערים', assists: 'בישולים', secondAssists: 'בישולים שניים', throughBalls: 'כדורי עומק', interceptions: 'חטיפות', tacklesmade: 'תיקולים', possessionWon: 'זכיות בכדור', shotsOn: 'בעיטות למסגרת', passesmade: 'מסירות מוצלחות', beats: 'עקיפות שחקן', dribbles: 'דריבלים', ourRating: 'הדירוג שלנו', eaRating: 'ציון EA (של EA, לא בדירוג שלנו)' };
+  const SHORT = { goals: 'שערים', assists: 'בישולים', secondAssists: 'בישולים שניים', throughBalls: 'כדורי עומק', interceptions: 'חטיפות', tacklesmade: 'תיקולים', possessionWon: 'זכיות בכדור', shotsOn: 'בעיטות למסגרת', passesmade: 'מסירות מוצלחות', beats: 'עקיפות שחקן', dribbles: 'דריבלים', ourRating: 'הדירוג שלנו (שיא במשחק)', eaRating: 'ציון EA (של EA, לא בדירוג שלנו)' };
   function playerBests(start, cats) {
     const records = Object.fromEntries(cats.map((c) => [c.key, ranked(c)[0]?.value ?? null]));
+    // the same number as the squad card: our rating over the player's league and playoff games
+    const ourByTag = new Map(HB.playerPeriod(HB.competitive(matches)).map((r) => [r.name, r]));
     const byTag = new Map();
     rows.forEach((r) => byTag.set(r.tag, [...(byTag.get(r.tag) || []), r]));
     const players = [...byTag.entries()].sort((a, b) => b[1].length - a[1].length || name(a[0]).localeCompare(name(b[0])));
@@ -179,7 +181,10 @@
         return `<li class="ixr-cell${isRecord ? ' is-record' : ''}${c.key === 'eaRating' ? ' ixr-cell--wide' : ''}"><a href="#match-${esc(m.id)}" data-open-match="${esc(m.id)}" aria-label="${esc(`${c.title}: ${valueText(c, v)} ${c.unit(v)}, מול ${m.opponent.name}, ${dateText(m.timestamp)}${isRecord ? ', שיא הקבוצה' : ''}`)}" title="${esc(`מול ${m.opponent.name} · ${dateText(m.timestamp)}`)}">${label}<span class="ixr-cell__v ixr-num">${esc(valueText(c, v))}</span></a></li>`;
       }).join('');
       const games = list.length;
-      const rated = list.filter((r) => r.values.ourRating !== null).length;
+      const ratedRows = list.filter((r) => r.values.ourRating !== null);
+      const rated = ratedRows.length;
+      const ours = ourByTag.get(tag);
+      const avg = ours ? HB.toRating(ours.index) : null;
       return `<article class="ixr-pcard" style="--i:${start + idx}" aria-labelledby="ixr-p-${idx}">
         <header class="ixr-pcard__head">
           ${avatar(tag, 'ixr-av ixr-av--sm')}
@@ -187,6 +192,7 @@
             <h3 class="ixr-pcard__name" id="ixr-p-${idx}">${playerLink(tag)}</h3>
             <p class="ixr-pcard__meta">${fmt(games)} ${plural(games, 'משחק שמור', 'משחקים שמורים')}${rated !== games ? `, ${fmt(rated)} מהם בליגה ופלייאוף` : ''}</p>
           </div>
+          ${avg !== null ? `<span class="ixr-prate" title="הדירוג שלנו: ממוצע ב-${fmt(ours.games)} משחקי ליגה ופלייאוף"><b class="ixr-num">${avg.toFixed(1)}</b><span>הדירוג שלנו<small>ממוצע, מתוך 10</small></span></span>` : ''}
           ${held.length ? `<span class="ixr-badge" title="${esc(held.join(', '))}"><b class="ixr-num">${fmt(held.length)}</b> ${plural(held.length, 'שיא קבוצה', 'שיאי קבוצה')}</span>` : ''}
         </header>
         <ul class="ixr-cells">${cells}</ul>

@@ -444,3 +444,10 @@
   .dr-hint.is-hidden { transform: translateX(-50%); }
   .dr-map__name, .dr-map__stop::after, .dr-map__dot::before, .sheet-toggle__chev { transition: none; }
 }
+
+/* ---------- phone clear view (director.js setClear): after a tap on a hologram the text steps aside ---------- */
+@media (max-width: 720px) {
+  .dr-clear .hall.is-active .hall__lede { display: none; }
+  .dr-clear .hall.is-active .hall__panel.is-sheet:not(.is-open) { --peek: 52px !important; }
+  .dr-clear .hall.is-active .hall__panel.is-sheet:not(.is-open) .sheet-toggle { margin-block-end: 0; }
+}
