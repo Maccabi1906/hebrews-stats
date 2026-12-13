@@ -25,6 +25,7 @@ import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings 
 import { PERSONA, DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
 import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, STAFF_EVERY, staffSheet, STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, STAFF_COACH_SYSTEM, StaffSchema, staffAgreements } from './assistant-coach.mjs';
+import { dayOver } from './day-over.mjs';
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
 import { positionCompare, partnerships, pairChecks } from './position-compare.mjs';
@@ -182,13 +183,12 @@ async function main() {
       return kind === 'day' || dayOf(Date.parse(cur.generatedAt)) !== dayOf(Date.now());
     });
 
-  /* The coach's day summary, once the day is over (no match for 3 hours, the same rule that groups a session into one day).
+  /* The coach's day summary, once the day is over (day-over.mjs: no match for 3 hours, or past midnight with none for half an hour).
      Written for the newest finished days that have none, or again if a late match joined the day. */
-  const DAY_OVER_SECONDS = 3 * 3600;
   const nowS = Math.floor(Date.now() / 1000);
   const dayTodo = awards.days.slice(0, 3).filter((d) => {
     const games = matches.filter((m) => HB.dayOf(m) === d.key);
-    const over = nowS - Math.max(...games.map((m) => m.timestamp)) >= DAY_OVER_SECONDS;
+    const over = dayOver(d.key, Math.max(...games.map((m) => m.timestamp)), nowS);
     const cur = store.days?.[d.key];
     return games.length >= 2 && over && (redo || redoLast || !cur || cur.matches !== games.length);
   });

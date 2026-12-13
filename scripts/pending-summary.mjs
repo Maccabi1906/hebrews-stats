@@ -6,7 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadModel, loadMatches, root } from './load-model.mjs';
-import { planDue } from './plan-due.mjs'; /* not game-plan.mjs: it needs zod, and update.yml has no npm ci */
+import { planDue } from './plan-due.mjs';
+import { dayOver } from './day-over.mjs'; /* not game-plan.mjs: it needs zod, and update.yml has no npm ci */
 
 const FIRST_MATCHES = 5; /* keep in step with summary.mjs */
 
@@ -39,11 +40,11 @@ const weekKey = (d = new Date()) => {
 const spent = store.usage?.[weekKey()]?.tokens || 0;
 const hasBudget = spent < CAP;
 
-/* A finished day (no match for 3 hours) without the coach's day summary, among the newest 3 days. Exempt from the cap like matches. */
+/* A finished day (no match for 3 hours, or past midnight with none for half an hour; day-over.mjs) without the coach's day summary, among the newest 3 days. Exempt from the cap like matches. */
 const nowS = Math.floor(Date.now() / 1000);
 const dayPending = HB.buildAwards(matches).days.slice(0, 3).some((d) => {
   const games = matches.filter((m) => HB.dayOf(m) === d.key);
-  return games.length >= 2 && nowS - Math.max(...games.map((m) => m.timestamp)) >= 3 * 3600 && store.days?.[d.key]?.matches !== games.length;
+  return games.length >= 2 && dayOver(d.key, Math.max(...games.map((m) => m.timestamp)), nowS) && store.days?.[d.key]?.matches !== games.length;
 });
 /* A new match or a finished day is always started; a block of 10 waits for budget (matches are exempt from the cap, see summary.mjs). */
 /* The coach's player profiles, every 15 matches. */
