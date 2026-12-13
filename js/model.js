@@ -97,11 +97,20 @@
     return matches.map((m) => ({ ...m, day: dayOf.get(m) }));
   }
 
+  /* Seasons (owner, 2026-12-13): the saved matches up to now are Season 3; scripts/seasons.mjs opens the next one
+     when EA's season count resets. Each match gets m.season from those boundaries. League and playoff stay apart by type. */
+  const FIRST_SEASON = 3;
+  function seasonOf(ts, seasons) {
+    const list = (seasons && seasons.seasons) || [];
+    const hit = list.find((x) => (x.start == null || ts >= x.start) && (x.end == null || ts <= x.end));
+    return hit ? hit.n : (list.length ? list[list.length - 1].n : FIRST_SEASON);
+  }
   function buildMatches(data) {
     const source = data.history || data.matches || {};
     return assignDays(MATCH_TYPES.flatMap(({ key }) =>
       (source[key] || []).map((m) => parseMatch(m, String(data.clubId), key)).filter(Boolean),
-    )).sort((a, b) => b.timestamp - a.timestamp);
+    )).map((m) => ({ ...m, season: seasonOf(m.timestamp, data.seasons) }))
+      .sort((a, b) => b.timestamp - a.timestamp);
   }
 
   /** Per-player totals across the stored matches (our club only), plus a match-by-match log. */
@@ -307,6 +316,6 @@
 
   window.HB = Object.assign(window.HB, { SUM_KEYS,
     regionCode, buildStandings, ratingPace,
-    MATCH_TYPES, buildMatches, aggregateRecent, buildSquad, buildClub,
+    MATCH_TYPES, buildMatches, seasonOf, aggregateRecent, buildSquad, buildClub,
   });
 })();

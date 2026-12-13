@@ -130,9 +130,14 @@ jq -s '
   "$RLOG" "$DIR/hebrews.json" >"$RLOG.tmp" && mv "$RLOG.tmp" "$RLOG" \
   || { echo "Failed to update rating-log.json" >&2; exit 1; }
 
+# Seasons (owner, 2026-12-13): what we saved so far is Season 3; a reset of EA's current-season count opens the next.
+SEAS="$DIR/seasons.json"
+command -v node >/dev/null 2>&1 && node "$(dirname "$0")/scripts/seasons.mjs" || true
+[[ -f "$SEAS" ]] || echo '{"current":3,"lastGamesPlayed":null,"seasons":[{"n":3,"start":null,"end":null}]}' >"$SEAS"
+
 # Page data: works when index.html is opened straight from disk (no server, no CORS).
 { printf 'window.HEBREWS_DATA = '
-  jq -c --slurpfile h "$HIST" --slurpfile r "$RLOG" '.history = $h[0] | .ratingLog = $r[0] | del(.matches)' "$DIR/hebrews.json"
+  jq -c --slurpfile h "$HIST" --slurpfile r "$RLOG" --slurpfile s "$SEAS" '.history = $h[0] | .ratingLog = $r[0] | .seasons = $s[0] | del(.matches)' "$DIR/hebrews.json"
   printf ';\n'; } >"$DIR/hebrews.js" || { echo "Failed to write hebrews.js" >&2; exit 1; }
 echo "Wrote $DIR/hebrews.js"
 [[ $FAILED -eq 0 ]]

@@ -131,7 +131,7 @@
   }
 
   /* The archive by gaming day (owner, 2026-12-13): pick one day or see every day, each with its own header. */
-  const filter = { type: 'all', day: 'all' };
+  const filter = { type: 'all', day: 'all', season: null }; /* season null = the newest one */
   const DAY_FMT = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
   const cnt = (k, one, many) => (k === 1 ? `${one} אחד` : `${fmt(k)} ${many}`);
   const dayName = (key) => DAY_FMT.format(new Date(`${key}T12:00:00Z`));
@@ -144,7 +144,8 @@
   }
   function renderMatchList(matches, type = filter.type, day = filter.day) {
     filter.type = type; filter.day = day;
-    const list = matches.filter((m) => (type === 'all' || m.type === type) && (day === 'all' || m.day === day));
+    const season = filter.season ?? Math.max(...matches.map((m) => m.season || 3));
+    const list = matches.filter((m) => (filter.season === 'all' || (m.season || 3) === season) && (type === 'all' || m.type === type) && (day === 'all' || m.day === day));
     if (!list.length) { $('#match-list').innerHTML = '<li class="empty">אין משחקים כאלה בארכיון.</li>'; return; }
     const days = [...new Set(list.map((m) => m.day))];
     $('#match-list').innerHTML = days.map((d) => {
@@ -152,10 +153,23 @@
       return dayHead(d, dl) + dl.map(matchItem).join('');
     }).join('');
   }
+  /* Seasons: chips only once there is more than one (Season 3 is the first we saved). */
+  function renderSeasonChips(matches) {
+    const root = $('#match-seasons');
+    if (!root) return;
+    const seasons = [...new Set(matches.map((m) => m.season || 3))].sort((a, b) => b - a);
+    root.hidden = seasons.length < 2;
+    if (root.hidden) return;
+    const cur = filter.season ?? seasons[0];
+    root.innerHTML = seasons.map((n) => `<button type="button" class="aw-chip" data-season="${n}" aria-pressed="${cur === n}">עונה ${n}</button>`).join('')
+      + `<button type="button" class="aw-chip" data-season="all" aria-pressed="${cur === 'all'}">כל העונות</button>`;
+  }
   function renderDayChips(matches) {
     const root = $('#match-days');
     if (!root) return;
-    const days = [...new Set(matches.map((m) => m.day))];
+    const newest = Math.max(...matches.map((m) => m.season || 3));
+    const pool = filter.season === 'all' ? matches : matches.filter((m) => (m.season || 3) === (filter.season ?? newest));
+    const days = [...new Set(pool.map((m) => m.day))];
     const count = (d) => matches.filter((m) => m.day === d && (filter.type === 'all' || m.type === filter.type)).length;
     root.innerHTML = `<button type="button" class="aw-chip" data-day="all" aria-pressed="${filter.day === 'all'}">כל הימים</button>${
       days.map((d) => `<button type="button" class="aw-chip" data-day="${esc(d)}" aria-pressed="${filter.day === d}"${count(d) ? '' : ' disabled'}>${esc(dayName(d))} <span class="count">${fmt(count(d))}</span></button>`).join('')}`;
@@ -164,7 +178,7 @@
   function renderMatches(matches) {
     const oldest = matches[matches.length - 1];
     $('#matches-sub').textContent = matches.length
-      ? `${fmt(matches.length)} משחקים שמורים בארכיון, מאז ${formatDate(oldest.timestamp)}. לחצו על משחק כדי לראות את הסטטיסטיקה המלאה.`
+      ? `עונה ${Math.max(...matches.map((m) => m.season || 3))}. ${fmt(matches.length)} משחקים שמורים בארכיון, מאז ${formatDate(oldest.timestamp)}. לחצו על משחק כדי לראות את הסטטיסטיקה המלאה.`
       : 'עדיין אין משחקים שמורים.';
     renderSummary(matches);
     /* Few enough columns that names and crests stay readable with no sideways scroll: 6 on a phone, 8 on a wide screen. */
@@ -198,7 +212,16 @@
       renderMatchList(matches, filter.type, b.dataset.day);
       renderDayChips(matches);
     });
+    $('#match-seasons').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-season]');
+      if (!b) return;
+      filter.season = b.dataset.season === 'all' ? 'all' : Number(b.dataset.season);
+      renderMatchList(matches, filter.type, 'all');
+      renderSeasonChips(matches);
+      renderDayChips(matches);
+    });
     renderMatchList(matches, 'all', 'all');
+    renderSeasonChips(matches);
     renderDayChips(matches);
 
     $('#match-list').addEventListener('click', (e) => {
@@ -225,7 +248,9 @@
     setView('all');
     if (!$(`#match-${CSS.escape(id)}`)) {
       $('#match-tabs').querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === 'all')));
+      filter.season = 'all';
       renderMatchList(matches, 'all', 'all');
+      renderSeasonChips(matches);
       renderDayChips(matches);
     }
     const item = $(`#match-${CSS.escape(id)}`);
