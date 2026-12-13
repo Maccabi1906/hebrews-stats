@@ -694,7 +694,7 @@
       <a class="ix-standout__avatar ix-standout__link" href="${esc(playerHref(s.tag))}" tabindex="-1" aria-hidden="true">${avatar(s.avatar, s.name, 'ix-standout__img')}</a>
       <div><p class="ix-standout__eyebrow">מצטיין היום · ${esc(s.day)}</p>
         <h4 class="ix-standout__name"><a class="ix-standout__link" href="${esc(playerHref(s.tag))}"><bdi>${esc(s.name)}</bdi></a></h4>
-        <p class="ix-standout__line">${esc(s.pos)} · שיחק בכל ${esc(s.matches)} משחקי הליגה והפלייאוף של היום, ${esc(s.wins)} מהם ניצחונות.</p>
+        <p class="ix-standout__line">${esc(s.pos)} · שיחק ב-${esc(s.games)} מתוך ${esc(s.matches)} משחקי הליגה והפלייאוף של היום, ${esc(s.wins)} מהם ניצחונות.</p>
         <a class="ix-standout__more" href="${esc(playerHref(s.tag))}">לפרופיל המלא <span aria-hidden="true">←</span></a></div>
       <div class="ix-standout__stats">
         ${stat('הדירוג שלנו ביום (מתוך 10)', s.rating, dec1(s.rating))}

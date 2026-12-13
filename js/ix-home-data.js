@@ -301,7 +301,7 @@
         const w = award.winner;
         standout = {
           day: award.key, dayLabel: dayLabel(award.key), tag: w.name, name: nameOf(w.name), callName: HB.CALL_NAMES[w.name] || null,
-          pos: HB.posLabel(w.pos), avatar: avatarUrl(w.name), rating: HB.toRating(w.index), matches: award.matches, wins: w.wins,
+          pos: HB.posLabel(w.pos), avatar: avatarUrl(w.name), rating: HB.toRating(w.index), matches: award.matches, games: w.games, wins: w.wins,
           stats: [
             { label: 'שערים ביום', value: w.totals.goals },
             { label: 'בישולים ביום', value: w.totals.assists },
@@ -314,7 +314,7 @@
           day: award.key, dayLabel: dayLabel(award.key), none: true,
           text: award.reason === 'few-matches'
             ? `שיחקנו ${award.matches} משחקי ליגה ופלייאוף. מצטיין היום נבחר רק ביום עם ${award.minMatches} משחקים ומעלה.`
-            : `אף שחקן לא שיחק בכל ${award.matches} המשחקים, ומצטיין היום חייב לשחק בכולם.`,
+            : `אף שחקן לא שיחק לפחות בחצי מ-${award.matches} המשחקים, ומצטיין היום חייב לשחק לפחות בחצי ממשחקי היום.`,
         };
       }
     }

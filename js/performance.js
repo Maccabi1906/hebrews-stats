@@ -41,7 +41,8 @@
   /* Sessions run past midnight, so a "day" ends at 06:00 Israel time. */
   const DAY_CUTOFF_HOURS = 6;
   const MIN_SHARE_OF_BLOCK = 0.5; /* block of 10: play at least half its matches to be its standout */
-  const DAY_MIN_MATCHES = 6;       /* a day has a standout only with more than 5 matches, and only for a player who played all */
+  const DAY_MIN_MATCHES = 6;       /* a day has a standout only with more than 5 matches */
+  const DAY_MIN_SHARE = 0.5;       /* and only for a player who played at least half of them (owner, 2026-12-13) */
   const WEEK_PRIOR_GAMES = 5;      /* week: every player starts with 5 "team-average" matches, so few games can't win on luck */
 
   /* The 1-10 rating readers see: 0 points or less is a 1, 22 points or more is a 10, and it is a straight line in between.
@@ -307,11 +308,21 @@
     }
     if (rule === 'day') {
       if (n < DAY_MIN_MATCHES) return { winner: null, reason: 'few-matches', rows: base, matches: n, rule, minMatches: DAY_MIN_MATCHES };
-      /* A match where only one of our players actually played (the rest 0 seconds) is an abandoned start or an EA glitch: it does not count
-         toward "played in every match of the day". */
+      /* The best rating among the players who played at least half of the day's matches (owner, 2026-12-13; it used to be every match,
+         and on a long day someone always missed one). A match where only one of our players actually played (the rest 0 seconds) is
+         an abandoned start or an EA glitch: it is not counted. */
       const real = matches.filter((m) => m.ourPlayers.length >= 2);
-      const winner = base.find((r) => real.every((m) => m.ourPlayers.some((p) => p.name === r.name))) || null;
-      return { winner, reason: winner ? null : 'nobody-played-all', rows: base, matches: n, rule, minMatches: DAY_MIN_MATCHES };
+      const minGames = Math.ceil(real.length * DAY_MIN_SHARE);
+      const played = (name) => real.filter((m) => m.ourPlayers.some((p) => p.name === name)).length;
+      /* Weighted by games like the week (owner, 2026-12-13): each rating is pulled toward the day's team average by WEEK_PRIOR_GAMES
+         matches, so a player who played more matches of the day weighs more than one who just passed the half. */
+      const games = base.reduce((s, r) => s + r.games, 0);
+      const teamAvg = games ? base.reduce((s, r) => s + r.index * r.games, 0) / games : 0;
+      const eligible = base.filter((r) => played(r.name) >= minGames).map((r) => ({
+        ...r, weighted: round1((r.index * r.games + WEEK_PRIOR_GAMES * teamAvg) / (r.games + WEEK_PRIOR_GAMES)),
+      })).sort((a, b) => b.weighted - a.weighted || b.games - a.games);
+      const winner = eligible[0] || null;
+      return { winner, reason: winner ? null : 'few-games', rows: base, eligible, matches: n, rule, minMatches: DAY_MIN_MATCHES, minGames, teamAvg: round1(teamAvg), priorGames: WEEK_PRIOR_GAMES };
     }
     const minGames = Math.max(1, Math.ceil(n * MIN_SHARE_OF_BLOCK));
     return { winner: base.find((r) => r.games >= minGames) || null, rows: base, matches: n, rule, minGames };

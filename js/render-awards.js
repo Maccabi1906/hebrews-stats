@@ -88,7 +88,7 @@
     if (!period.winner) {
       const why = period.reason === 'few-matches'
         ? `שיחקנו ${fmt(period.matches)} משחקים. מצטיין יומי נבחר רק ביום עם ${fmt(period.minMatches)} משחקים ומעלה.`
-        : `אף שחקן לא שיחק בכל ${fmt(period.matches)} המשחקים, ומצטיין יומי חייב לשחק בכולם.`;
+        : `אף שחקן לא שיחק לפחות בחצי מ-${fmt(period.matches)} המשחקים, ומצטיין יומי חייב לשחק לפחות בחצי ממשחקי היום.`;
       return `<article class="aw-card aw-empty"><h3>${title}</h3><p><b>לא היה מצטיין</b> ב-${esc(dayLabel(period.key))}.</p><p class="aw-small">${why}</p></article>`;
     }
     const w = period.winner;
@@ -97,7 +97,7 @@
     const when = kind === 'day' ? dayLabel(period.key) : weekLabel(period.key);
     const score = kind === 'week' ? w.weighted : w.index;
     const rule = kind === 'day'
-      ? `שיחק בכל ${fmt(period.matches)} המשחקים של היום, ${fmt(w.wins)} ניצחונות.`
+      ? `שיחק ב-${fmt(w.games)} מתוך ${fmt(period.matches)} המשחקים של היום, ${fmt(w.wins)} ניצחונות. מצטיין היום נבחר מבין מי ששיחק לפחות בחצי מהמשחקים, לפי דירוג שמקרב מי ששיחק פחות משחקים לממוצע הקבוצה ביום (${ratingText(period.teamAvg)}), כך שמי ששיחק יותר משחקים מקבל משקל גבוה יותר.`
       : `שיחק ב-${fmt(w.games)} מתוך ${fmt(period.matches)} משחקי השבוע, ${fmt(w.wins)} ניצחונות. הדירוג הממוצע שלו במשחקים ששיחק הוא ${ratingText(w.index)}. הדירוג של השבוע מקרב מי ששיחק פחות משחקים לממוצע הקבוצה (${ratingText(period.teamAvg)}), כדי שמשחק טוב אחד לא יכריע.`;
     return `<article class="aw-card aw-${kind}">
       <header>
