@@ -113,6 +113,24 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       return moved ? [`${he}: ${round1(now)} למשחק ב-${recentM.length} האחרונים, מול ${round1(before)} לפני כן (${now > before ? 'עלייה' : 'ירידה'})`] : [];
     }) : [];
 
+    /* The previous match in this role, computed here, so "last time" in the coach's text can only quote real numbers. */
+    const prev = inRole[0];
+    const prevLine = prev && lineIn(prev);
+    const previousMatch = prevLine ? {
+      'מול': prev.opponent.name, 'תוצאה': `${prev.gf}-${prev.ga}`, 'דקות': Math.round((prevLine.secondsPlayed || 0) / 60),
+      'דירוג הביצוע': rate(HB.performanceIndex(prevLine, prev, { version: HB.CURRENT_RATING_VERSION }).score),
+      'שערים': prevLine.goals || 0, 'בישולים': prevLine.assists || 0, 'בישולים שניים': prevLine.secondAssists || 0, 'כדורי עומק': prevLine.throughBalls || 0,
+      'בעיטות': prevLine.shots || 0, 'בעיטות למסגרת': prevLine.shotsOn || 0, 'מסירות מוצלחות': prevLine.passesmade || 0, 'ניסיונות מסירה': prevLine.passattempts || 0,
+      'איבודים': prevLine.possessionLost || 0, 'איבודים בשליש ההגנה': prevLine.lostDef || 0, 'איבודים באמצע': prevLine.lostMid || 0, 'איבודים בשליש ההתקפה': prevLine.lostAtt || 0,
+      'חטיפות': prevLine.interceptions || 0, 'תיקולים מוצלחים': prevLine.tacklesWon || 0, 'זכיות בכדור': prevLine.possessionWon || 0, 'יציאות מעמדה': prevLine.outOfPosition || 0,
+    } : null;
+    /* His last recommendations in this role, so the coach does not hand him the same advice again. */
+    const recentRecs = Object.entries(store.matches || {})
+      .filter(([id, sm]) => (sm.timestamp || 0) < before && inRole.some((m) => String(m.id) === String(id)))
+      .sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0))
+      .map(([, sm]) => (sm.players || []).find((p) => p.name === r.name)?.recommendation)
+      .filter(Boolean).slice(0, 3);
+
     const talks = Object.entries(store.matches || {})
       .map(([id, s]) => ({ ts: s.timestamp || 0, line: (s.players || []).find((p) => p.name === r.name), id }))
       .filter((t) => t.line && t.ts < before)
@@ -137,6 +155,8 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       'מגמות אישיות (רק מהמשחקים בעמדה הזו)': !mine.length ? [`רק ${inRole.length} משחקים בעמדה הזו: אין מגמה, לא משווים להיסטוריה מעמדה אחרת`] : trends.length ? trends : (earlierM.length >= MIN_GAMES ? ['אין שינוי ברור באף נתון'] : ['עדיין מעט משחקים כדי לזהות מגמה']),
       'מדדי תפקיד (לא נספרים שוב בדירוג)': roleMetrics,
       ...(position ? { 'יציאות מעמדה': position } : {}),
+      'המשחק הקודם שלו בעמדה הזו (המקור היחיד ל"בפעם שעברה")': previousMatch,
+      'ההמלצות האחרונות שנתתי לו בעמדה הזו (לא לחזור עליהן)': recentRecs,
       'מה אמרתי לו בפעמים האחרונות (כששיחק בעמדה הזו)': talks,
     }];
   }));

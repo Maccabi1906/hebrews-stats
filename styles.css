@@ -1040,3 +1040,16 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .aw-item-stats div { padding: .35rem .5rem; border-radius: 8px; background: rgb(15 37 87 / .05); }
 .aw-item-stats dt { font-size: .72rem; color: var(--ink-2); }
 .aw-item-stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Today's matches, first on the page. */
+.today { display: grid; gap: .6rem; }
+.today-star { margin: 0; font-weight: 700; color: var(--navy); }
+.today-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.today-row { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; min-block-size: 52px; }
+.today-row:hover, .today-row:focus-visible { border-color: var(--royal); outline: none; }
+.today-score { font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--navy); min-inline-size: 2.6rem; text-align: center; }
+.today-row img, .today-crest { inline-size: 28px; block-size: 28px; flex: none; }
+.today-opp { flex: 1; min-inline-size: 0; display: grid; font-weight: 700; }
+.today-opp bdi, .today-opp small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-opp small { font-weight: 400; color: var(--ink-2); font-size: .75rem; }
+.today-time { color: var(--ink-2); font-size: var(--step--1); font-variant-numeric: tabular-nums; }

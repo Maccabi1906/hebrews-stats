@@ -52,8 +52,8 @@ async function main() {
   const all = loadMatches(HB);
   const key = arg('--week') || HB.weekStart(HB.gamingDay(Math.floor(Date.now() / 1000)));
   const inWeek = all
-    .filter((m) => HB.weekStart(HB.gamingDay(m.timestamp)) === key)
-    .filter((m) => new Date(`${HB.gamingDay(m.timestamp)}T12:00:00Z`).getUTCDay() <= LAST_DAY_OF_WEEK)
+    .filter((m) => HB.weekStart(HB.dayOf(m)) === key)
+    .filter((m) => new Date(`${HB.dayOf(m)}T12:00:00Z`).getUTCDay() <= LAST_DAY_OF_WEEK)
     .sort((a, b) => a.timestamp - b.timestamp);
   if (!inWeek.length) {
     console.log(`No matches from Sunday to Thursday in the week of ${key}`);

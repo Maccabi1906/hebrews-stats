@@ -29,6 +29,7 @@
     { key: 'possession', label: 'איבודים' },
     { key: 'discipline', label: 'משמעת' },
     { key: 'position', label: 'עמדה' },
+    { key: 'opponent', label: 'חוזק היריבה' },
     { key: 'scale', label: 'התאמת סקאלה' },
     { key: 'team', label: 'תוצאה ושער נקי' },
   ];
@@ -96,10 +97,10 @@
    * off his spot), so a player who defends and clears a lot is not marked down for it.
    */
   const DEFENDING_ALLOWANCE = 0.5; /* allowed out-of-position events per tackle won or interception */
-  function excessOutOfPosition(line, match) {
+  function excessOutOfPosition(line, match, version = 1) {
     const mates = (match.ourPlayers || []).filter((p) => p.name !== line.name);
     const mateAvg = mates.length ? mates.reduce((n, p) => n + (p.outOfPosition || 0), 0) / mates.length : 0;
-    const defending = (line.tacklesWon || 0) + (line.interceptions || 0);
+    const defending = (line.tacklesWon || 0) + (line.interceptions || 0) + (version >= 6 ? line.possessionWon || 0 : 0);
     return Math.max(0, (line.outOfPosition || 0) - mateAvg - DEFENDING_ALLOWANCE * defending);
   }
 
@@ -122,7 +123,23 @@
    * (6.8) while the spread falls from 3.0 to about 1.7 (EA's own spread is 1.3).
    */
   const CURVE_WIDTH = 10;
-  const CURVE_CENTRE = 15.2 - CURVE_WIDTH * Math.log(2); /* 15.2 points, the median saved match, lands on 7 */
+  const CURVE_MEDIAN_POINTS = 15.2;
+  const CURVE_CENTRE = CURVE_MEDIAN_POINTS - CURVE_WIDTH * Math.log(2); /* 15.2 points, the median saved match, lands on 7 */
+  /*
+   * Version 6 (the same cut again), from a review of every player's matches and of how Football Manager, Sofascore and EA rate:
+   *  - minutes: a short appearance is pulled toward an ordinary match (by the share of the match he played), so 27 minutes cannot
+   *    score a 10 or a 2 on a handful of actions;
+   *  - losses count 30% less when we were 2 or more players short (as out-of-position already does);
+   *  - a forward's losses weigh 0.6 instead of 0.8: a forward who keeps trying in the last third loses balls by nature;
+   *  - out-of-position allowance also counts balls won, not only tackles and interceptions;
+   *  - opponent strength (EA skill rating, ours against theirs when the club was first seen): 0.8 points per 100 rating points of
+   *    difference, at most 2 either way, for everyone in the match. As in EA's own skill rating, doing well against a stronger club is
+   *    worth more.
+   */
+  const RATING_V6_FROM = 1797025422;
+  const OUTNUMBERED_LOSS_FACTOR = 0.7;
+  const OPPONENT_POINTS_PER_100 = 0.8;
+  const OPPONENT_MAX_POINTS = 2;
   const RATING_V2_FACTOR = 22 / 19;
   /* Role weights per version, kept side by side so any version can be recomputed and compared. A version changes only what is listed here. */
   const ROLE_WEIGHTS_V2 = {
@@ -133,16 +150,18 @@
   };
   /* Version 3 changes the midfielder only: passing 1.2 -> 1.3 and defending 1.0 -> 1.15 (see CLAUDE.md for the reasoning). */
   const ROLE_WEIGHTS_V3 = { ...ROLE_WEIGHTS_V2, midfielder: { ...ROLE_WEIGHTS_V2.midfielder, passing: 1.3, defense: 1.15 } };
-  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3 };
+  const ROLE_WEIGHTS_V6 = { ...ROLE_WEIGHTS_V3, forward: { ...ROLE_WEIGHTS_V3.forward, possession: 0.6 } };
+  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6 };
   const RATING_VERSIONS = [
     { version: 1, from: 0, note: 'role-less points, scale 22 points = 10' },
     { version: 2, from: RATING_V2_FROM, note: 'role weights, scale stretched to 19 points = 10' },
     { version: 3, from: RATING_V3_FROM, note: 'version 2 with midfielder passing 1.3 and defending 1.15' },
     { version: 4, from: RATING_V4_FROM, note: 'version 3 with pass credit by direction (forward 0.3, backward or sideways 0.1) and a creative-risk allowance on midfield and attacking-third losses for midfielders' },
     { version: 5, from: RATING_V5_FROM, note: 'version 4 with an S-curve from points to the 1-10 rating instead of a straight line cut at 1 and 10' },
+    { version: 6, from: RATING_V6_FROM, note: 'version 5 with minutes played, losses softened when outnumbered, forward losses 0.6, balls won in the out-of-position allowance, and opponent strength' },
   ];
   /** The version a match is rated with by its date. */
-  const ratingVersionOf = (match) => (match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
+  const ratingVersionOf = (match) => (match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
   /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
   function roleOf(line) {
     const pos = String(line.pos).toLowerCase();
@@ -167,7 +186,7 @@
     return att * -WEIGHTS.find(([k]) => k === 'lostAtt')[1] + mid * -WEIGHTS.find(([k]) => k === 'lostMid')[1];
   }
 
-  /** Index for one player line in one match, with points per group. opts.version forces 1, 2, 3 or 4 (default: by the match's date). */
+  /** Index for one player line in one match, with points per group. opts.version forces a version 1-6 (default: by the match's date). */
   function performanceIndex(raw, match, opts = {}) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
@@ -175,7 +194,7 @@
     const version = opts.version || ratingVersionOf(match);
     const PASS_V4 = ['passFwdOk', 'passBackOk', 'passSideOk'];
     WEIGHTS.forEach(([key, pts, group]) => {
-      if (group === 'position') { if (countPosition) parts[group] += excessOutOfPosition(line, match) * pts; return; }
+      if (group === 'position') { if (countPosition) parts[group] += excessOutOfPosition(line, match, version) * pts; return; }
       if (PASS_V4.includes(key) ? version < 4 : (key === 'passOk' && version >= 4)) return;
       parts[group] += (line[key] || 0) * pts;
     });
@@ -189,11 +208,23 @@
       Object.keys(role).forEach((g) => { parts[g] *= role[g]; });
       Object.keys(parts).forEach((g) => { parts[g] *= RATING_V2_FACTOR; });
     }
+    if (version >= 6) {
+      if (match.ourPlayers && match.oppPlayers && match.oppPlayers.length - match.ourPlayers.length >= 2) parts.possession *= OUTNUMBERED_LOSS_FACTOR;
+      const gap = match.opponent?.strength?.gap;
+      if (typeof gap === 'number') parts.opponent = Math.max(-OPPONENT_MAX_POINTS, Math.min(OPPONENT_MAX_POINTS, (gap / 100) * OPPONENT_POINTS_PER_100)) * RATING_V2_FACTOR;
+      /* Minutes: blend toward an ordinary match by the share of the match played (the longest line in the match is the full match). */
+      const full = Math.max(...(match.ourPlayers || [line]).map((p) => p.secondsPlayed || 0), line.secondsPlayed || 0) || 1;
+      const share = Math.min(1, (line.secondsPlayed || 0) / full);
+      if (share < 1) {
+        const raw0 = Object.values(parts).reduce((t, v) => t + v, 0);
+        parts.scale = (CURVE_MEDIAN_POINTS - raw0) * (1 - share); /* folded into the scale part below */
+      }
+    }
     if (version >= 5) {
       /* The curve, as one more part, so 1 + the parts is still the rating shown. */
       const raw = Object.values(parts).reduce((t, v) => t + v, 0);
       const rating = RATING_AT_MIN + (RATING_AT_MAX - RATING_AT_MIN) / (1 + Math.exp(-(raw - CURVE_CENTRE) / CURVE_WIDTH));
-      parts.scale = ((rating - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
+      parts.scale = (parts.scale || 0) + ((rating - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
     }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
     return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded, version };
@@ -276,7 +307,10 @@
     }
     if (rule === 'day') {
       if (n < DAY_MIN_MATCHES) return { winner: null, reason: 'few-matches', rows: base, matches: n, rule, minMatches: DAY_MIN_MATCHES };
-      const winner = base.find((r) => r.games === n) || null;
+      /* A match where only one of our players actually played (the rest 0 seconds) is an abandoned start or an EA glitch: it does not count
+         toward "played in every match of the day". */
+      const real = matches.filter((m) => m.ourPlayers.length >= 2);
+      const winner = base.find((r) => real.every((m) => m.ourPlayers.some((p) => p.name === r.name))) || null;
       return { winner, reason: winner ? null : 'nobody-played-all', rows: base, matches: n, rule, minMatches: DAY_MIN_MATCHES };
     }
     const minGames = Math.max(1, Math.ceil(n * MIN_SHARE_OF_BLOCK));
@@ -289,8 +323,8 @@
       const k = keyOf(m);
       return { ...acc, [k]: [...(acc[k] || []), m] };
     }, {});
-    const days = group((m) => gamingDay(m.timestamp));
-    const weeks = group((m) => weekStart(gamingDay(m.timestamp)));
+    const days = group((m) => m.day || gamingDay(m.timestamp));
+    const weeks = group((m) => weekStart(m.day || gamingDay(m.timestamp)));
     const toList = (obj, rule) => Object.keys(obj).sort().reverse().map((key) => ({ key, ...standout(obj[key], rule) }));
     return { days: toList(days, 'day'), weeks: toList(weeks, 'week') };
   }
@@ -324,7 +358,8 @@
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     /* RATING_V2 keeps its name for the callers; ROLES are the current (version 3) weights. */
     RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
-    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 5, roleOf,
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 6, roleOf,
+    dayOf: (m) => m.day || gamingDay(m.timestamp),
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
   });

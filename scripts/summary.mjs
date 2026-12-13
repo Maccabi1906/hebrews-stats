@@ -19,7 +19,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
-import { ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -74,6 +74,7 @@ async function main() {
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       if (body) {
         unsupportedClaims(data, body).forEach((u) => bad.push(u));
+        reviewChecks(data, body).forEach((u) => bad.push(u));
         const wrong = misattributedNumbers(data, body);
         wrong.forEach((w) => bad.push(`אצל ${w.name} כתבת ${w.numbers.join(', ')}, מספרים שמופיעים רק בנתונים של שחקן אחר. השתמש רק במספרים מהנתונים של השחקן עצמו (כולל הממוצע והגבוה ביותר של שאר השחקנים שבמספרים החריגים שלו), או ציין בשם את השחקן האחר`));
       }
@@ -155,7 +156,7 @@ async function main() {
   }
 
   for (const { kind, period, id } of standoutTodo) {
-    const inPeriod = matches.filter((m) => (kind === 'day' ? HB.gamingDay(m.timestamp) === period.key : HB.weekStart(HB.gamingDay(m.timestamp)) === period.key));
+    const inPeriod = matches.filter((m) => (kind === 'day' ? HB.dayOf(m) === period.key : HB.weekStart(HB.dayOf(m)) === period.key));
     const label = kind === 'day' ? `יום המשחקים ${period.key}` : `השבוע שמתחיל ב-${period.key}`;
     const body = standoutPayload(kind, period, label, buildMemory(HB, matches, store, Math.min(...inPeriod.map((m) => m.timestamp))), inPeriod);
     try {

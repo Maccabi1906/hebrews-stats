@@ -32,6 +32,16 @@
     return { ...totals, rating: lines.length ? lines.reduce((s, p) => s + p.rating, 0) / lines.length : 0 };
   }
 
+  /*
+   * Opponent strength, from data/opponents.js (scripts/fetch-opponents.mjs): EA's skill rating of the opponent and ours, taken when the
+   * club was first seen (close to the match), and its league. gap = their rating minus ours; null when not known.
+   */
+  function opponentStrength(oppId) {
+    const o = (window.HEBREWS_OPPONENTS || {})[oppId];
+    if (!o || !o.skillRating || !o.ourSkillRating) return null;
+    return { skillRating: o.skillRating, ourSkillRating: o.ourSkillRating, gap: o.skillRating - o.ourSkillRating, division: o.currentDivision || null };
+  }
+
   /** Normalises one EA match from our club's point of view. Returns null if our club is missing. */
   function parseMatch(raw, clubId, type) {
     const us = raw.clubs?.[clubId];
@@ -41,6 +51,8 @@
     const linesFor = (id) =>
       Object.entries(raw.players?.[id] || {})
         .map(([pid, p]) => parsePlayerLine(pid, p))
+        /* A line with 0 seconds played is a player who was listed but never played: it is not a performance, and he does not count as a player on the pitch. */
+        .filter((p) => p.secondsPlayed > 0)
         .sort((a, b) => b.rating - a.rating);
     const ourPlayers = linesFor(clubId);
     const oppPlayers = linesFor(oppId);
@@ -53,7 +65,7 @@
       gf, ga,
       result: gf > ga ? 'W' : gf < ga ? 'L' : 'D',
       dnf: us.winnerByDnf === '1' || opp.winnerByDnf === '1',
-      opponent: { id: oppId, name: opp.details?.name || `מועדון ${oppId}`, crest: opp.details?.customKit?.crestAssetId },
+      opponent: { id: oppId, name: opp.details?.name || `מועדון ${oppId}`, crest: opp.details?.customKit?.crestAssetId, strength: opponentStrength(oppId) },
       ourPlayers, oppPlayers,
       ourTotals: sumLines(ourPlayers),
       oppTotals: sumLines(oppPlayers),
@@ -61,11 +73,35 @@
     };
   }
 
+  /*
+   * The "day" a match belongs to, for the day's standout and the day's matches: a session (matches less than 3 hours apart) is one day,
+   * and it takes the calendar date (Israel time) on which most of its matches were played. A session that starts at 23:00 and runs past
+   * midnight is therefore one day, not two halves that are each too short for a standout.
+   */
+  const SESSION_GAP_SECONDS = 3 * 3600;
+  const israelDate = (ts) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts * 1000));
+  function assignDays(matches) {
+    const byTime = [...matches].sort((a, b) => a.timestamp - b.timestamp);
+    const sessions = byTime.reduce((list, m) => {
+      const last = list[list.length - 1];
+      if (last && m.timestamp - last[last.length - 1].timestamp < SESSION_GAP_SECONDS) last.push(m); else list.push([m]);
+      return list;
+    }, []);
+    const dayOf = new Map();
+    sessions.forEach((session) => {
+      const counts = session.reduce((c, m) => { const d = israelDate(m.timestamp); return { ...c, [d]: (c[d] || 0) + 1 }; }, {});
+      /* Most matches decide; on a tie, the later date (the session ran into it). */
+      const day = Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0][0];
+      session.forEach((m) => dayOf.set(m, day));
+    });
+    return matches.map((m) => ({ ...m, day: dayOf.get(m) }));
+  }
+
   function buildMatches(data) {
     const source = data.history || data.matches || {};
-    return MATCH_TYPES.flatMap(({ key }) =>
+    return assignDays(MATCH_TYPES.flatMap(({ key }) =>
       (source[key] || []).map((m) => parseMatch(m, String(data.clubId), key)).filter(Boolean),
-    ).sort((a, b) => b.timestamp - a.timestamp);
+    )).sort((a, b) => b.timestamp - a.timestamp);
   }
 
   /** Per-player totals across the stored matches (our club only), plus a match-by-match log. */

@@ -70,6 +70,7 @@
       HB.renderLadder(club);
       HB.renderSeason(club);
       HB.renderMatches(matches);
+      HB.renderToday(matches);
       HB.renderSquadGrid(squad, rated);
       HB.setupTable(squad, recent);
       HB.renderLeaders(squad, club, rated);

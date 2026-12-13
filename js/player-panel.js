@@ -109,7 +109,7 @@
   /* Profile of a standout, from their card: only the matches of that day or week, with a warm write-up from the coach about them. */
   function scopedHtml(p, scope) {
     const [kind, key] = scope.split(':');
-    const inScope = (m) => (kind === 'day' ? window.HB.gamingDay(m.timestamp) === key : window.HB.weekStart(window.HB.gamingDay(m.timestamp)) === key);
+    const inScope = (m) => (kind === 'day' ? window.HB.dayOf(m) === key : window.HB.weekStart(window.HB.dayOf(m)) === key);
     const matches = (p.recent?.log || []).map((x) => x.match).filter(inScope);
     const rec = matches.length ? window.HB.aggregateRecent(matches).find((r) => r.name === p.tag) : null;
     if (!rec) return panelHtml(p);

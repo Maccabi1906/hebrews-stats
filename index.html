@@ -50,11 +50,12 @@
 
   <nav class="nav" aria-label="ניווט בעמוד">
     <div class="wrap nav-inner">
-      <a href="#overview"><img class="nav-ic" src="assets/icons/overview.webp" width="160" height="160" alt="">סקירה</a>
+      <a href="#today"><img class="nav-ic" src="assets/icons/matches.webp" width="160" height="160" alt="">משחקי היום</a>
+      <a href="#matches"><img class="nav-ic" src="assets/icons/matches.webp" width="160" height="160" alt="">משחקים</a>
       <a href="#awards"><img class="nav-ic" src="assets/icons/awards.webp" width="160" height="160" alt="">מצטיינים</a>
+      <a href="#overview"><img class="nav-ic" src="assets/icons/overview.webp" width="160" height="160" alt="">סקירה</a>
       <a href="#coach"><img class="nav-ic" src="assets/icons/coach.webp" width="160" height="160" alt="">דברי המאמן</a>
       <a href="#standings"><img class="nav-ic" src="assets/icons/standings.webp" width="160" height="160" alt="">מיקום</a>
-      <a href="#matches"><img class="nav-ic" src="assets/icons/matches.webp" width="160" height="160" alt="">משחקים</a>
       <a href="#squad"><img class="nav-ic" src="assets/icons/squad.webp" width="160" height="160" alt="">סגל</a>
       <a href="#table"><img class="nav-ic" src="assets/icons/table.webp" width="160" height="160" alt="">טבלת שחקנים</a>
       <a href="#records"><img class="nav-ic" src="assets/icons/records.webp" width="160" height="160" alt="">שיאים</a>
@@ -63,12 +64,32 @@
   </nav>
 
   <main id="main">
-    <section class="section wrap" id="overview" aria-labelledby="overview-h">
+
+    <section class="section wrap" id="today" aria-labelledby="today-h">
       <div class="section-head">
-        <h2 id="overview-h"><img class="ic3d" src="assets/icons/overview.webp" width="160" height="160" alt="" loading="lazy">סקירת המועדון</h2>
-        <p class="section-sub">כל המשחקים של המועדון ב-EA, ליגה ופלייאוף יחד.</p>
+        <h2 id="today-h"><img class="ic3d" src="assets/icons/matches.webp" width="160" height="160" alt="" loading="lazy">משחקי היום</h2>
+        <p class="section-sub" id="today-sub"></p>
       </div>
-      <div class="bento" id="bento"></div>
+      <div class="panel today" id="today-body"></div>
+    </section>
+
+    <section class="section wrap" id="matches" aria-labelledby="matches-h">
+      <div class="section-head">
+        <h2 id="matches-h"><img class="ic3d" src="assets/icons/matches.webp" width="160" height="160" alt="" loading="lazy">משחקים אחרונים</h2>
+        <p class="section-sub" id="matches-sub"></p>
+      </div>
+      <div class="match-summary" id="match-summary"></div>
+      <figure class="panel chart-panel">
+        <figcaption class="gc-head">
+          <span>תוצאות המשחקים: כמה כבשנו וכמה ספגנו</span>
+          <span class="legend"><span><i class="sw sw-gf"></i>שערים של The Hebrews</span><span><i class="sw sw-ga"></i>שערים של היריב</span></span>
+        </figcaption>
+        <p class="gc-total" id="goals-total"></p>
+        <div id="goals-chart" class="chart"></div>
+        <p class="gc-note">המשחקים האחרונים, הישן בצד ימין והחדש בצד שמאל. לחיצה על משחק פותחת אותו.</p>
+      </figure>
+      <div class="tabs" role="tablist" aria-label="סוג משחק" id="match-tabs"></div>
+      <ol class="match-list" id="match-list"></ol>
     </section>
 
     <section class="section wrap" id="awards" aria-labelledby="awards-h">
@@ -79,6 +100,14 @@
       <div class="aw-cards" id="awards-cards"></div>
       <div class="panel" id="awards-hall"></div>
       <div id="awards-formula"></div>
+    </section>
+
+    <section class="section wrap" id="overview" aria-labelledby="overview-h">
+      <div class="section-head">
+        <h2 id="overview-h"><img class="ic3d" src="assets/icons/overview.webp" width="160" height="160" alt="" loading="lazy">סקירת המועדון</h2>
+        <p class="section-sub">כל המשחקים של המועדון ב-EA, ליגה ופלייאוף יחד.</p>
+      </div>
+      <div class="bento" id="bento"></div>
     </section>
 
     <section class="section wrap" id="coach" aria-labelledby="coach-h">
@@ -118,25 +147,6 @@
           <div id="season"></div>
         </article>
       </div>
-    </section>
-
-    <section class="section wrap" id="matches" aria-labelledby="matches-h">
-      <div class="section-head">
-        <h2 id="matches-h"><img class="ic3d" src="assets/icons/matches.webp" width="160" height="160" alt="" loading="lazy">משחקים אחרונים</h2>
-        <p class="section-sub" id="matches-sub"></p>
-      </div>
-      <div class="match-summary" id="match-summary"></div>
-      <figure class="panel chart-panel">
-        <figcaption class="gc-head">
-          <span>תוצאות המשחקים: כמה כבשנו וכמה ספגנו</span>
-          <span class="legend"><span><i class="sw sw-gf"></i>שערים של The Hebrews</span><span><i class="sw sw-ga"></i>שערים של היריב</span></span>
-        </figcaption>
-        <p class="gc-total" id="goals-total"></p>
-        <div id="goals-chart" class="chart"></div>
-        <p class="gc-note">המשחקים האחרונים, הישן בצד ימין והחדש בצד שמאל. לחיצה על משחק פותחת אותו.</p>
-      </figure>
-      <div class="tabs" role="tablist" aria-label="סוג משחק" id="match-tabs"></div>
-      <ol class="match-list" id="match-list"></ol>
     </section>
 
     <section class="section wrap" id="squad" aria-labelledby="squad-h">
@@ -181,6 +191,14 @@
       </figure>
       <div class="single-records" id="single-records"></div>
     </section>
+
+
+
+
+
+
+
+
   </main>
 
   <footer class="footer">
@@ -199,6 +217,7 @@
 
   <script src="data/hebrews.js"></script>
   <script src="data/summaries.js"></script>
+  <script src="data/opponents.js"></script>
   <script src="js/util.js"></script>
   <script src="js/events.js"></script>
   <script src="js/model.js"></script>

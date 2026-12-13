@@ -39,6 +39,11 @@ jobs:
         continue-on-error: true
         run: bash fetch-data.sh
 
+      # The skill rating and league of every new opponent (EA answers one club per request). A failure keeps the old file.
+      - name: Fetch opponent strength
+        continue-on-error: true
+        run: node scripts/fetch-opponents.mjs
+
       - name: Commit new data
         run: |
           git config user.name "hebrews-stats-bot"

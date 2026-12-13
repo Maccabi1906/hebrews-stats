@@ -120,6 +120,20 @@ export const TEAM = `אתה מכיר גם את הקבוצה, לא רק את הש
 - מעט משחקים: התרשמות ראשונית, לא מגמה מוכחת. מפרידים בין עובדה (מהנתונים), מגמה (מהזיכרון) והשערה מקצועית (שלך, נאמרת כהשערה). אין נתון על מהירות מעבר, על לחץ של היריבה או על רמת היריבה: לא קובעים אותם.
 - את ההשוואות עושים מאחורי הקלעים. לא פורשים בטקסט טבלה של ממוצעי ניצחונות והפסדים: אומרים את הדפוס במילים, עם מספר אחד אם הוא מבהיר.`;
 
+/* Lessons from a review of every player's matches: the mistakes the coach made, turned into rules. */
+export const ACCURACY = `דיוק, אחרי בדיקה של כל המשחקים של כל שחקן:
+- "בפעם שעברה", "במשחק הקודם", "ירדת מ" או "עלית מ": רק עם מספר מ"המשחק הקודם שלו בעמדה הזו" בזיכרון, בדיוק כמו שהוא שם. אם אין שם את הנתון, לא משווים למשחק קודם.
+- "ביקשתי ממך" רק אם הבקשה מופיעה ב"מה ביקשתי ממנו" בזיכרון. לא נותנים שוב המלצה שמופיעה ב"ההמלצות האחרונות שנתתי לו", ולא חוזרים על אותה עצה כללית ("תחזיר לאחור או לרוחב", "תודיע לחבר") משחק אחרי משחק. המלצה היא משהו ספציפי למשחק הזה.
+- דקות: שחקן ששיחק פחות מ-60 דקות ("דקות שיחק"), אומרים שהוא שיחק חלק מהמשחק, ולא מבקרים אותו על כמות (מעט מסירות, מעט פעולות).
+- בעיטות: אם כל הבעיטות שלו היו למסגרת, לא מבקרים את בחירת הבעיטה ולא כותבים "תבחר בעיטה טובה יותר" או "רק כשיש זווית". שער מתוך בעיטות למסגרת הוא עניין של השוער או של המזל, לא של הבחירה.
+- אין נתון שמחבר כדור עומק לבישול: לא כותבים "כדורי עומק בלי בישול" כאילו השרשרת נקטעה אצלו.
+- סיבות שאין עליהן נתון לא נכתבות: לחץ של היריבה, זווית, "ניסית לבד", "חור במרכז", הקו האחורי, מיקום על המגרש, מצב נקי או לא נקי.
+- עמדה: כותבים "אתה חלוץ" או "שיחקת בקישור" רק לפי "עמדה במשחק הזה".
+- "היחיד שכבש" רק אם כל שערי הקבוצה שלו. "הכי הרבה בקבוצה" רק אם זה נכון בנתוני כל השחקנים במשחק.
+- שחקן עם דירוג ביצוע 9 ומעלה: ביקורת רק אם יש בעיה אמיתית ובולטת. אחרת שדה הביקורת ריק.
+- חוזק היריבה ("חוזק היריבה" בנתונים, לפי דירוג הכישורים של EA): ניצחון על יריבה חזקה מאיתנו הוא הישג גדול יותר, והפסד ליריבה חלשה מאיתנו כואב יותר. מזכירים את זה כשזה משנה את ההערכה, בלי לפרוש מספרים. דירוג הביצוע של השחקנים כבר כולל את זה.
+- פער במספר השחקנים: בהפסד או במשחק חלש כשהיינו פחות שחקנים, אומרים את זה במפורש.`;
+
 export const META = `המשחק הוא EA FC (פיפא), ואתה מאמן שמכיר איך המשחק עובד ומה מנצח בו. שופטים ונותנים הערות לפי זה:
 - משחקים ב-Pro Clubs: כל שחקן הוא אדם אחד על המגרש, ושאר העמדות של הקבוצה, כשחסרים שחקנים, מתמלאות במחשב. קבוצה מסודרת ומחזיקה בעמדה מנצחת קבוצה שכל אחד בה רץ לכדור.
 - מה שמנצח ב-FC: סבלנות במסירה. מסירה קצרה ובטוחה כשאין קו, וכדור עומק רק כשהקו פתוח. איבוד כדור קרוב לשער שלנו מסוכן במיוחד, ולכן איבודים בשליש ההגנה הם הדבר הכי יקר.
@@ -155,6 +169,7 @@ ${PLAYER_COUNT}
 ${ROLES}
 ${MEMORY}
 ${TEAM}
+${ACCURACY}
 
 מילון מונחים (להשתמש במילים האלה בדיוק):
 - בישול: המסירה האחרונה לפני שער.
@@ -322,6 +337,7 @@ ${PLAYER_COUNT}
 ${ROLES}
 ${MEMORY}
 ${TEAM}
+${ACCURACY}
 
 ${GLOSSARY}
 כללים:
@@ -346,6 +362,13 @@ function sideStats(t) {
   };
 }
 
+/* The opponent's strength in words and numbers, from EA's skill rating (ours against theirs) and its league. */
+const opponentText = (st) => ({
+  'דירוג הכישורים שלהם (EA)': st.skillRating, 'דירוג הכישורים שלנו (EA)': st.ourSkillRating,
+  'הערכה': st.gap > 75 ? 'יריבה חזקה מאיתנו' : st.gap < -75 ? 'יריבה חלשה מאיתנו' : 'יריבה ברמה שלנו',
+  ...(st.division ? { 'הליגה שלהם': HB.divisionLabel(st.division) } : {}),
+});
+
 export function matchPayload(m, performanceIndex, mainPos, memory = {}, team = null) {
   const unusual = outliers(m.ourPlayers.map((p) => ({ name: p.name, perMatch: p })), 2);
   return {
@@ -354,6 +377,7 @@ export function matchPayload(m, performanceIndex, mainPos, memory = {}, team = n
     'תוצאה': `${m.gf}-${m.ga} (${RESULT_WORD[m.result] || m.result})`,
     ...(team ? { 'זיכרון המאמן על הקבוצה': team.memory, ...(team.context || {}) } : {}),
     'הסתיים בעזיבה': Boolean(m.dnf),
+    ...(m.opponent.strength ? { 'חוזק היריבה': opponentText(m.opponent.strength) } : {}),
     'שחקנים אצלנו': m.ourPlayers.length,
     'שחקנים אצל היריבה': m.oppPlayers.length,
     'העמדה נספרת בדירוג': m.oppPlayers.length - m.ourPlayers.length <= 1 ? 'כן' : 'לא, חסרו לנו שחקנים',
@@ -363,6 +387,7 @@ export function matchPayload(m, performanceIndex, mainPos, memory = {}, team = n
       'שם לפנייה': callName(p.name),
       'עמדה רגילה': POS_HE[mainPos(p.name) || p.pos] || p.pos,
       'עמדה במשחק הזה': POS_HE[HB.roleOf(p)] || HB.roleOf(p),
+      'דקות שיחק': Math.round((p.secondsPlayed || 0) / 60),
       'דירוג ביצוע במשחק (מתוך 10)': rate(performanceIndex(p, m).score),
       'יציאות מעמדה': p.outOfPosition || 0,
       ...(memory[p.name] ? { 'זיכרון המאמן עליו': memory[p.name] } : {}),
@@ -406,7 +431,8 @@ ${EMPHASIS}
 ${META}
 ${PLAYER_COUNT}
 ${ROLES}
-${MEMORY}`;
+${MEMORY}
+${ACCURACY}`;
 
 /** The winner's full numbers for the period, plus a short line per other player so the praise can compare. */
 export function standoutPayload(kind, period, label, memory = {}, games = []) {
@@ -503,4 +529,38 @@ const HEBREW_TELLS = [
 export function hebrewTells(data) {
   const text = JSON.stringify(data);
   return HEBREW_TELLS.filter(([re]) => re.test(text)).map(([, fix]) => fix);
+}
+
+/**
+ * More checks from the player review, all against the data the coach was given: the role he is said to play, "the only one who
+ * scored", criticism of shot choice when every shot was on target, "last time" numbers that are not his previous match in this
+ * role, and the same recommendation as one of his last three. Returns the problems, empty when fine.
+ */
+export function reviewChecks(data, body) {
+  const out = [];
+  const squad = (body && body['שחקנים']) || [];
+  const teamGoals = Number(String(body?.['תוצאה'] || '').split('-')[0]) || 0;
+  const words = (t) => new Set(String(t).replace(/[^\u0590-\u05FF\s]/g, ' ').split(/\s+/).filter((w) => w.length > 2));
+  const overlap = (a, b) => { const A = words(a), B = words(b); const both = [...A].filter((w) => B.has(w)).length; return both / Math.max(1, Math.min(A.size, B.size)); };
+  (data.players || []).forEach((p) => {
+    const mine = squad.find((x) => x['שם'] === p.name);
+    if (!mine) return;
+    const text = [p.verdict, ...(p.positives || []), ...(p.critique || []), p.recommendation || '', p.spark || ''].join(' ');
+    const role = mine['עמדה במשחק הזה'];
+    const st = mine['נתונים'] || {};
+    if (/אתה חלוץ|שיחקת (ב)?התקפה|כחלוץ/.test(text) && role && role !== 'התקפה') out.push(`אצל ${p.name} נכתב שהוא חלוץ, אבל במשחק הזה הוא שיחק ב${role}`);
+    if (/שיחקת (ב)?קישור|אתה קשר|כקשר/.test(text) && role && role !== 'קישור') out.push(`אצל ${p.name} נכתב שהוא קשר, אבל במשחק הזה הוא שיחק ב${role}`);
+    if (/היחיד שכבש/.test(text) && !(st['שערים'] > 0 && st['שערים'] === teamGoals)) out.push(`אצל ${p.name} נכתב "היחיד שכבש", אבל לא כל שערי הקבוצה שלו`);
+    const shots = st['בעיטות'] || 0, on = st['בעיטות למסגרת'] || 0;
+    if (shots > 0 && on >= shots && /זווית|בעיטה (טובה|נקייה) יותר|תבחר (את ה)?בעיט|בחירת הבעיט/.test((p.critique || []).concat(p.recommendation || []).join(' '))) out.push(`אצל ${p.name} יש ביקורת על בחירת הבעיטה, אבל כל הבעיטות שלו היו למסגרת`);
+    const prev = mine['זיכרון המאמן עליו']?.['המשחק הקודם שלו בעמדה הזו (המקור היחיד ל"בפעם שעברה")'];
+    const prevNums = new Set(prev ? Object.values(prev).map(String) : []);
+    text.split(/[.!?]/).filter((t) => /בפעם שעברה|במשחק הקודם|בפעם הקודמת/.test(t)).forEach((t) => {
+      const nums = t.match(/\d+(?:\.\d+)?/g) || [];
+      if (!prev || nums.some((n) => !prevNums.has(n))) out.push(`אצל ${p.name} יש השוואה למשחק הקודם עם מספר שלא מופיע ב"המשחק הקודם שלו בעמדה הזו"`);
+    });
+    const recs = mine['זיכרון המאמן עליו']?.['ההמלצות האחרונות שנתתי לו בעמדה הזו (לא לחזור עליהן)'] || [];
+    if (p.recommendation && recs.some((r) => overlap(r, p.recommendation) >= 0.6)) out.push(`אצל ${p.name} ההמלצה כמעט זהה להמלצה שכבר נתת לו לאחרונה. תן המלצה אחרת, ספציפית למשחק הזה`);
+  });
+  return [...new Set(out)];
 }

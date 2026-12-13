@@ -197,6 +197,37 @@
     history.replaceState(null, '', `#match-${id}`);
   }
 
+  /*
+   * Today's matches, at the top of the page: the newest playing day (a session that runs past midnight is one day, see model.js),
+   * newest first, each opening its full box score below. With the day's record, goals and standout.
+   */
+  function renderToday(matches) {
+    const root = $('#today-body');
+    if (!root) return;
+    if (!matches.length) { root.innerHTML = '<p class="empty">עדיין אין משחקים שמורים.</p>'; return; }
+    const day = matches[0].day;
+    const list = matches.filter((m) => m.day === day);
+    const todayIL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+    const label = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
+    const count = (r) => list.filter((m) => m.result === r).length;
+    const gf = list.reduce((n, m) => n + m.gf, 0), ga = list.reduce((n, m) => n + m.ga, 0);
+    $('#today-sub').textContent = `${day === todayIL ? 'היום' : 'יום המשחקים האחרון'}, ${label}: ${fmt(list.length)} משחקים, ${fmt(count('W'))} ניצחונות, ${fmt(count('D'))} תיקו ו-${fmt(count('L'))} הפסדים. כבשנו ${fmt(gf)} וספגנו ${fmt(ga)}.`;
+    const award = window.HB.buildAwards(window.HB.competitive(list)).days[0];
+    const star = award?.winner ? `<p class="today-star">מצטיין היום: <button class="link-btn" type="button" data-player="${esc(award.winner.name)}" data-scope="day:${esc(award.key)}"><bdi>${esc(window.HB.displayName(award.winner.name))}</bdi></button></p>` : '';
+    const time = (ts) => new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(new Date(ts * 1000));
+    const rows = list.map((m) => {
+      const s = (window.HEBREWS_SUMMARIES?.matches || {})[m.id];
+      return `<li><a class="today-row" href="#match-${esc(m.id)}" data-open-match="${esc(m.id)}">
+        <span class="pp-res pp-res-${m.result}" aria-label="${RESULT_LABEL[m.result]}">${RESULT_SHORT[m.result]}</span>
+        <b class="today-score" dir="ltr">${m.gf}–${m.ga}</b>
+        ${m.opponent.crest ? `<img src="${crestUrl(m.opponent.crest)}" width="28" height="28" alt="" loading="lazy">` : '<span class="today-crest"></span>'}
+        <span class="today-opp"><bdi>${esc(m.opponent.name)}</bdi><small>${s?.headline ? esc(s.headline) : (MATCH_TYPES.find((t) => t.key === m.type)?.label || '')}</small></span>
+        <span class="today-time">${time(m.timestamp)}</span>
+      </a></li>`;
+    }).join('');
+    root.innerHTML = `${star}<ol class="today-list">${rows}</ol>`;
+  }
+
   function setupMatchLinks(matches) {
     document.addEventListener('click', (e) => {
       const link = e.target.closest('[data-open-match]');
@@ -214,5 +245,5 @@
     if (fromHash) openMatch(decodeURIComponent(fromHash[1]), matches);
   }
 
-  window.HB = Object.assign(window.HB, { renderMatches, setupMatchLinks });
+  window.HB = Object.assign(window.HB, { renderMatches, renderToday, setupMatchLinks });
 })();
