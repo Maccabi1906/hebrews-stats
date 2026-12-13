@@ -1,0 +1,138 @@
+/* The Hebrews: demo design tokens (HUD / command-center look).
+   FONTS: add this to index.html <head> (before tokens.css):
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Karantina:wght@400;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+   IBM Plex Mono is used for digits only (.num, readouts, ratings); Hebrew falls back to Rubik. */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Club colors (recognizable, from the crest) ---- */
+  --kit-gold: #f7de0a;
+  --royal: #2152d0;
+  --navy: #0f2557;
+
+  /* ---- Result colors: raw (fills, pips) and text-safe on dark surfaces (AA) ---- */
+  --win: #16935a;
+  --loss: #d23f37;
+  --draw: #8a93a6;
+  --win-ink: #47d18f;   /* 8.9:1 on --surface-1 */
+  --loss-ink: #ff7a70;  /* 6.6:1 */
+  --draw-ink: #b4bccd;  /* 9.4:1 */
+
+  /* ---- Surfaces: deep navy-black, layered by lightness, not by blur ---- */
+  --bg: #050a16;
+  --bg-2: #081126;
+  --surface-1: #0b1529;          /* panels */
+  --surface-2: #101c36;          /* raised: rows, stat cells */
+  --surface-3: #16264a;          /* hover / pressed */
+  --surface-glass: rgb(11 21 41 / 0.82);
+
+  /* ---- Ink (all AA on --surface-1 and --bg) ---- */
+  --ink: #eaf0fb;                /* 16:1 */
+  --ink-2: #a9b5cc;              /* 8.6:1 body secondary */
+  --ink-3: #8090ad;              /* 5.6:1 labels, meta */
+  --ink-gold: #f7de0a;           /* 13:1, accent text */
+  --ink-royal: #7fa2ff;          /* 7.0:1, royal as text on dark */
+
+  /* ---- Strokes: thin luminous lines ---- */
+  --stroke-1: rgb(127 162 255 / 0.12);   /* hairline dividers */
+  --stroke-2: rgb(127 162 255 / 0.22);   /* panel border */
+  --stroke-3: rgb(127 162 255 / 0.4);    /* hover / focus border */
+  --stroke-gold: rgb(247 222 10 / 0.55); /* corner brackets */
+  --hairline: 1px;
+
+  /* ---- Glows: used sparingly (box-shadow only, no filters) ---- */
+  --glow-gold: 0 0 0 1px rgb(247 222 10 / 0.25), 0 0 24px -6px rgb(247 222 10 / 0.45);
+  --glow-royal: 0 0 0 1px rgb(127 162 255 / 0.18), 0 0 32px -10px rgb(33 82 208 / 0.7);
+  --glow-win: 0 0 10px -1px rgb(71 209 143 / 0.6);
+  --glow-loss: 0 0 10px -1px rgb(255 122 112 / 0.55);
+  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
+
+  /* ---- Fonts ---- */
+  --font-display: 'Karantina', 'Rubik', system-ui, sans-serif;
+  --font-body: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, 'Rubik', monospace;
+
+  /* ---- Type scale (fluid, 390 -> 1440) ---- */
+  --step--2: 0.6875rem;   /* 11px: micro labels (mono tags) */
+  --step--1: 0.8125rem;   /* 13px: labels, meta */
+  --step-0: 1rem;         /* 16px: body */
+  --step-1: 1.1875rem;    /* 19px: card titles */
+  --step-2: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --step-3: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --step-4: clamp(2.75rem, 1.75rem + 4.5vw, 5.5rem);   /* section titles (Karantina) */
+  --step-hero: clamp(3.75rem, 1.5rem + 9vw, 9rem);      /* club name (Karantina) */
+  --leading-tight: 0.9;
+  --leading-snug: 1.25;
+  --leading-body: 1.6;
+  --track-display: -0.01em;
+  --track-label: 0.06em;  /* small mono labels get positive tracking */
+
+  /* ---- Spacing (4px base) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-section: clamp(3rem, 2rem + 4vw, 6rem);
+  --gutter: clamp(1rem, 0.5rem + 2vw, 2rem);
+  --page-max: 1240px;
+
+  /* ---- Radii: small and precise (HUD, not bubbly) ---- */
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --bracket: 14px;        /* corner-bracket arm length */
+
+  /* ---- Z layers ---- */
+  --z-bg: -1;
+  --z-base: 0;
+  --z-raised: 1;
+  --z-sticky: 20;
+  --z-overlay: 40;
+  --z-top: 60;
+
+  /* ---- Motion (shared with motion.css / motion.js) ---- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* entrances, press, most UI */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* on-screen movement, meters */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);     /* panels / sheets */
+  --ease-hover: ease;                                 /* color / border hover */
+  --dur-press: 140ms;
+  --dur-hover: 180ms;
+  --dur-fast: 200ms;
+  --dur-base: 320ms;
+  --dur-slow: 560ms;      /* section reveals */
+  --dur-count: 900ms;     /* number count-up */
+  --dur-meter: 800ms;     /* meter fill */
+  --stagger: 50ms;        /* per-item stagger step */
+  --reveal-distance: 12px;
+  --press-scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0ms;
+    --dur-slow: 200ms;
+    --dur-count: 0ms;
+    --dur-meter: 0ms;
+    --stagger: 0ms;
+    --reveal-distance: 0px;
+    --press-scale: 1;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink-2: #d3dbea;
+    --ink-3: #b4bfd4;
+    --stroke-1: rgb(127 162 255 / 0.35);
+    --stroke-2: rgb(127 162 255 / 0.6);
+  }
+}

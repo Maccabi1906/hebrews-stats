@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://eafc24.content.easports.com; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#050a16">
+  <title>The Hebrews · דמו לעיצוב חדש</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Karantina:wght@400;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="motion.css">
+</head>
+<body>
+  <a class="skip" href="#main">דלג לתוכן</a>
+
+  <header class="hud-hero" id="top" aria-labelledby="club-name">
+    <div class="wrap">
+      <div class="hud-hero__id">
+        <img class="hud-hero__crest" src="../assets/crest.webp" width="168" height="168" alt="הסמל של The Hebrews" fetchpriority="high">
+        <div class="hud-hero__name">
+          <p class="hud-hero__meta" id="hero-meta"></p>
+          <h1 class="hud-hero__title" id="club-name" lang="en">The Hebrews</h1>
+        </div>
+      </div>
+      <div class="hud-hero__status">
+        <span class="live-chip" id="live-chip">מתעדכן כל 10 דקות</span>
+        <span class="chip chip--gold">דמו לעיצוב חדש, לא האתר החי</span>
+      </div>
+      <div class="hud-hero__data">
+        <p class="label">נתוני EA על כל המשחקים של המועדון</p>
+        <div class="hud-readouts" id="hero-readouts"></div>
+      </div>
+      <div class="form-strip">
+        <span class="form-strip__label label" id="form-label">תוצאות 10 המשחקים האחרונים, מהחדש לישן</span>
+        <ol class="form-strip" id="form-strip" aria-labelledby="form-label"></ol>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hud-section" id="matchday" aria-labelledby="matchday-h">
+      <div class="wrap">
+        <header class="hud-section__head">
+          <span class="hud-section__index" aria-hidden="true">01</span>
+          <p class="hud-section__kicker">משחקי היום</p>
+          <h2 class="hud-section__title" id="matchday-h">יום המשחקים האחרון</h2>
+          <p class="hud-section__lede" id="matchday-sub"></p>
+        </header>
+        <div class="hud-grid hud-grid--split">
+          <div class="panel reveal" id="matchday-list">
+            <div class="panel__head"><h3 class="panel__title">המשחקים</h3><span class="panel__tag" dir="rtl" id="matchday-tag"></span></div>
+            <ul class="day-summary" id="day-summary"></ul>
+            <ol class="match-list" id="match-rows"></ol>
+          </div>
+          <div class="panel panel--quiet reveal" id="standout">
+            <div class="panel__head"><h3 class="panel__title">מצטיין היום</h3><span class="panel__tag" dir="rtl" id="standout-tag"></span></div>
+            <div id="standout-body"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="hud-section" id="squad" aria-labelledby="squad-h">
+      <div class="wrap">
+        <header class="hud-section__head">
+          <span class="hud-section__index" aria-hidden="true">02</span>
+          <p class="hud-section__kicker">הסגל</p>
+          <h2 class="hud-section__title" id="squad-h">תיקי השחקנים</h2>
+          <p class="hud-section__lede" id="squad-sub"></p>
+          <p class="legend">
+            <span><i class="legend__swatch legend__swatch--gold"></i>מעל ממוצע הקבוצה</span>
+            <span><i class="legend__swatch"></i>מתחת לממוצע הקבוצה</span>
+            <span><i class="legend__swatch legend__swatch--avg"></i>ממוצע הקבוצה</span>
+          </p>
+        </header>
+        <div class="dossier-grid" id="dossier-grid"></div>
+      </div>
+    </section>
+
+    <section class="hud-section" id="coach" aria-labelledby="coach-h">
+      <div class="wrap">
+        <header class="hud-section__head">
+          <span class="hud-section__index" aria-hidden="true">03</span>
+          <p class="hud-section__kicker">אבי נמני</p>
+          <h2 class="hud-section__title" id="coach-h">דברי המאמן</h2>
+        </header>
+        <article class="coach-terminal reveal" id="coach-terminal"></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hud-footer">
+    <div class="wrap">
+      <p id="footer-fetched"></p>
+      <p><a href="../">לאתר החי</a></p>
+    </div>
+  </footer>
+
+  <script src="../data/hebrews.js"></script>
+  <script src="../data/summaries.js"></script>
+  <script src="../data/opponents.js"></script>
+  <script src="../js/util.js"></script>
+  <script src="../js/events.js"></script>
+  <script src="../js/model.js"></script>
+  <script src="../js/performance.js"></script>
+  <script src="demo.js"></script>
+  <script src="motion.js"></script>
+</body>
+</html>

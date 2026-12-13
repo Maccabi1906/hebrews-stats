@@ -1,0 +1,127 @@
+/*
+ * Hebrews Intelligence: the "3D moments" (js/ix-moments.js, js/ix-trophy3d.js).
+ * 1. .ixm-holo: the player-profile avatar as a holographic portrait (CSS only).
+ * 2. .ixm-trophy: the small turning trophy beside today's standout (canvas over a static SVG).
+ */
+
+/* ================= 1. hologram ================= */
+.ixm-holo {
+  --ixm-rx: 0deg; --ixm-ry: 0deg;
+  position: relative; display: inline-block; flex: none;
+  justify-self: start; align-self: center;
+  perspective: 420px;
+  animation: ixm-float 5.2s ease-in-out infinite;
+}
+.ixm-holo__frame {
+  position: relative; display: block; overflow: hidden; isolation: isolate;
+  border-radius: 50%;
+  transform: rotateX(var(--ixm-rx)) rotateY(var(--ixm-ry));
+  transition: transform 420ms var(--ix-ease-out, ease-out);
+  box-shadow:
+    0 0 0 1px rgba(103, 232, 249, 0.75),
+    0 0 0 4px rgba(34, 211, 238, 0.12),
+    -3px -2px 14px -3px rgba(163, 230, 53, 0.55),
+    3px 3px 22px -4px rgba(34, 211, 238, 0.75);
+}
+.ixm-holo .pp-avatar {
+  display: block; border: 0; box-shadow: none;
+  background: radial-gradient(circle at 50% 30%, rgba(34, 211, 238, 0.32), rgba(10, 12, 15, 0.95) 72%);
+  filter: saturate(1.08) contrast(1.06) brightness(1.04);
+}
+/* cyan/lime colour cast, strongest at the edges */
+.ixm-holo__tint {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 50% 42%, transparent 46%, rgba(34, 211, 238, 0.35) 100%),
+    linear-gradient(200deg, rgba(163, 230, 53, 0.16), transparent 45%, rgba(34, 211, 238, 0.18));
+}
+/* scanlines */
+.ixm-holo__scan {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: .6; mix-blend-mode: screen;
+  background: repeating-linear-gradient(180deg, rgba(103, 232, 249, 0.24) 0 1px, transparent 1px 3px);
+  animation: ixm-scan 7s linear infinite;
+}
+/* a light band passing over the portrait every few seconds */
+.ixm-holo__sweep {
+  position: absolute; inset: -20% -60%; z-index: 3; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(105deg, transparent 42%, rgba(207, 250, 254, 0.45) 50%, transparent 58%);
+  transform: translateX(-60%);
+  animation: ixm-sweep 5.6s var(--ix-ease-in-out, ease-in-out) 0.8s infinite;
+}
+/* projector glow under the portrait */
+.ixm-holo__base {
+  position: absolute; inset-inline: 12%; inset-block-end: -9px; block-size: 8px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(34, 211, 238, 0.55), transparent);
+  filter: blur(2px); pointer-events: none;
+  animation: ixm-base 5.2s ease-in-out infinite;
+}
+@keyframes ixm-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes ixm-base { 0%, 100% { opacity: .9; scale: 1; } 50% { opacity: .55; scale: .86; } }
+@keyframes ixm-scan { to { background-position: 0 60px; } }
+@keyframes ixm-sweep { 0% { transform: translateX(-60%); } 38%, 100% { transform: translateX(60%); } }
+
+/* ================= 2. trophy ================= */
+.ixm-trophy {
+  position: relative; display: block; flex: none;
+  inline-size: 84px; block-size: 96px;
+  pointer-events: none;
+}
+.ixm-trophy::before { /* soft gold halo */
+  content: ""; position: absolute; inset: 14% 8% 4%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(242, 193, 78, 0.26), transparent);
+  filter: blur(6px);
+}
+.ixm-trophy__svg {
+  position: absolute; inset: 16% 18% 8%; inline-size: 64%; block-size: 76%;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  transition: opacity 400ms var(--ix-ease-out, ease-out);
+}
+.ixm-trophy canvas {
+  position: absolute; inset: 0; inline-size: 100% !important; block-size: 100% !important;
+  opacity: 0; transition: opacity 500ms var(--ix-ease-out, ease-out);
+}
+.ixm-trophy.is-3d canvas { opacity: 1; }
+.ixm-trophy.is-3d .ixm-trophy__svg { opacity: 0; }
+
+/* awards view: in the free corner beside the "מצטיין היום" heading */
+.aw-card.ixm-has-trophy > header { padding-inline-end: 92px; min-block-size: 56px; }
+.ixm-trophy--awards { position: absolute; inset-block-start: 6px; inset-inline-end: 18px; }
+
+/* home dashboard: a third column of the standout card */
+.ixh .ix-standout.ixm-has-trophy { grid-template-columns: auto minmax(0, 1fr) auto; }
+.ixm-trophy--home { align-self: center; }
+
+@media (max-width: 760px) {
+  .ixm-trophy { inline-size: 64px; block-size: 76px; }
+  .aw-card.ixm-has-trophy > header { padding-inline-end: 70px; }
+  .ixm-trophy--awards { inset-inline-end: 14px; }
+}
+
+/* ================= 3. museum tour button (top bar) ================= */
+.ixm-tour {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  padding: 6px 12px; border-radius: 999px; min-block-size: 34px;
+  border: 1px solid rgba(242, 193, 78, 0.45);
+  background: linear-gradient(180deg, rgba(242, 193, 78, 0.14), rgba(242, 193, 78, 0.05));
+  color: #f6d98a; font-size: var(--ix-fs-sm); font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background-color var(--ix-dur-fast, 180ms) var(--ix-ease-out, ease-out), border-color var(--ix-dur-fast, 180ms), transform var(--ix-dur-press, 140ms) var(--ix-ease-out, ease-out);
+}
+.ixm-tour svg { inline-size: 16px; block-size: 16px; flex: none; }
+.ixm-tour:active { transform: scale(0.97); }
+.ixm-tour:focus-visible { outline: none; box-shadow: var(--ix-focus); }
+@media (hover: hover) and (pointer: fine) {
+  .ixm-tour:hover { border-color: rgba(242, 193, 78, 0.8); background-color: rgba(242, 193, 78, 0.12); color: #fbe7a1; }
+}
+@media (max-width: 760px) {
+  .ixm-tour { justify-content: center; padding: 0; gap: 0; inline-size: 36px; block-size: 36px; min-block-size: 36px; }
+  .ixm-tour svg { inline-size: 18px; block-size: 18px; }
+  .ixm-tour__label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ================= reduced motion: static ================= */
+@media (prefers-reduced-motion: reduce) {
+  .ixm-holo, .ixm-holo__base, .ixm-holo__scan { animation: none; }
+  .ixm-holo__sweep { animation: none; opacity: 0; }
+  .ixm-holo__frame { transform: none; transition: none; }
+  .ixm-tour, .ixm-trophy__svg, .ixm-trophy canvas { transition: none; }
+}

@@ -1,0 +1,16 @@
+# Hebrews Intelligence: applying the approved design to the real site
+
+Owner approved (2026-12-13): the "Hebrews Intelligence" direction (demo3/) becomes the site, screen by screen, on branch `claude/project-thread-y63l3i`; nothing goes to main/live until he approves each screen. Plus three 3D moments from the museum (demo2/): a slowly turning 3D crest on the overview, avatar as a hologram in the player profile, the 3D trophy with today's standout. The full museum stays as an optional "tour" opened from a button.
+**His hard condition: navigation stays fast and never depends on scrolling to move forward.** So the site becomes an app with views switched instantly from the rail (desktop) / bottom tab bar (phone), with hash routing; each view starts at its top.
+
+Read first: /home/user/hebrews-stats/CLAUDE.md (owner rules, all still apply: wording, ratings, phone tables with no sideways scroll, every number labelled, etc.), demo3/BRIEF.md (design language), demo3/ (tokens.css, ui.css, data.js, widgets.js, motion.js: working reference implementation).
+Design/motion standard: Emil Kowalski skills at /tmp/ek/skills/skills/*.
+
+## Constraints
+- Another thread is actively editing the coach summary pipeline and some renderers (js/render-*.js, scripts/, data/). Do NOT rewrite existing renderers or scripts. All existing render-*.js keep filling their sections by id; we re-house and re-skin them. New code goes in new files prefixed `ix-` (js/ix-*.js, css/ix-*.css). Minimal, surgical edits to index.html (structure) and app.js only where unavoidable.
+- styles.css stays; the new look is an override layer loaded after it.
+- CSP stays as in index.html (script-src 'self'; no inline). three.js and ECharts are vendored under vendor/ (copy from demo2/vendor and demo3/vendor). 3D is lazy-loaded (dynamic import) only when its view is shown, only with WebGL, and skipped with prefers-reduced-motion or Save-Data; static image fallback.
+- Views (owner's category order from CLAUDE.md): סקירה (new dashboard, default), משחקים, מצטיינים, הסיכום היומי, דברי המאמן, סגל ושחקנים, מיקום וטבלאות. Hash routes: `#home` (default), `#matches`, `#awards`, `#daily`, `#coach`, `#squad`, `#standings`. Phone tab bar: 5 items (סקירה, משחקים, מצטיינים, מאמן, סגל) + "עוד" opening a sheet with the rest. Existing deep links must keep working: `#player=<tag>` (player-panel.js opens the profile; it lives over the current view), `#match-<id>` (render-matches.js: must route to matches view first, then open), old section anchors (#daily, #table, #records, #overview) map to the view that contains them.
+- View → existing sections: home = new dashboard (#ix-dashboard) ; matches = #matches ; awards = #awards ; daily = #daily ; coach = #coach ; squad = #squad + #table + #records ; standings = #standings + #overview (EA overall, old 'סקירה' section; rename its title to 'נתוני EA של המועדון' only via the view label, don't edit renderers).
+- nav.js scroll-spy and the old `.nav` bar are replaced by the rail; scroll-motion.js/hero-motion.js may be disabled for hidden views (don't break them; no console errors).
+- Phone 390px: bottom tab bar (5-6 items, icons + short Hebrew labels), no horizontal scroll anywhere, tables still fit.

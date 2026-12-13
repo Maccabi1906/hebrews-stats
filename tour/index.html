@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://eafc24.content.easports.com; connect-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#05070f">
+  <title>The Hebrews · סיור במוזיאון הנתונים</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Karantina:wght@400;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="museum.css">
+  <link rel="stylesheet" href="director.css">
+</head>
+<body>
+  <a class="skip" href="#hall-1">דלג לתוכן</a>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="topbar__brand" href="#hall-0"><img src="../assets/crest.webp" width="32" height="32" alt=""><span lang="en">The Hebrews</span></a>
+    <div class="topbar__end">
+      <p class="demo-banner">סיור במוזיאון הנתונים</p>
+      <a class="back-link" href="../#home"><span aria-hidden="true">→</span> חזרה לאתר</a>
+    </div>
+  </header>
+
+  <main id="tour">
+    <section class="hall hall--entrance" data-hall="0" id="hall-0" aria-labelledby="hall-0-title">
+      <div class="hall__stage"><h1 id="hall-0-title" class="entrance__club" lang="en">The Hebrews</h1></div>
+    </section>
+    <section class="hall" data-hall="1" id="hall-1" aria-labelledby="hall-1-title">
+      <div class="hall__stage"></div>
+    </section>
+    <section class="hall" data-hall="2" id="hall-2" aria-labelledby="hall-2-title">
+      <div class="hall__stage"></div>
+    </section>
+    <section class="hall" data-hall="3" id="hall-3" aria-labelledby="hall-3-title">
+      <div class="hall__stage"></div>
+    </section>
+    <section class="hall hall--last" data-hall="4" id="hall-4" aria-labelledby="hall-4-title">
+      <div class="hall__stage"></div>
+    </section>
+  </main>
+
+  <script src="../data/hebrews.js"></script>
+  <script src="../data/summaries.js"></script>
+  <script src="../data/opponents.js"></script>
+  <script src="../js/util.js"></script>
+  <script src="../js/events.js"></script>
+  <script src="../js/model.js"></script>
+  <script src="../js/performance.js"></script>
+  <script src="exhibits.js"></script>
+  <script type="module" src="scene.js"></script>
+  <script type="module" src="director.js"></script>
+</body>
+</html>

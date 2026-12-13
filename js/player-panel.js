@@ -132,7 +132,7 @@
       : `<p class="muted">סיכום המאמן על ${esc(when)} ייכתב בדקות הקרובות.</p>`;
     const tiles = [
       tile(fmt(rec.games), 'משחקים בתקופה'), tile(fmt(rec.wins), 'ניצחונות'),
-      tile(window.HB.toRating(row.index).toLocaleString('he-IL', { minimumFractionDigits: 1 }), 'דירוג ביצוע ממוצע (מתוך 10)'),
+      tile(window.HB.toRating(row.index).toLocaleString('he-IL', { minimumFractionDigits: 1 }), 'הדירוג שלנו: ממוצע (מתוך 10)'),
       tile(fmt(rec.goals), 'שערים'), tile(fmt(rec.assists), 'בישולים'),
       tile(fmt(statValue(rec, 'throughBalls')), 'כדורי עומק'),
       tile(fmt(rec.passesMade ?? rec.passesmade), 'מסירות מוצלחות'),

@@ -28,7 +28,7 @@
     document.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY }; }, { passive: true });
     document.addEventListener('click', (e) => {
       /* Only the name cell marks a row, so taps and swipes over the numbers never do. */
-      const cell = e.target.closest(`${ROW} > th[scope="row"]`);
+      const cell = e.target.closest('tr[data-name] > th[scope="row"], li.aw-item[data-name] > th[scope="row"]');
       if (!cell || e.target.closest('button, a, input, select')) return;
       if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE) return;
       toggle(cell.parentElement.dataset.name);

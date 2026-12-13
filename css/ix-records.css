@@ -1,0 +1,171 @@
+/* "שיאים אישיים" view (#personal-records, js/ix-records.js): record cards, team records and each player's bests.
+   Same widget look as the overview (css/ix-home.css), scoped to .ixr. Tokens from css/ix-tokens.css.
+   Layout follows the view's own width (container queries), so it fits beside the rail and on a 390px phone with no
+   sideways scroll. Only transform / opacity animate. */
+
+.ixr {
+  container: ixr / inline-size;
+  min-inline-size: 0;
+  padding-block: 8px 28px;
+  color: var(--ix-text);
+  font-family: var(--ix-font);
+  font-size: var(--ix-fs-md);
+  line-height: 1.5;
+}
+.ixr *, .ixr *::before, .ixr *::after { box-sizing: border-box; }
+.ixr p, .ixr h2, .ixr h3, .ixr ul, .ixr ol { margin: 0; }
+.ixr ul, .ixr ol { padding: 0; list-style: none; }
+.ixr a { color: inherit; text-decoration: none; }
+.ixr :focus-visible { outline: none; box-shadow: var(--ix-focus); border-radius: var(--ix-radius-xs); }
+.ixr .ixr-num { font-family: var(--ix-mono); font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zero" 1; }
+.ixr-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ixr-intro { max-inline-size: 72ch; font-size: var(--ix-fs-sm); color: var(--ix-text-2); margin-block: 6px 24px; }
+.ixr-block + .ixr-block { margin-block-start: 32px; }
+.ixr-block__title { font-size: var(--ix-fs-lg); font-weight: 600; margin-block-end: 12px; letter-spacing: -0.005em; }
+.ixr-block__sub { font-size: var(--ix-fs-sm); color: var(--ix-text-2); margin-block: -6px 12px; max-inline-size: 80ch; }
+
+/* ---------- grids ---------- */
+.ixr-grid { display: grid; gap: var(--ix-gap); grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.ixr-grid--team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ixr-grid--players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container ixr (max-width: 1020px) {
+  .ixr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container ixr (max-width: 640px) {
+  .ixr-grid, .ixr-grid--team, .ixr-grid--players { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- record card (the overview's widget card) ---------- */
+.ixr-card, .ixr-pcard {
+  position: relative;
+  display: flex; flex-direction: column; min-inline-size: 0;
+  background: linear-gradient(180deg, var(--ix-surface-2), var(--ix-surface) 140px);
+  border: 1px solid var(--ix-line);
+  border-radius: var(--ix-radius);
+  box-shadow: var(--ix-shadow);
+  overflow: hidden;
+}
+.ixr-card::before, .ixr-pcard::before { /* corner ticks, as on the overview widgets */
+  content: ""; position: absolute; inset-block-start: -1px; inset-inline-start: -1px;
+  inline-size: 14px; block-size: 14px; pointer-events: none;
+  border-block-start: 1px solid var(--ix-cyan); border-inline-start: 1px solid var(--ix-cyan);
+  border-start-start-radius: var(--ix-radius); opacity: 0.55;
+}
+.ixr-card__head {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 12px var(--ix-pad) 10px; border-block-end: 1px solid var(--ix-line);
+}
+.ixr-card__title { font-size: var(--ix-fs-md); font-weight: 600; line-height: 1.3; }
+.ixr-card__code {
+  margin-inline-start: auto; direction: ltr; font-family: var(--ix-mono); font-size: var(--ix-fs-micro);
+  letter-spacing: var(--ix-track-micro); color: var(--ix-text-3); text-transform: uppercase; white-space: nowrap;
+}
+.ixr-card__body { padding: 14px var(--ix-pad) var(--ix-pad); display: flex; flex-direction: column; gap: 10px; min-inline-size: 0; }
+.ixr-card__foot { margin-block-start: auto; padding: 8px var(--ix-pad); border-block-start: 1px solid var(--ix-line); font-size: var(--ix-fs-xs); color: var(--ix-text-3); }
+
+.ixr-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.ixr-value > .ixr-num {
+  font-size: var(--ix-fs-kpi); font-weight: 600; line-height: 1; color: var(--ix-lime);
+  text-shadow: 0 0 18px var(--ix-lime-glow);
+}
+.ixr-card--team .ixr-value > .ixr-num { color: var(--ix-cyan); text-shadow: 0 0 18px var(--ix-cyan-glow); }
+.ixr-value__unit { font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
+.ixr-shared {
+  font-size: var(--ix-fs-xs); color: var(--ix-cyan); padding: 1px 8px; border-radius: 999px;
+  border: 1px solid rgba(34, 211, 238, 0.3); background: var(--ix-cyan-dim);
+}
+.ixr-note { font-size: var(--ix-fs-xs); color: var(--ix-text-3); }
+.ixr-more { font-size: var(--ix-fs-xs); color: var(--ix-text-3); }
+.ixr-sub {
+  margin-block-start: 2px; font-size: var(--ix-fs-xs); color: var(--ix-text-3);
+  padding-block-start: 10px; border-block-start: 1px dashed var(--ix-line-2);
+}
+
+/* holders */
+.ixr-holders { display: flex; flex-direction: column; gap: 8px; }
+.ixr-holder { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; min-inline-size: 0; }
+.ixr-holder--team { display: block; }
+.ixr-holder__text { display: flex; flex-direction: column; gap: 1px; min-inline-size: 0; }
+.ixr-av {
+  inline-size: 44px; block-size: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  border: 1px solid var(--ix-line-2); background: var(--ix-surface-3);
+}
+.ixr-av--sm { inline-size: 40px; block-size: 40px; }
+.ixr-av.is-mono {
+  display: grid; place-items: center; font-family: var(--ix-mono); font-size: var(--ix-fs-xs); font-weight: 600; color: var(--ix-text-2);
+}
+.ixr-player { font-weight: 600; overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) {
+  .ixr-player:hover { color: var(--ix-cyan); }
+  .ixr-match:hover .ixr-match__opp { color: var(--ix-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ix-line-3); }
+}
+
+/* match line */
+.ixr-match { display: flex; flex-direction: column; min-inline-size: 0; font-size: var(--ix-fs-xs); color: var(--ix-text-2); }
+.ixr-match__opp { overflow-wrap: anywhere; }
+.ixr-match__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; color: var(--ix-text-3); }
+.ixr-match--line { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 6px; color: var(--ix-text-3); }
+.ixr-match--line bdi { overflow-wrap: anywhere; }
+.ixr-dot { color: var(--ix-line-3); }
+.ixr-score { font-family: var(--ix-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ix-text-2); }
+.ixr-score.is-w { color: var(--ix-lime); }
+.ixr-score.is-l { color: var(--ix-red); }
+.ixr-type.is-friendly { color: var(--ix-neutral); }
+
+/* runners-up */
+.ixr-runners { display: flex; flex-direction: column; }
+.ixr-runner {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding-block: 7px; border-block-end: 1px solid var(--ix-line); min-inline-size: 0;
+}
+.ixr-runner:last-child { border-block-end: 0; padding-block-end: 0; }
+.ixr-runner__rank { font-family: var(--ix-mono); font-size: var(--ix-fs-xs); color: var(--ix-text-3); text-align: center; }
+.ixr-runner__who { display: flex; flex-direction: column; min-inline-size: 0; font-size: var(--ix-fs-sm); }
+.ixr-runner__val { text-align: end; white-space: nowrap; font-size: var(--ix-fs-sm); }
+.ixr-runner__val small { display: block; font-size: var(--ix-fs-micro); color: var(--ix-text-3); white-space: normal; max-inline-size: 9em; line-height: 1.25; }
+
+/* ---------- player bests ---------- */
+.ixr-pcard__head { display: flex; align-items: center; gap: 10px; padding: 12px var(--ix-pad) 10px; border-block-end: 1px solid var(--ix-line); min-inline-size: 0; }
+.ixr-pcard__who { min-inline-size: 0; flex: 1; }
+.ixr-pcard__name { font-size: var(--ix-fs-md); line-height: 1.3; }
+.ixr-pcard__meta { font-size: var(--ix-fs-xs); color: var(--ix-text-3); }
+.ixr-badge {
+  flex-shrink: 0; font-size: var(--ix-fs-xs); color: var(--ix-lime); padding: 2px 8px; border-radius: 999px;
+  border: 1px solid rgba(163, 230, 53, 0.3); background: var(--ix-lime-dim); white-space: nowrap;
+}
+.ixr-cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 12px var(--ix-pad) var(--ix-pad); }
+@container ixr (max-width: 420px) {
+  .ixr-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.ixr-cell > a, .ixr-cell.is-empty {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 2px; block-size: 100%;
+  padding: 6px 8px; border-radius: var(--ix-radius-sm); background: var(--ix-bg-2); border: 1px solid var(--ix-line);
+  min-inline-size: 0; transition: border-color var(--ix-dur-fast) ease, transform var(--ix-dur-press) var(--ix-ease-out);
+}
+.ixr-cell > a:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .ixr-cell > a:hover { border-color: var(--ix-line-3); }
+}
+.ixr-cell__k { font-size: var(--ix-fs-micro); line-height: 1.25; color: var(--ix-text-3); overflow-wrap: anywhere; }
+.ixr-cell__v { font-size: var(--ix-fs-lg); font-weight: 600; line-height: 1.1; }
+.ixr-cell--wide { grid-column: 1 / -1; }
+.ixr-cell--wide > a, .ixr-cell--wide.is-empty { flex-direction: row; align-items: center; }
+.ixr-cell.is-empty .ixr-cell__v { color: var(--ix-text-3); font-family: var(--ix-mono); }
+.ixr-cell.is-record > a { border-color: rgba(163, 230, 53, 0.45); background: linear-gradient(180deg, var(--ix-lime-dim), var(--ix-bg-2)); }
+.ixr-cell.is-record .ixr-cell__v { color: var(--ix-lime); }
+
+/* ---------- motion: staggered rise on each visit (js adds .ixr-enter) ---------- */
+.ixr.ixr-enter .ixr-card, .ixr.ixr-enter .ixr-pcard {
+  animation: ixr-rise 420ms var(--ix-ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 14) * 35ms);
+}
+@keyframes ixr-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ixr.ixr-enter .ixr-card, .ixr.ixr-enter .ixr-pcard { animation: ixr-fade 160ms linear both; animation-delay: 0ms; }
+  .ixr-cell > a { transition: none; }
+}
+@keyframes ixr-fade { from { opacity: 0; } to { opacity: 1; } }
