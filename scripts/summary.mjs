@@ -23,6 +23,7 @@ import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
 import { DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -55,6 +56,7 @@ async function main() {
 
   const HB = loadModel();
   const matches = loadMatches(HB);
+  const opponentNames = [...new Set(matches.map((m) => m.opponent?.name).filter(Boolean))];
   let store = readStore();
   const week = weekKey();
   const spent = () => store.usage[week]?.tokens || 0;
@@ -65,14 +67,16 @@ async function main() {
 
   async function ask(system, schema, prompt, body = null) {
     if (!client) {
-      console.log(prompt);
+      console.log(prompt + phraseBlock());
       return null;
     }
     let note = '';
+    /* A fresh random handful from the phrasebook for this item, the same across its retries. */
+    const phrases = phraseBlock();
     for (let attempt = 1; ; attempt++) {
-      const { data, usage } = await callClaude(client, { model: MODEL, effort: EFFORT, system, schema, prompt: prompt + note });
+      const { data, usage } = await callClaude(client, { model: MODEL, effort: EFFORT, system, schema, prompt: prompt + phrases + note });
       store = addUsage(store, week, usage, MODEL);
-      const bad = [...ratioClaims(data), ...hebrewTells(data)];
+      const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames)];
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       if (body) {
