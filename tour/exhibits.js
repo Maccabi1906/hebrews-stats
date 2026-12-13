@@ -1,5 +1,5 @@
 /*
- * Demo 2, "The Hebrews data museum": the data layer and the readable overlay.
+ * The Hebrews data museum (tour/): the data layer and the readable overlay, in the "Hebrews Intelligence" language.
  * Computes everything from the same data and helpers as the live site (js/model.js, js/performance.js),
  * sets window.MUSEUM for scene.js and director.js, renders the five .hall sections and dispatches museum:data.
  * Every piece of data text goes through HB.esc. Nothing here needs WebGL.
@@ -24,7 +24,7 @@
     const sp = t.lastIndexOf(' ', max);
     return `${t.slice(0, sp > 0 ? sp : max)}…`;
   };
-  /* util.js paths are relative to the site root; demo2 is one folder down. */
+  /* util.js paths are relative to the site root; tour/ is one folder down. */
   const avatarUrl = (tag) => {
     const m = /src="([^"]+)"/.exec(HB.avatarHtml(tag) || '');
     return m ? `../${m[1]}` : null;
@@ -182,89 +182,186 @@
   }
 
   /* ---------------- DOM ---------------- */
+  /* "Hebrews Intelligence" language (css/ix-tokens.css): HUD heads, widget panels, KPI tiles, meters.
+     Markers for director.js: [data-peek] ends the part a phone sheet shows when it is closed. */
 
-  const hallHead = (i, label, title, lede) => `<header class="hall__head">
-      <p class="hall__label"><span class="hall__num" aria-hidden="true">${String(i).padStart(2, '0')}</span>${esc(label)}</p>
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const TONE = { win: 'win', draw: 'draw', loss: 'loss' };
+
+  const hallHead = (i, label, title, lede) => `<header class="hall__head hud">
+      <p class="hud__bar">
+        <span class="hud__idx mono" dir="ltr" aria-hidden="true">${pad2(i)}<span class="hud__of">/04</span></span>
+        <span class="hud__label">${esc(label)}</span>
+        <span class="hud__live" aria-hidden="true"><i class="hud__dot"></i>בתצוגה</span>
+      </p>
       <h2 class="hall__title" id="hall-${i}-title">${esc(title)}</h2>
       ${lede ? `<p class="hall__lede">${lede}</p>` : ''}
     </header>`;
-  const readout = (label, value, mod = '') => `<div class="readout${mod ? ` readout--${mod}` : ''}"><dt class="readout__label">${esc(label)}</dt><dd class="readout__value">${value}</dd></div>`;
-  const portrait = (avatar, mono, cls) => (avatar
-    ? `<img class="${cls}" src="${esc(avatar)}" width="256" height="256" alt="" loading="lazy" decoding="async">`
-    : `<span class="${cls} portrait--mono" aria-hidden="true" lang="en">${esc(mono)}</span>`);
-  const statList = (stats) => `<dl class="stats">${stats.map((s) => `<div class="stat"><dt>${esc(s.label)}</dt><dd class="mono" dir="ltr">${esc(s.value)}</dd></div>`).join('')}</dl>`;
-  const ratingBlock = (text, label) => `<p class="rating"><span class="rating__value mono">${esc(text)}</span>${text === '—' ? '' : '<span class="rating__of">מתוך 10</span>'}<span class="rating__label">${esc(label)}</span></p>`;
+
+  /* the way on: one button at the end of each hall, it flies the camera to the next hall (director.js [data-next]) */
+  const NEXT_NAMES = ['יום המשחקים', 'הסגל', 'חדר הגביעים', 'חדר המאמן']; // the rooms, as on the map rail
+  const nextHall = (i) => (i < 4 ? `<a class="hall__next" href="#hall-${i + 1}" data-next="${i + 1}">
+      <span class="hall__next-k">לאולם הבא</span>
+      <span class="hall__next-n"><span class="mono" dir="ltr" aria-hidden="true">${pad2(i + 1)}</span> ${esc(NEXT_NAMES[i])}</span>
+      <span class="hall__next-arrow" aria-hidden="true">←</span>
+    </a>` : '');
+
+  /* widget head: title, optional mono code and meta on the far side */
+  const wHead = (id, title, meta = '', code = '') => `<div class="w-head">
+      <h3 class="w-head__title" id="${id}">${esc(title)}</h3>
+      ${code ? `<span class="w-head__code mono" dir="ltr" aria-hidden="true">${esc(code)}</span>` : ''}
+      ${meta ? `<span class="w-head__meta">${meta}</span>` : ''}
+    </div>`;
+
+  const kpi = (label, valueHtml, { tone = '', sub = '', extra = '' } = {}) => `<div class="kpi${tone ? ` kpi--${tone}` : ''}">
+      <dt class="kpi__label">${esc(label)}</dt>
+      <dd class="kpi__value">${valueHtml}</dd>
+      ${sub ? `<dd class="kpi__sub">${sub}</dd>` : ''}
+      ${extra}
+    </div>`;
+
+  /* avatar in a holographic frame (css/ix-moments.css .ixm-holo, re-made for the museum) */
+  const holo = (avatar, mono, size, tone = 'cyan') => `<span class="holo holo--${tone}" style="--s:${size}px" aria-hidden="true">
+      <span class="holo__frame">
+        ${avatar
+    ? `<img class="holo__img" src="${esc(avatar)}" width="256" height="256" alt="" loading="lazy" decoding="async">`
+    : `<span class="holo__img portrait--mono" lang="en">${esc(mono)}</span>`}
+        <i class="holo__tint"></i><i class="holo__scan"></i><i class="holo__sweep"></i>
+      </span>
+      <i class="holo__base"></i>
+    </span>`;
+
+  /* our 1-10 rating as a 270 degree gauge; the arc length is the rating out of 10 */
+  const ARC = 75; /* pathLength 100, 3/4 of the circle */
+  const gauge = (text, rating, label, size = 'md') => {
+    if (rating === null || rating === undefined || text === '—') {
+      return `<div class="gauge gauge--${size} is-empty"><span class="gauge__value mono">—</span><span class="gauge__label">${esc(label)}: אין עדיין</span></div>`;
+    }
+    const g = Math.max(0, Math.min(1, rating / 10));
+    const tone = rating >= 7.5 ? 'lime' : 'cyan';
+    return `<div class="gauge gauge--${size} gauge--${tone}" role="img" aria-label="${esc(`${label}: ${text} מתוך 10`)}">
+        <svg class="gauge__svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle class="gauge__track" cx="32" cy="32" r="27" pathLength="100"></circle>
+          <circle class="gauge__fill" cx="32" cy="32" r="27" pathLength="100" style="--off:${(ARC - ARC * g).toFixed(2)}"></circle>
+        </svg>
+        <span class="gauge__value mono" aria-hidden="true">${esc(text)}</span>
+        <span class="gauge__of" aria-hidden="true">מתוך 10</span>
+        <span class="gauge__label" aria-hidden="true">${esc(label)}</span>
+      </div>`;
+  };
+
+  const statTiles = (stats) => `<dl class="tiles">${stats.map((s) => `<div class="tile">
+      <dt class="tile__label">${esc(s.label)}</dt>
+      <dd class="tile__value mono" dir="ltr">${esc(s.value)}</dd>
+    </div>`).join('')}</dl>`;
+
+  /* win / draw / loss as one stacked bar (lime / neutral / red) */
+  const wdlBar = (w, d, l) => {
+    const total = w + d + l;
+    if (!total) return '';
+    const seg = (n, t) => (n ? `<i class="wdl__seg wdl__seg--${t}" style="flex-grow:${n}"></i>` : '');
+    return `<span class="wdl" role="img" aria-label="${esc(`${w} ניצחונות, ${d} תיקו, ${l} הפסדים`)}">${seg(w, 'win')}${seg(d, 'draw')}${seg(l, 'loss')}</span>`;
+  };
+  const meter = (v, tone = 'cyan', aria = '') => `<span class="meter meter--${tone}"${aria ? ` role="img" aria-label="${esc(aria)}"` : ' aria-hidden="true"'}><i class="meter__fill" style="--v:${Math.max(0, Math.min(1, v)).toFixed(3)}"></i></span>`;
 
   function renderEntrance(M) {
     const c = M.club;
     const winPct = c.games ? Math.round((c.wins / c.games) * 100) : 0;
+    const updated = c.fetchedAt ? HB.timeAgo(Date.parse(c.fetchedAt) / 1000) : '';
     $('#hall-0 .hall__stage').innerHTML = `
-      <header class="hall__head hall__head--entrance">
-        <p class="hall__label"><span class="hall__num" aria-hidden="true">00</span>הכניסה</p>
+      <header class="hall__head hud hall__head--entrance">
+        <p class="hud__bar">
+          <span class="hud__idx mono" dir="ltr" aria-hidden="true">00<span class="hud__of">/04</span></span>
+          <span class="hud__label">הכניסה</span>
+          <span class="hud__live" aria-hidden="true"><i class="hud__dot"></i>בתצוגה</span>
+        </p>
         <h1 class="entrance__club" id="hall-0-title" lang="en">${esc(c.name)}</h1>
-        <p class="entrance__sub">מוזיאון הנתונים של <bdi lang="en">${esc(c.name)}</bdi></p>
+        <p class="entrance__sub">מוזיאון הנתונים של <bdi lang="en">${esc(c.name)}</bdi>: ארבעה אולמות, כל המספרים אמיתיים.</p>
       </header>
-      <aside class="hall__panel panel panel--readouts" aria-label="נתוני המועדון ב-EA">
-        <p class="panel__kicker">נתוני EA על כל המשחקים של המועדון</p>
-        <dl class="readouts">
-          ${readout('דירוג כישורים של EA', `<span class="mono">${esc(fmt(c.skillRating))}</span>`, 'accent')}
-          ${readout('ליגה נוכחית', esc(c.divisionLabel))}
-          ${readout('מאזן: ניצחונות, תיקו, הפסדים', `<span class="mono" dir="ltr">${esc(c.wins)}–${esc(c.ties)}–${esc(c.losses)}</span>`)}
-          ${readout('אחוז ניצחונות מתוך המשחקים', `<span class="mono" dir="ltr">${winPct}%</span>`)}
+      <aside class="hall__panel panel panel--readouts" aria-labelledby="club-panel-h">
+        ${wHead('club-panel-h', 'נתוני המועדון', updated ? `<span class="live-dot" aria-hidden="true"></span>עודכן ${esc(updated)}` : '', 'EA')}
+        <dl class="kpis kpis--2">
+          ${kpi('דירוג כישורים של EA', `<span class="mono">${esc(fmt(c.skillRating))}</span>`, { tone: 'cyan' })}
+          ${kpi('ליגה נוכחית', esc(c.divisionLabel))}
+          ${kpi('מאזן: ניצחונות, תיקו, הפסדים', `<span class="mono" dir="ltr"><span class="t-win">${esc(c.wins)}</span>–<span class="t-draw">${esc(c.ties)}</span>–<span class="t-loss">${esc(c.losses)}</span></span>`, { extra: wdlBar(c.wins, c.ties, c.losses) })}
+          ${kpi('אחוז ניצחונות מתוך המשחקים', `<span class="mono" dir="ltr">${winPct}%</span>`, { tone: 'lime', extra: meter(winPct / 100, 'lime') })}
         </dl>
-        <p class="panel__foot">${esc(fmt(c.games))} משחקים במועדון${c.fetchedAt ? ` · עודכן ${esc(HB.timeAgo(Date.parse(c.fetchedAt) / 1000))}` : ''}</p>
+        <p class="panel__foot">נתוני EA על כל <span class="mono">${esc(fmt(c.games))}</span> המשחקים של המועדון</p>
       </aside>
-      <p class="entrance__hint" id="entrance-hint" data-scroll-hint><span class="entrance__hint-line" aria-hidden="true"></span>גללו כדי להיכנס</p>`;
+      ${nextHall(0)}
+      <p class="entrance__hint" id="entrance-hint" data-scroll-hint><span class="entrance__hint-line" aria-hidden="true"></span>גללו כדי להיכנס, או בחרו אולם במפה</p>`;
+  }
+
+  /* one column per match: our goals up, theirs down, coloured by result */
+  function dayChart(d) {
+    const top = Math.max(1, ...d.matches.map((m) => Math.max(m.our, m.opp)));
+    return `<figure class="daychart" aria-labelledby="daychart-cap">
+        <ol class="daychart__cols">
+          ${d.matches.map((m, i) => `<li class="daychart__col is-${TONE[m.result]}" data-index="${i}" aria-label="${esc(`משחק ${i + 1}: ${RESULT_HE[m.result]} ${m.our}–${m.opp} מול ${m.oppName}`)}">
+            <span class="daychart__half daychart__half--us"><i style="--h:${(m.our / top).toFixed(3)}"></i></span>
+            <span class="daychart__half daychart__half--them"><i style="--h:${(m.opp / top).toFixed(3)}"></i></span>
+            <span class="daychart__score mono" dir="ltr" aria-hidden="true">${m.our}–${m.opp}</span>
+          </li>`).join('')}
+        </ol>
+        <figcaption class="daychart__cap" id="daychart-cap">השערים בכל משחק לפי הסדר: למעלה שלנו, למטה של היריבה</figcaption>
+      </figure>`;
   }
 
   function renderMatchDay(M) {
     const d = M.day;
     const stage = $('#hall-1 .hall__stage');
-    if (!d) { stage.innerHTML = `${hallHead(1, 'אולם 1 · יום המשחקים', 'יום המשחקים', 'עדיין אין משחקים שמורים.')}`; return; }
+    if (!d) { stage.innerHTML = `${hallHead(1, 'אולם 1', 'יום המשחקים', 'עדיין אין משחקים שמורים.')}`; return; }
     const r = d.record;
-    const lede = `${esc(d.label)} · <span class="mono">${fmt(d.matches.length)}</span> משחקים · כל עמוד באולם הוא משחק, והגובה שלו הוא השערים שכבשנו.`;
-    stage.innerHTML = `${hallHead(1, 'אולם 1 · יום המשחקים', 'יום המשחקים', lede)}
+    const lede = `${esc(d.label)} · <b class="mono">${fmt(d.matches.length)}</b> משחקים, מאזן <b class="mono t-win">${fmt(r.win)}</b> ניצחונות. כל עמוד הוא משחק, והגובה שלו הוא השערים שכבשנו.`;
+    stage.innerHTML = `${hallHead(1, 'אולם 1', 'יום המשחקים', lede)}
       <aside class="hall__panel panel" aria-labelledby="day-panel-h">
-        <div class="panel__row">
-          <h3 class="panel__title" id="day-panel-h">המשחקים של היום</h3>
-          <p class="panel__tag">${esc(d.label)}</p>
-        </div>
-        <dl class="day-tally">
-          <div><dt>ניצחונות</dt><dd class="mono is-win">${fmt(r.win)}</dd></div>
-          <div><dt>תיקו</dt><dd class="mono is-draw">${fmt(r.draw)}</dd></div>
-          <div><dt>הפסדים</dt><dd class="mono is-loss">${fmt(r.loss)}</dd></div>
-          <div><dt>שערים: שלנו מול שלהם</dt><dd class="mono" dir="ltr">${fmt(d.goalsFor)}–${fmt(d.goalsAgainst)}</dd></div>
+        ${wHead('day-panel-h', 'המשחקים של היום', esc(d.label))}
+        <dl class="kpis kpis--4" data-peek>
+          ${kpi('ניצחונות', `<span class="mono">${fmt(r.win)}</span>`, { tone: 'win' })}
+          ${kpi('תיקו', `<span class="mono">${fmt(r.draw)}</span>`, { tone: 'draw' })}
+          ${kpi('הפסדים', `<span class="mono">${fmt(r.loss)}</span>`, { tone: 'loss' })}
+          ${kpi('שערים: שלנו מול שלהם', `<span class="mono" dir="ltr">${fmt(d.goalsFor)}–${fmt(d.goalsAgainst)}</span>`)}
         </dl>
+        ${dayChart(d)}
+        <h4 class="list-head">משחק אחרי משחק</h4>
         <ol class="match-list">
           ${d.matches.map((m, i) => `<li class="match is-${m.result}" data-index="${i}" data-match-id="${esc(m.id)}">
-            <span class="match__n mono" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
+            <span class="match__n mono" aria-hidden="true">${pad2(i + 1)}</span>
             <span class="match__body">
-              <span class="match__top"><span class="match__result">${RESULT_HE[m.result]}</span><b class="match__score mono" dir="ltr">${m.our}–${m.opp}</b><span class="match__opp">מול <bdi lang="en">${esc(m.oppName)}</bdi></span></span>
+              <span class="match__opp">מול <bdi lang="en">${esc(m.oppName)}</bdi></span>
               <span class="match__meta">${esc(m.type)} · בשעה <span class="mono">${esc(m.time)}</span> · <span class="mono">${fmt(m.players.us)}</span> שחקנים שלנו מול <span class="mono">${fmt(m.players.them)}</span></span>
               ${m.headline ? `<span class="match__headline">${esc(m.headline)}</span>` : ''}
+            </span>
+            <span class="match__end">
+              <b class="match__score mono" dir="ltr">${m.our}–${m.opp}</b>
+              <span class="match__result">${RESULT_HE[m.result]}</span>
             </span>
           </li>`).join('')}
         </ol>
         <p class="panel__foot">הכותרות של כל משחק: ${esc(M.coach.name)}. ${COACH_BYLINE}</p>
-      </aside>`;
+      </aside>
+      ${nextHall(1)}`;
   }
 
   function renderSquad(M) {
     const rated = M.squad.filter((p) => p.rating !== null).length;
-    const lede = `${fmt(M.squad.length)} שחקנים. הדירוג שלנו (מ-1 עד 10) הוא הממוצע של השחקן במשחקי הליגה והפלייאוף השמורים. לחצו על שחקן.`;
-    $('#hall-2 .hall__stage').innerHTML = `${hallHead(2, 'אולם 2 · הסגל', 'הסגל', esc(lede))}
+    const lede = `<b class="mono">${fmt(M.squad.length)}</b> שחקנים. הדירוג שלנו (מ-1 עד 10) הוא הממוצע שלו במשחקי ליגה ופלייאוף. לחצו על שחקן.`;
+    $('#hall-2 .hall__stage').innerHTML = `${hallHead(2, 'אולם 2', 'הסגל', lede)}
       <aside class="hall__panel panel panel--squad" aria-labelledby="squad-panel-h">
-        <h3 class="visually-hidden" id="squad-panel-h">תיקי השחקנים</h3>
+        ${wHead('squad-panel-h', 'תיקי השחקנים', `<span class="mono">${fmt(rated)}</span> מתוך <span class="mono">${fmt(M.squad.length)}</span> עם דירוג שלנו`)}
         <ul class="roster" role="list" aria-label="בחירת שחקן">
           ${M.squad.map((p) => `<li><button class="roster__chip" type="button" data-tag="${esc(p.tag)}" data-select="${esc(p.tag)}" aria-pressed="false">
-            ${portrait(p.avatar, p.monogram, 'roster__img')}
+            ${p.avatar
+    ? `<img class="roster__img" src="${esc(p.avatar)}" width="256" height="256" alt="" loading="lazy" decoding="async">`
+    : `<span class="roster__img portrait--mono" aria-hidden="true" lang="en">${esc(p.monogram)}</span>`}
             <span class="roster__name"><bdi lang="en">${esc(p.name)}</bdi></span>
-            <span class="roster__rating mono">${esc(p.ratingText)}</span>
+            <span class="roster__rating"><span class="mono">${esc(p.ratingText)}</span>${p.rating === null ? '' : meter(p.rating / 10, p.rating >= 7.5 ? 'lime' : 'cyan')}</span>
           </button></li>`).join('')}
         </ul>
         <div class="dossier" id="dossier" data-dossier aria-live="polite"></div>
-        <p class="panel__foot">${fmt(rated)} מתוך ${fmt(M.squad.length)} שחקנים עם דירוג שלנו. משחקי ידידות לא נספרים.</p>
-      </aside>`;
+        <p class="panel__foot">הדירוג שלנו נספר רק ממשחקי ליגה ופלייאוף. משחקי ידידות לא נספרים.</p>
+      </aside>
+      ${nextHall(2)}`;
     $('#hall-2').addEventListener('click', (e) => {
       const btn = e.target.closest('.roster__chip');
       if (!btn) return;
@@ -280,79 +377,109 @@
     const M = window.MUSEUM;
     const root = $('#dossier');
     if (!M || !root) return;
-    const p = M.squad.find((x) => x.tag === tag) || M.squad[0];
+    const idx = Math.max(0, M.squad.findIndex((x) => x.tag === tag));
+    const p = M.squad[idx];
     if (!p) { root.innerHTML = ''; return; }
     document.querySelectorAll('.roster__chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tag === p.tag)));
+    const chip = document.querySelector(`.roster__chip[data-tag="${CSS.escape(p.tag)}"]`);
+    const list = chip && chip.closest('.roster');
+    if (list && list.scrollWidth > list.clientWidth + 2) {
+      /* keep the picked chip in view inside the carousel only (never scrolls the page) */
+      const c = chip.getBoundingClientRect(); const l = list.getBoundingClientRect();
+      if (c.left < l.left || c.right > l.right) list.scrollBy({ left: c.left - l.left - (l.width - c.width) / 2, behavior: 'smooth' });
+    }
+    const was = root.dataset.tag;
     root.dataset.tag = p.tag;
     const bars = p.bars.length
-      ? `<ul class="bars" aria-label="השוואה לממוצע הקבוצה, למשחק">${p.bars.map((b) => {
+      ? `<h4 class="list-head">מול ממוצע הקבוצה, למשחק</h4>
+      <ul class="cmp" aria-label="השוואה לממוצע הקבוצה, למשחק">${p.bars.map((b) => {
         const desc = `${b.label}: ${b.value}, ממוצע הקבוצה ${b.avgValue}`;
-        return `<li class="bar ${b.v >= b.avg ? 'is-above' : 'is-below'}">
-          <span class="bar__label">${esc(b.label)}</span>
-          <span class="bar__track" role="img" aria-label="${esc(desc)}" style="--v:${b.v.toFixed(3)};--avg:${b.avg.toFixed(3)}"><i class="bar__fill"></i><i class="bar__avg"></i></span>
-          <b class="bar__value mono">${esc(b.value)}</b>
+        return `<li class="cmp__row ${b.v >= b.avg ? 'is-above' : 'is-below'}">
+          <span class="cmp__label">${esc(b.label)}</span>
+          <span class="cmp__vals"><b class="cmp__value mono" dir="ltr">${esc(b.value)}</b><span class="cmp__avg">ממוצע <span class="mono" dir="ltr">${esc(b.avgValue)}</span></span></span>
+          <span class="cmp__track" role="img" aria-label="${esc(desc)}"><i class="cmp__fill" style="--v:${b.v.toFixed(3)}"></i><i class="cmp__tick" style="--avg:${b.avg.toFixed(3)}"></i></span>
         </li>`;
       }).join('')}</ul>
-      <p class="bars__legend"><i class="bars__swatch"></i>השחקן <i class="bars__swatch bars__swatch--avg"></i>ממוצע הקבוצה</p>`
+      <p class="legend"><i class="legend__sw legend__sw--above"></i>מעל הממוצע <i class="legend__sw legend__sw--below"></i>מתחת לממוצע <i class="legend__sw legend__sw--tick"></i>ממוצע הקבוצה</p>`
       : '<p class="dossier__note">אין לו עדיין משחקי ליגה או פלייאוף שמורים, ולכן אין לו דירוג שלנו. המספרים כאן הם נתוני EA לקריירה במועדון.</p>';
-    root.innerHTML = `<div class="dossier__head">
-        ${portrait(p.avatar, p.monogram, 'dossier__img')}
-        <div class="dossier__id">
-          <p class="dossier__name"><bdi lang="en">${esc(p.name)}</bdi></p>
-          <p class="dossier__meta">${esc(p.pos)}${p.callName ? ` · ${esc(p.callName)}` : ''}${p.games ? ` · <span class="mono">${fmt(p.games)}</span> משחקים שמורים` : ''}</p>
+    root.innerHTML = `<article class="card${was && was !== p.tag ? ' is-swap' : ''}" aria-label="${esc(`התיק של ${p.name}`)}">
+        <div class="card__head" data-peek>
+          ${holo(p.avatar, p.monogram, 76)}
+          <div class="card__id">
+            <p class="card__eyebrow mono" dir="ltr" aria-hidden="true">${pad2(idx + 1)} / ${pad2(M.squad.length)}</p>
+            <p class="card__name"><bdi lang="en">${esc(p.name)}</bdi></p>
+            <p class="card__meta"><span class="pos-pill">${esc(p.pos)}</span>${p.callName ? `<span>${esc(p.callName)}</span>` : ''}${p.games ? `<span><span class="mono">${fmt(p.games)}</span> משחקים שמורים</span>` : ''}</p>
+          </div>
+          ${gauge(p.ratingText, p.rating, 'הדירוג שלנו')}
         </div>
-        ${ratingBlock(p.ratingText, 'הדירוג שלנו')}
-      </div>
-      ${statList(p.stats)}
-      ${bars}`;
+        <div class="card__nav">
+          <button class="card__step" type="button" data-dossier-prev aria-label="השחקן הקודם"><span aria-hidden="true">→</span> הקודם</button>
+          <button class="card__step" type="button" data-dossier-next aria-label="השחקן הבא">הבא <span aria-hidden="true">←</span></button>
+        </div>
+        ${statTiles(p.stats)}
+        ${bars}
+      </article>`;
   }
 
   function renderTrophy(M) {
     const s = M.standout;
     const stage = $('#hall-3 .hall__stage');
-    const lede = M.day ? `${esc(M.day.label)} · נבחר רק ביום עם יותר מ-5 משחקים, ורק מי ששיחק בכולם.` : '';
+    const lede = M.day ? `${esc(M.day.label)} · נבחר רק ביום עם יותר מ-<b class="mono">5</b> משחקים, ורק מי ששיחק בכולם.` : '';
     if (!s || s.none) {
-      stage.innerHTML = `${hallHead(3, 'אולם 3 · חדר הגביעים', 'מצטיין היום', lede)}
-        <aside class="hall__panel panel"><p class="panel__title">לא היה מצטיין ביום הזה.</p><p class="panel__foot">${esc(s?.text || '')}</p></aside>`;
+      stage.innerHTML = `${hallHead(3, 'אולם 3', 'מצטיין היום', lede)}
+        <aside class="hall__panel panel" aria-labelledby="standout-none">
+          ${wHead('standout-none', 'לא היה מצטיין ביום הזה')}
+          <p class="panel__text" data-peek>${esc(s?.text || '')}</p>
+        </aside>
+        ${nextHall(3)}`;
       return;
     }
-    stage.innerHTML = `${hallHead(3, 'אולם 3 · חדר הגביעים', 'מצטיין היום', lede)}
+    stage.innerHTML = `${hallHead(3, 'אולם 3', 'מצטיין היום', lede)}
       <aside class="hall__panel panel panel--standout" aria-labelledby="standout-name">
-        <div class="dossier__head">
-          ${portrait(s.avatar, s.monogram, 'dossier__img dossier__img--gold')}
-          <div class="dossier__id">
-            <p class="dossier__name" id="standout-name"><bdi lang="en">${esc(s.name)}</bdi></p>
-            <p class="dossier__meta">${esc(s.pos)}${s.callName ? ` · ${esc(s.callName)}` : ''}</p>
+        ${wHead('standout-h', 'מצטיין היום', M.day ? esc(M.day.label) : '')}
+        <div class="card__head" data-peek>
+          ${holo(s.avatar, s.monogram, 84, 'lime')}
+          <div class="card__id">
+            <p class="badge"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v3a5 5 0 0 1-10 0V4zM7 6H4.5a2.5 2.5 0 0 0 3 3M17 6h2.5a2.5 2.5 0 0 1-3 3M12 12v4M8.5 20h7M10 16h4l.6 4H9.4z"/></svg>מצטיין היום</p>
+            <p class="card__name" id="standout-name"><bdi lang="en">${esc(s.name)}</bdi></p>
+            <p class="card__meta"><span class="pos-pill">${esc(s.pos)}</span>${s.callName ? `<span>${esc(s.callName)}</span>` : ''}</p>
           </div>
-          ${ratingBlock(s.ratingText, 'הדירוג שלנו ביום')}
+          ${gauge(s.ratingText, s.rating, 'הדירוג שלנו ביום')}
         </div>
-        ${statList(s.stats)}
+        ${statTiles(s.stats)}
         <blockquote class="quote">
           <p>${esc(cut(s.why, 300))}</p>
           ${s.praiseByCoach ? `<footer>${esc(M.coach.name)} · ${COACH_BYLINE}</footer>` : ''}
         </blockquote>
         <p class="panel__foot">שיחק בכל <span class="mono">${fmt(s.matches)}</span> משחקי הליגה והפלייאוף של היום, <span class="mono">${fmt(s.wins)}</span> מהם ניצחונות.</p>
-      </aside>`;
+      </aside>
+      ${nextHall(3)}`;
   }
 
   function renderCoach(M) {
     const c = M.coach;
-    $('#hall-4 .hall__stage').innerHTML = `${hallHead(4, 'אולם 4 · חדר המאמן', 'דברי המאמן', `${esc(c.name)} · ${esc(c.source)}`)}
+    $('#hall-4 .hall__stage').innerHTML = `${hallHead(4, 'אולם 4', 'דברי המאמן', `${esc(c.name)} מדבר אל הקבוצה${c.keep || c.fix ? ': מה לשמר ומה לתקן' : ''}.`)}
       <aside class="hall__panel panel panel--coach" aria-labelledby="coach-headline">
-        <div class="coach__head">
-          <img class="coach__img" src="${esc(c.avatar)}" width="160" height="160" alt="" loading="lazy" decoding="async">
-          <div><p class="dossier__name">${esc(c.name)}</p><p class="dossier__meta">המאמן · ${esc(c.source)}</p></div>
+        ${wHead('coach-panel-h', 'חדר המאמן', 'הסיכום האחרון')}
+        <div class="coach__head" data-peek>
+          ${holo(c.avatar, 'AN', 60)}
+          <div class="card__id">
+            <p class="card__name card__name--he">${esc(c.name)}</p>
+            <p class="card__meta"><span class="pos-pill">המאמן</span><span>${esc(c.source)}</span></p>
+          </div>
         </div>
-        ${c.headline ? `<p class="coach__headline" id="coach-headline">${esc(c.headline)}</p>` : '<p class="visually-hidden" id="coach-headline">דברי המאמן</p>'}
+        ${c.headline ? `<p class="coach__headline" id="coach-headline" data-peek>${esc(c.headline)}</p>` : '<p class="visually-hidden" id="coach-headline">דברי המאמן</p>'}
         <p class="coach__text">${esc(cut(c.text, 460))}</p>
-        ${c.keep ? `<p class="coach__key"><b>לשמר</b>${esc(c.keep)}</p>` : ''}
-        ${c.fix ? `<p class="coach__key coach__key--fix"><b>לתקן</b>${esc(c.fix)}</p>` : ''}
-        <p class="coach__byline">${COACH_BYLINE}</p>
-      </aside>
-      <div class="exit">
-        <p class="exit__label">סוף הסיור</p>
-        <a class="exit__link" href="../#home">חזרה לאתר <span aria-hidden="true">←</span></a>
-      </div>`;
+        ${c.keep || c.fix ? `<dl class="coach__keys">
+          ${c.keep ? `<div class="coach__key coach__key--keep"><dt>לשמר</dt><dd>${esc(c.keep)}</dd></div>` : ''}
+          ${c.fix ? `<div class="coach__key coach__key--fix"><dt>לתקן</dt><dd>${esc(c.fix)}</dd></div>` : ''}
+        </dl>` : ''}
+        <p class="coach__byline"><span class="coach__sig" aria-hidden="true"></span>${COACH_BYLINE}</p>
+        <div class="exit">
+          <p class="exit__label">סוף הסיור</p>
+          <a class="exit__link" href="../#home">חזרה לאתר <span aria-hidden="true">←</span></a>
+        </div>
+      </aside>`;
   }
 
   /* An image that fails leaves no broken icon: portraits fall back to a monogram (CSP forbids inline onerror). */

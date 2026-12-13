@@ -1,202 +1,187 @@
-/* director.css: map rail, loading veil, entrance hint and hall card entrances (demo2/director.js). */
-
-:root {
-  --dr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --dr-gold: #f7de0a;
-  --dr-gold-warm: #e8b54a;
-  --dr-royal: #2152d0;
-  --dr-ink: #05070f;
-  --dr-muted: rgba(226, 232, 255, 0.62);
-  --dr-font: 'Rubik', system-ui, sans-serif;
-}
+/* director.css: map rail / phone dock, loading veil, entrance hint, hall card entrances and phone sheets (tour/director.js).
+   "Hebrews Intelligence" tokens from ../css/ix-tokens.css. Only transform / opacity / clip-path / translate move. */
 
 /* ---------- hall cards: staggered entrance when the hall becomes active ---------- */
-
 .dr-ready .hall .dr-card {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 200ms var(--dr-ease-out), transform 200ms var(--dr-ease-out);
+  transform: translateY(14px);
+  transition: opacity 180ms var(--ix-ease-out), transform 180ms var(--ix-ease-out);
   transition-delay: 0ms;
 }
-
 .dr-ready .hall.is-active .dr-card {
   opacity: 1;
   transform: none;
-  transition-duration: 320ms, 380ms;
+  transition-duration: 320ms, 420ms;
   transition-delay: var(--dr-d, 0ms);
 }
 
-/* ---------- map rail: vertical at the inline-end edge (left in RTL) ---------- */
-
+/* ---------- map rail (desktop): a vertical flight path at the inline-end edge ---------- */
 .dr-map {
   position: fixed;
   z-index: 30;
   inset-inline-end: clamp(12px, 2vw, 28px);
   top: 50%;
   transform: translateY(-50%);
-  font-family: var(--dr-font);
+  font-family: var(--ix-font);
   pointer-events: none;
 }
-
 .dr-map__list {
   position: relative;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 8px 6px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end; /* inline-end: dots line up on the page edge */
-  gap: 6px;
+  align-items: flex-end;
+  gap: 4px;
 }
-
 .dr-map__track {
   position: absolute;
-  inset-inline-end: 15px;
-  top: 18px;
-  bottom: 18px;
+  inset-inline-end: 21px;
+  top: 30px;
+  bottom: 30px;
   width: 1px;
-  background: rgba(226, 232, 255, 0.16);
+  background: var(--ix-line-2);
 }
-
 .dr-map__fill {
   position: absolute;
   inset: 0;
-  background: linear-gradient(var(--dr-gold), var(--dr-gold-warm));
+  background: linear-gradient(var(--ix-cyan), var(--ix-lime));
+  box-shadow: 0 0 8px var(--ix-cyan-glow);
   transform-origin: top center;
   transform: scaleY(var(--dr-p, 0));
 }
-
 .dr-map__stop {
   pointer-events: auto;
   display: flex;
-  flex-direction: row-reverse; /* dot sits at the page edge, name toward the content */
+  flex-direction: row-reverse; /* dot at the page edge, index and name toward the content */
   align-items: center;
-  gap: 12px;
-  min-height: 36px;
-  padding: 0 6px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--ix-radius-sm);
   background: none;
-  color: var(--dr-muted);
-  font: 500 13px/1.2 var(--dr-font);
+  color: var(--ix-text-2);
+  font: 500 13px/1.2 var(--ix-font);
   cursor: pointer;
-  transition: color 150ms ease;
   -webkit-tap-highlight-color: transparent;
+  transition: color var(--ix-dur-fast) ease;
 }
-
 .dr-map__dot {
   position: relative;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   display: grid;
   place-items: center;
 }
-
 .dr-map__dot::before {
   content: '';
   width: 8px;
   height: 8px;
-  border-radius: 50%;
-  background: rgba(226, 232, 255, 0.35);
-  box-shadow: 0 0 0 4px var(--dr-ink);
-  transition: transform 200ms var(--dr-ease-out), background-color 200ms ease;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--ix-surface-3);
+  border: 1px solid var(--ix-line-3);
+  box-shadow: 0 0 0 4px var(--ix-bg);
+  transition: transform var(--ix-dur) var(--ix-ease-out), background-color var(--ix-dur-fast) ease, border-color var(--ix-dur-fast) ease;
 }
-
+.dr-map__idx {
+  font: 600 12px/1 var(--ix-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ix-text-3);
+  direction: ltr;
+}
 .dr-map__name {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(5, 7, 15, 0.55);
+  padding: 4px 10px;
+  border-radius: var(--ix-radius-sm);
+  border: 1px solid var(--ix-line);
+  background: rgba(13, 16, 20, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   white-space: nowrap;
+  transition: border-color var(--ix-dur-fast) ease, background-color var(--ix-dur-fast) ease;
 }
-
-.dr-map__stop[aria-current] {
-  color: var(--dr-gold);
-}
-
+.dr-map__short { display: none; }
+.dr-map__stop[aria-current] { color: var(--ix-text); }
+.dr-map__stop[aria-current] .dr-map__idx { color: var(--ix-cyan-2); }
+.dr-map__stop[aria-current] .dr-map__name { border-color: rgba(34, 211, 238, 0.45); background: rgba(10, 30, 36, 0.8); }
 .dr-map__stop[aria-current] .dr-map__dot::before {
-  background: var(--dr-gold);
-  transform: scale(1.5);
-  box-shadow: 0 0 0 4px var(--dr-ink), 0 0 14px rgba(247, 222, 10, 0.55);
+  background: var(--ix-cyan);
+  border-color: var(--ix-cyan-2);
+  transform: rotate(45deg) scale(1.35);
+  box-shadow: 0 0 0 4px var(--ix-bg), 0 0 14px var(--ix-cyan-glow);
 }
-
-.dr-map__stop:focus-visible {
-  outline: 2px solid var(--dr-gold);
-  outline-offset: 2px;
-}
-
-.dr-map__stop:active .dr-map__dot::before {
-  transform: scale(0.85);
-}
-
+.dr-map__stop:focus-visible { outline: none; box-shadow: var(--ix-focus); }
+.dr-map__stop:active .dr-map__dot::before { transform: rotate(45deg) scale(0.85); }
 @media (hover: hover) and (pointer: fine) {
-  .dr-map__stop:hover {
-    color: #fff;
-  }
+  .dr-map__stop:hover { color: var(--ix-text); }
+  .dr-map__stop:hover .dr-map__name { border-color: var(--ix-line-3); }
 }
+.dr-map__label { display: none; }
 
-.dr-map__label {
-  display: none;
-}
-
-/* Mid-width: dots only, names appear on hover/focus. */
+/* Mid-width: dots and indexes only, the name shows for the current hall and on hover/focus. */
 @media (max-width: 1100px) and (min-width: 721px) {
   .dr-map__name {
     opacity: 0;
     transform: translateX(-4px);
-    transition: opacity 150ms ease, transform 150ms var(--dr-ease-out);
+    transition: opacity 150ms ease, transform 150ms var(--ix-ease-out);
   }
   .dr-map__stop:focus-visible .dr-map__name,
-  .dr-map__stop[aria-current] .dr-map__name {
-    opacity: 1;
-    transform: none;
-  }
+  .dr-map__stop[aria-current] .dr-map__name { opacity: 1; transform: none; }
 }
-
 @media (max-width: 1100px) and (min-width: 721px) and (hover: hover) and (pointer: fine) {
-  .dr-map__stop:hover .dr-map__name {
-    opacity: 1;
-    transform: none;
-  }
+  .dr-map__stop:hover .dr-map__name { opacity: 1; transform: none; }
 }
 
-/* ---------- phone: compact dots at the bottom ---------- */
-
+/* ---------- phone: the rail becomes a bottom dock, one tap per hall ---------- */
 @media (max-width: 720px) {
   .dr-map {
-    inset-inline: 0;
+    inset-inline: 8px;
     top: auto;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     transform: none;
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    gap: 0;
+    pointer-events: auto;
+    border-radius: 14px;
+    border: 1px solid var(--ix-line-2);
+    background: rgba(13, 16, 20, 0.86);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: blur(14px) saturate(130%);
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.9);
+    overflow: hidden;
   }
-
   .dr-map__list {
     flex-direction: row;
-    align-items: center;
+    align-items: stretch;
     gap: 0;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: rgba(5, 7, 15, 0.6);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    pointer-events: auto;
-  }
-
-  .dr-map__track {
-    display: none;
-  }
-
-  .dr-map__stop {
-    min-width: 44px;
-    min-height: 44px;
     padding: 0;
-    justify-content: center;
   }
-
+  .dr-map__list li { flex: 1 1 0; min-width: 0; }
+  /* progress hairline along the top of the dock */
+  .dr-map__track {
+    inset-inline: 0;
+    top: 0;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+    background: var(--ix-line);
+    z-index: 1;
+  }
+  .dr-map__fill { transform-origin: right center; transform: scaleX(var(--dr-p, 0)); }
+  .dr-map__stop {
+    position: relative;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 2px 7px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 0;
+    color: var(--ix-text-3);
+  }
+  .dr-map__dot { display: none; }
+  .dr-map__idx { font-size: 12px; }
   .dr-map__name {
     position: absolute;
     width: 1px;
@@ -205,82 +190,98 @@
     clip-path: inset(50%);
     white-space: nowrap;
     padding: 0;
+    border: 0;
   }
-
-  .dr-map__label {
-    display: block;
-    margin-bottom: 4px;
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: rgba(5, 7, 15, 0.6);
-    color: var(--dr-gold);
-    font: 500 12px/1.4 var(--dr-font);
+  .dr-map__short { display: block; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .dr-map__stop::after { /* active marker */
+    content: '';
+    position: absolute;
+    inset-inline: 22%;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--ix-cyan);
+    box-shadow: 0 0 10px var(--ix-cyan-glow);
+    transform: scaleX(0);
+    transition: transform var(--ix-dur) var(--ix-ease-out);
   }
+  .dr-map__stop[aria-current] { color: var(--ix-text); background: linear-gradient(0deg, var(--ix-cyan-dim), transparent 70%); }
+  .dr-map__stop[aria-current]::after { transform: scaleX(1); }
+  .dr-map__stop:active { background: var(--ix-surface-3); }
+  .dr-map__stop:focus-visible { box-shadow: inset 0 0 0 2px var(--ix-cyan); }
 }
 
 /* ---------- phone: hall cards as compact bottom sheets (director.js buildSheets) ---------- */
-
 .sheet-toggle { display: none; }
-
 @media (max-width: 720px) {
   .hall__panel.is-sheet {
-    --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --sheet-ease: var(--ix-ease-drawer);
     padding-block-start: 0;
     max-block-size: 70svh;
     overflow: hidden;
     translate: 0 calc(100% - var(--peek, 150px));
-    clip-path: inset(0 0 calc(100% - var(--peek, 150px)) 0 round 20px);
+    clip-path: inset(0 0 calc(100% - var(--peek, 150px)) 0 round 16px);
   }
   .hall__panel.is-sheet.is-open {
     overflow-y: auto;
     translate: 0 0;
-    clip-path: inset(0 0 0 0 round 20px);
+    clip-path: inset(0 0 0 0 round 16px);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 -20px 60px -20px rgba(0, 0, 0, 0.9);
   }
-  .hall__panel.is-sheet::after,
-  .panel--readouts::after { display: none; } /* the entrance card is not a sheet: no grip that suggests dragging */
-
   .dr-ready .hall .hall__panel.is-sheet {
     transition-property: opacity, transform, translate, clip-path;
-    transition-duration: 200ms, 200ms, 420ms, 420ms;
-    transition-timing-function: var(--dr-ease-out), var(--dr-ease-out), var(--sheet-ease), var(--sheet-ease);
+    transition-duration: 180ms, 180ms, 420ms, 420ms;
+    transition-timing-function: var(--ix-ease-out), var(--ix-ease-out), var(--sheet-ease), var(--sheet-ease);
     transition-delay: 0ms;
   }
   .dr-ready .hall.is-active .hall__panel.is-sheet {
-    transition-duration: 320ms, 380ms, 420ms, 420ms;
+    transition-duration: 320ms, 420ms, 420ms, 420ms;
     transition-delay: var(--dr-d, 0ms), var(--dr-d, 0ms), 0ms, 0ms;
   }
-
   .sheet-toggle {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    inline-size: calc(100% + 2 * var(--pad, 16px));
-    margin-inline: calc(-1 * var(--pad, 16px));
-    margin-block-end: 6px;
-    min-block-size: 40px;
-    padding: 8px 0 4px;
+    gap: 5px;
+    inline-size: calc(100% + 28px);
+    margin-inline: -14px;
+    margin-block-end: 8px;
+    min-block-size: 44px;
+    padding: 7px 0 6px;
     border: 0;
-    background: none;
-    color: var(--dr-muted);
-    font: 500 11px/1.2 var(--dr-font);
-    letter-spacing: 0.04em;
+    border-block-end: 1px solid var(--ix-line);
+    background: linear-gradient(180deg, rgba(20, 24, 30, 0.98), rgba(16, 19, 24, 0.96));
+    color: var(--ix-text-2);
+    font: 500 12px/1.2 var(--ix-font);
     cursor: pointer;
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
   }
   .sheet-toggle__grip {
-    inline-size: 40px;
+    inline-size: 36px;
     block-size: 4px;
     border-radius: 4px;
-    background: rgba(226, 232, 255, 0.3);
-    transition: background-color 150ms ease, transform 160ms var(--dr-ease-out);
+    background: var(--ix-line-3);
+    transition: background-color 150ms ease, transform 160ms var(--ix-ease-out);
   }
+  .sheet-toggle__row { display: inline-flex; align-items: center; gap: 6px; }
+  .sheet-toggle__chev {
+    width: 7px;
+    height: 7px;
+    border-left: 1.5px solid currentColor; /* physical: the chevron points up (open) or down (close) */
+    border-top: 1.5px solid currentColor;
+    transform: translateY(2px) rotate(45deg);
+    transition: transform var(--ix-dur) var(--ix-ease-out);
+  }
+  .sheet-toggle[aria-expanded='true'] .sheet-toggle__chev { transform: translateY(-2px) rotate(225deg); }
   .sheet-toggle:active .sheet-toggle__grip { transform: scaleX(0.9); }
-  .sheet-toggle[aria-expanded='true'] .sheet-toggle__grip { background: var(--dr-gold); }
-  .sheet-toggle:focus-visible { outline: 2px solid var(--dr-gold); outline-offset: -4px; border-radius: 16px; }
+  .sheet-toggle[aria-expanded='true'] .sheet-toggle__grip { background: var(--ix-cyan); }
+  .sheet-toggle[aria-expanded='true'] { color: var(--ix-cyan-2); }
+  .sheet-toggle:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ix-cyan); border-radius: 16px 16px 0 0; }
 }
-
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
   .dr-ready .hall .hall__panel.is-sheet,
   .dr-ready .hall.is-active .hall__panel.is-sheet {
@@ -290,62 +291,110 @@
   }
 }
 
-/* ---------- loading veil ---------- */
+/* ---------- hall gate (director.js gate): a cyan scan line sweeps the 3D view and an "entering hall N"
+   readout lands in the hall's free area while the camera flies in. Over the world, under the overlay text.
+   One shot per hall change; transform / opacity only. ---------- */
+.dr-gate { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.dr-gate__scan {
+  position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 140px;
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.07) 70%, rgba(34, 211, 238, 0.22));
+  border-block-end: 1px solid rgba(103, 232, 249, 0.85);
+  box-shadow: 0 1px 18px rgba(34, 211, 238, 0.45);
+  opacity: 0;
+  transform: translateY(-140px);
+}
+.dr-gate__read {
+  position: absolute;
+  left: var(--gx, 50vw); top: var(--gy, 30vh);
+  display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
+  padding: 7px 14px; border-radius: 999px;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  background: rgba(10, 14, 17, 0.86);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--ix-text); font: 600 13px/1.2 var(--ix-font);
+  opacity: 0;
+  transform: translate(-50%, 6px);
+}
+.dr-gate__k { color: var(--ix-text-3); font-weight: 500; }
+.dr-gate__idx { color: var(--ix-cyan-2); font: 600 12px/1 var(--ix-mono); }
+.dr-gate.is-on .dr-gate__scan { animation: dr-gate-scan 620ms var(--ix-ease-in-out) both; }
+.dr-gate.is-on .dr-gate__read { animation: dr-gate-read 1100ms var(--ix-ease-out) both; }
+@keyframes dr-gate-scan {
+  0% { opacity: 0; transform: translateY(-140px); }
+  12% { opacity: 1; }
+  80% { opacity: 0.8; }
+  100% { opacity: 0; transform: translateY(100vh); }
+}
+@keyframes dr-gate-read {
+  0% { opacity: 0; transform: translate(-50%, 6px); }
+  18%, 70% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -4px); }
+}
 
+/* ---------- loading veil ---------- */
 .dr-veil {
   position: fixed;
   inset: 0;
   z-index: 60;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 50% 40%, #0b1230 0%, var(--dr-ink) 70%);
-  color: #fff;
-  font-family: var(--dr-font);
-  transition: opacity 400ms var(--dr-ease-out);
+  background:
+    radial-gradient(600px 360px at 50% 42%, rgba(34, 211, 238, 0.1), transparent 70%),
+    linear-gradient(var(--ix-grid-line) 1px, transparent 1px) 0 0 / 100% 40px,
+    linear-gradient(90deg, var(--ix-grid-line) 1px, transparent 1px) 0 0 / 40px 100%,
+    var(--ix-bg);
+  color: var(--ix-text);
+  font-family: var(--ix-font);
+  transition: opacity 420ms var(--ix-ease-out);
 }
-
-.dr-veil.is-done {
-  opacity: 0;
-  pointer-events: none;
-}
-
+.dr-veil.is-done { opacity: 0; pointer-events: none; }
 .dr-veil__inner {
-  display: grid;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
-  text-align: center;
+  padding: 24px 28px;
+  animation: dr-veil-in 520ms var(--ix-ease-out) both;
 }
-
-.dr-veil__title {
-  font: 400 clamp(40px, 9vw, 84px)/0.9 'Karantina', var(--dr-font);
-  letter-spacing: 0.02em;
-  color: var(--dr-gold);
-}
-
-.dr-veil__text {
-  font-size: 14px;
-  color: var(--dr-muted);
-}
-
+@keyframes dr-veil-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dr-veil__crest { width: 56px; height: 56px; filter: drop-shadow(0 0 18px var(--ix-cyan-glow)); }
+.dr-veil__title { direction: ltr; font-size: 13px; font-weight: 700; letter-spacing: 0.18em; }
+.dr-veil__title span { color: var(--ix-cyan); font-weight: 500; }
+.dr-veil__text { font-size: 13px; color: var(--ix-text-2); }
+.dr-veil__meter { display: flex; align-items: center; gap: 10px; }
 .dr-veil__bar {
-  width: 160px;
-  height: 2px;
+  position: relative;
+  width: 180px;
+  height: 3px;
   border-radius: 2px;
-  background: rgba(226, 232, 255, 0.14);
+  background: var(--ix-surface-3);
   overflow: hidden;
 }
-
 .dr-veil__fill {
-  display: block;
-  height: 100%;
-  background: var(--dr-gold);
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(270deg, var(--ix-cyan), var(--ix-lime));
+  box-shadow: 0 0 10px var(--ix-cyan-glow);
   transform: scaleX(0);
   transform-origin: right center; /* RTL: fills from the right */
   transition: transform 200ms linear;
 }
+.dr-veil__pct { min-width: 4ch; font: 600 12px/1 var(--ix-mono); font-variant-numeric: tabular-nums; color: var(--ix-cyan-2); }
+.dr-veil__steps { display: flex; gap: 14px; font-size: 12px; color: var(--ix-text-3); }
+.dr-veil__steps span { display: inline-flex; align-items: center; gap: 6px; }
+.dr-veil__steps span::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ix-line-3);
+  transition: background-color 200ms ease;
+}
+/* steps light up as the 3D models load (director.js veil.progress) */
+.dr-veil__steps span.is-on { color: var(--ix-text-2); }
+.dr-veil__steps span.is-on::before { background: var(--ix-lime); box-shadow: 0 0 6px var(--ix-lime-glow); }
 
-/* ---------- entrance hint ---------- */
-
+/* ---------- entrance hint (fallback element when the page has none) ---------- */
 .dr-hint {
   position: fixed;
   z-index: 25;
@@ -356,47 +405,31 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  color: rgba(226, 232, 255, 0.85);
-  font: 500 14px/1.2 var(--dr-font);
+  color: var(--ix-text-2);
+  font: 500 13px/1.2 var(--ix-font);
   pointer-events: none;
-  transition: opacity 250ms var(--dr-ease-out), transform 250ms var(--dr-ease-out);
+  transition: opacity 250ms var(--ix-ease-out), transform 250ms var(--ix-ease-out);
 }
-
-.dr-hint.is-hidden,
-.dr-hint--page.is-hidden {
-  opacity: 0;
-}
-
-.dr-hint.is-hidden {
-  transform: translate(-50%, 8px);
-}
-
-.dr-hint--page {
-  transition: opacity 250ms var(--dr-ease-out);
-}
-
+.dr-hint.is-hidden, .dr-hint--page.is-hidden { opacity: 0; }
+.dr-hint.is-hidden { transform: translate(-50%, 8px); }
+.dr-hint--page { transition: opacity 250ms var(--ix-ease-out); }
 .dr-hint__chev {
   width: 10px;
   height: 10px;
-  border-left: 2px solid var(--dr-gold);
-  border-bottom: 2px solid var(--dr-gold);
+  border-left: 2px solid var(--ix-cyan);
+  border-bottom: 2px solid var(--ix-cyan);
   transform: rotate(-45deg);
-  animation: dr-bob 1.6s var(--dr-ease-out) infinite;
+  animation: dr-bob 1.6s var(--ix-ease-out) infinite;
 }
-
 @keyframes dr-bob {
   0%, 100% { transform: translateY(0) rotate(-45deg); }
   50% { transform: translateY(5px) rotate(-45deg); }
 }
-
 @media (max-width: 720px) {
-  .dr-hint {
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  }
+  .dr-hint { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---------- reduced motion: opacity only, no movement ---------- */
-
 @media (prefers-reduced-motion: reduce) {
   .dr-ready .hall .dr-card,
   .dr-ready .hall.is-active .dr-card {
@@ -404,13 +437,10 @@
     transition-property: opacity;
     transition-delay: 0ms;
   }
-  .dr-hint__chev {
-    animation: none;
-  }
-  .dr-hint.is-hidden {
-    transform: translateX(-50%);
-  }
-  .dr-map__name {
-    transition: none;
-  }
+  .dr-hint__chev, .dr-veil__inner { animation: none; }
+  .dr-gate.is-on .dr-gate__scan { animation: none; }
+  .dr-gate.is-on .dr-gate__read { animation: dr-gate-fade 900ms linear both; }
+  @keyframes dr-gate-fade { 0%, 100% { opacity: 0; transform: translate(-50%, 0); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } }
+  .dr-hint.is-hidden { transform: translateX(-50%); }
+  .dr-map__name, .dr-map__stop::after, .dr-map__dot::before, .sheet-toggle__chev { transition: none; }
 }

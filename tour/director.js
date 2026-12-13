@@ -1,15 +1,17 @@
-// director.js: scroll director for the Hebrews data museum (demo2).
+// director.js: scroll director for the Hebrews data museum (tour/), "Hebrews Intelligence" chrome.
 // Native scroll drives everything: no scroll-jacking, passive listeners, one rAF loop.
 // Camera progress (museum:progress) is lerped; overlay state (.is-active, map rail) follows the real scroll.
 // Works with or without scene.js / exhibits.js: every external hook is optional.
 
 const HALL_NAMES = ['כניסה', 'יום המשחקים', 'הסגל', 'חדר הגביעים', 'חדר המאמן'];
+const HALL_SHORT = ['כניסה', 'משחקים', 'סגל', 'גביע', 'מאמן']; // phone dock
 const SQUAD_HALL = 2;
 const VEIL_MIN_MS = 400;
 const VEIL_MAX_MS = 4000;
 const VEIL_IDLE_MS = 1200; // no museum:loading at all by then: assume no loader and lift the veil
 const CARD_DELAYS = [0, 50, 90, 120, 150, 175, 200, 220]; // non-uniform stagger (ms)
 const LERP_RATE = 8; // per second; time constant ~125ms
+const HOLD = 0.78; // share of a hall's scroll the camera holds its exhibit (scene.js HOLD); the rest flies onward
 
 const root = document.documentElement;
 const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -83,7 +85,67 @@ function measure() {
   state.targetY = sy;
   updateOverlay(sy);
   measureSheets();
+  measureFrames();
   kick();
+}
+
+/* ---------- free area per hall (museum:frames) ---------- */
+
+// For each hall: the largest rectangle of the screen that the overlay leaves free (header, card or sheet, next
+// button, top bar, rail or dock), in NDC. scene.js frames the hall's exhibit inside it, so it fills the space
+// between the header and the card instead of floating small behind them.
+const framesPx = [];
+function measureFrames() {
+  const vw = window.innerWidth || 1;
+  const vh = state.vh;
+  const pad = vw < 721 ? 8 : 16;
+  const bar = document.querySelector('.topbar');
+  const out = [];
+  state.halls.forEach((hall, i) => {
+    const stage = hall.querySelector('.hall__stage');
+    if (!stage) { out.push(null); return; }
+    const sr = stage.getBoundingClientRect();
+    const rel = (r) => ({ l: r.left - sr.left, r: r.right - sr.left, t: r.top - sr.top, b: r.bottom - sr.top });
+    let rect = { l: pad, r: vw - pad, t: (bar ? bar.getBoundingClientRect().bottom : 56) + pad, b: vh - pad };
+    const obs = [];
+    if (rail.el) {
+      const rr = rail.el.getBoundingClientRect();
+      if (vw < 721) rect.b = Math.min(rect.b, rr.top - pad);
+      else obs.push({ l: rr.left, r: rr.right, t: rr.top, b: rr.bottom });
+    }
+    stage.querySelectorAll(':scope > .hall__head, :scope > .hall__panel, :scope > .hall__next, :scope > .exit').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const o = rel(r);
+      if (el.classList.contains('is-sheet')) { // phone sheet: only its visible head counts
+        const peek = parseFloat(el.style.getPropertyValue('--peek')) || 150;
+        o.t = el.classList.contains('is-open') ? o.b - peek : o.t;
+      }
+      if (el.classList.contains('hall__panel')) stage.style.setProperty('--sheet-top', `${Math.round(o.t)}px`);
+      obs.push(o);
+    });
+    obs.sort((a, b) => (b.r - b.l) * (b.b - b.t) - (a.r - a.l) * (a.b - a.t));
+    obs.forEach((o0) => {
+      const o = { l: o0.l - pad, r: o0.r + pad, t: o0.t - pad, b: o0.b + pad };
+      if (o.r <= rect.l || o.l >= rect.r || o.b <= rect.t || o.t >= rect.b) return;
+      const cands = [
+        { ...rect, t: Math.max(rect.t, o.b) }, { ...rect, b: Math.min(rect.b, o.t) },
+        { ...rect, l: Math.max(rect.l, o.r) }, { ...rect, r: Math.min(rect.r, o.l) },
+      ].filter((c) => c.r - c.l > 60 && c.b - c.t > 60);
+      if (!cands.length) return;
+      // prefer the cut that keeps the most area, weighted toward a usable shape (not a thin strip)
+      // and toward the middle of the screen, where the eye goes first
+      const score = (c) => (c.r - c.l) * (c.b - c.t) * Math.min(1, (c.b - c.t) / (0.2 * (c.r - c.l) + 1)) *
+        (1 - 0.5 * Math.abs((c.l + c.r) / vw - 1));
+      rect = cands.reduce((a, b) => (score(b) > score(a) ? b : a));
+    });
+    framesPx[i] = rect;
+    out.push({ l: (rect.l / vw) * 2 - 1, r: (rect.r / vw) * 2 - 1, t: 1 - (rect.t / vh) * 2, b: 1 - (rect.b / vh) * 2 });
+  });
+  const key = JSON.stringify(out.map((f) => f && [f.l, f.r, f.t, f.b].map((v) => v.toFixed(3))));
+  if (key === state.framesKey) return;
+  state.framesKey = key;
+  emit('museum:frames', { frames: out });
 }
 
 /* ---------- progress ---------- */
@@ -100,10 +162,25 @@ function progressAt(y) {
   return { p, hall, local };
 }
 
-function emitProgress(y, force) {
+// Hall 1: the match whose pillar the camera is passing lights up in the list and the chart.
+let currentMatch = -2;
+function markMatch(d) {
+  let idx = -1;
+  if (d.hall === 1) {
+    const n = document.querySelectorAll('#hall-1 .match').length;
+    if (n) idx = Math.min(n - 1, Math.floor(clamp(d.local / HOLD, 0, 0.999) * n));
+  }
+  if (idx === currentMatch) return;
+  currentMatch = idx;
+  document.querySelectorAll('#hall-1 [data-index]').forEach((el) => el.classList.toggle('is-current', Number(el.dataset.index) === idx));
+}
+
+function emitProgress(y, force, jump) {
   const d = progressAt(y);
+  if (jump) d.jump = true;
+  markMatch(d);
   const key = `${d.p.toFixed(4)}|${d.hall}|${d.local.toFixed(4)}`;
-  if (!force && key === state.lastEmit) return;
+  if (!force && !jump && key === state.lastEmit) return;
   state.lastEmit = key;
   emit('museum:progress', d);
 }
@@ -125,7 +202,9 @@ function updateOverlay(y) {
 }
 
 function setActive(i) {
+  const prev = state.active;
   state.active = i;
+  if (prev >= 0 && prev !== i) gate.play(i);
   state.halls.forEach((h, k) => h.classList.toggle('is-active', k === i));
   rail.buttons.forEach((b, k) => {
     if (k === i) b.setAttribute('aria-current', 'location');
@@ -133,6 +212,8 @@ function setActive(i) {
   });
   if (rail.label) rail.label.textContent = hallName(i);
   root.dataset.hall = String(i);
+  document.querySelectorAll('[data-hall-index]').forEach((el) => { el.textContent = `${String(i).padStart(2, '0')}/04`; });
+  document.querySelectorAll('[data-hall-name]').forEach((el) => { el.textContent = `אולם נוכחי: ${hallName(i)}`; });
   closeSheets(); // a new hall starts with its sheet closed, so the exhibit is in view
 }
 
@@ -164,10 +245,16 @@ function tick(t) {
 
 /* ---------- jump ---------- */
 
+// Navigation is instant: the page jumps, the overlay switches at once, and the camera makes one direct flight
+// to the hall (scene.js, < 900 ms) instead of scrolling through the halls in between.
 function jumpTo(i, focusHall) {
   const hall = state.halls[i];
   const top = hall ? state.tops[i] : (state.maxScroll * i) / 4;
-  window.scrollTo({ top: i === 0 ? 0 : Math.ceil(top), behavior: reduced() ? 'auto' : 'smooth' });
+  const y = clamp(i === 0 ? 0 : Math.ceil(top), 0, state.maxScroll);
+  window.scrollTo({ top: y, behavior: 'auto' });
+  state.targetY = state.smoothY = window.scrollY || y;
+  updateOverlay(state.targetY);
+  emitProgress(state.smoothY, true, true);
   if (focusHall && hall) {
     try { hall.focus({ preventScroll: true }); } catch (_) { /* old browsers */ }
   }
@@ -198,8 +285,11 @@ function buildRail() {
     b.type = 'button';
     b.className = 'dr-map__stop';
     b.dataset.stop = String(i);
-    b.innerHTML = '<span class="dr-map__dot" aria-hidden="true"></span><span class="dr-map__name"></span>';
+    b.innerHTML = '<span class="dr-map__dot" aria-hidden="true"></span>' +
+      `<span class="dr-map__idx" aria-hidden="true">${String(i).padStart(2, '0')}</span>` +
+      '<span class="dr-map__name"></span><span class="dr-map__short" aria-hidden="true"></span>';
     b.querySelector('.dr-map__name').textContent = name;
+    b.querySelector('.dr-map__short').textContent = HALL_SHORT[i] || name;
     b.addEventListener('click', () => jumpTo(i, true));
     li.appendChild(b);
     ol.appendChild(li);
@@ -232,6 +322,46 @@ function buildRail() {
   rail.label = label;
 }
 
+/* ---------- hall gate: a scan line and an "entering hall N" readout when the active hall changes ---------- */
+
+const gate = {
+  el: null, read: null, timer: 0,
+  build() {
+    if (this.el) return;
+    const el = document.createElement('div');
+    el.className = 'dr-gate';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="dr-gate__scan"></span><span class="dr-gate__read"><span class="dr-gate__k">נכנסים לאולם</span>' +
+      '<span class="dr-gate__idx mono" dir="ltr"></span><span class="dr-gate__name"></span></span>';
+    document.body.appendChild(el);
+    this.el = el;
+    this.read = el.querySelector('.dr-gate__read');
+  },
+  play(i) {
+    if (!this.el || !root.classList.contains('dr-loaded')) return;
+    const f = framesPx[i];
+    const vw = window.innerWidth || 1;
+    this.read.style.setProperty('--gx', `${Math.round(f ? (f.l + f.r) / 2 : vw / 2)}px`);
+    this.read.style.setProperty('--gy', `${Math.round(f ? f.t + Math.min(56, (f.b - f.t) * 0.18) : state.vh * 0.3)}px`);
+    this.el.querySelector('.dr-gate__idx').textContent = `${String(i).padStart(2, '0')}/04`;
+    this.el.querySelector('.dr-gate__name').textContent = hallName(i);
+    this.el.classList.remove('is-on');
+    void this.el.offsetWidth; // restart the one-shot animation (a hall change, a few times per visit)
+    this.el.classList.add('is-on');
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.el.classList.remove('is-on'), 1200);
+  },
+};
+
+function bindNext() {
+  document.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target.closest('[data-next]') : null;
+    if (!t) return;
+    e.preventDefault();
+    jumpTo(clamp(Number(t.dataset.next) || 0, 0, 4), true);
+  });
+}
+
 /* ---------- loading veil ---------- */
 
 const veil = {
@@ -243,13 +373,17 @@ const veil = {
     el.setAttribute('role', 'status');
     el.innerHTML =
       '<div class="dr-veil__inner">' +
-      '<span class="dr-veil__title">The Hebrews</span>' +
-      '<span class="dr-veil__text">פותחים את דלתות המוזיאון</span>' +
-      '<span class="dr-veil__bar" aria-hidden="true"><span class="dr-veil__fill"></span></span>' +
+      '<img class="dr-veil__crest" src="../assets/crest.webp" width="56" height="56" alt="">' +
+      '<span class="dr-veil__title" lang="en">HEBREWS <span>/</span> INTELLIGENCE</span>' +
+      '<span class="dr-veil__text">טוענים את מוזיאון הנתונים</span>' +
+      '<span class="dr-veil__meter" aria-hidden="true"><span class="dr-veil__bar"><span class="dr-veil__fill"></span></span>' +
+      '<span class="dr-veil__pct" dir="ltr">0%</span></span>' +
+      '<span class="dr-veil__steps" aria-hidden="true"><span class="is-on">נתונים</span><span>מוצגים</span><span>אולמות</span></span>' +
       '</div>';
     document.body.appendChild(el);
     this.el = el;
     this.bar = el.querySelector('.dr-veil__fill');
+    this.pct = el.querySelector('.dr-veil__pct');
     this.shownAt = performance.now();
     setTimeout(() => this.hide(), VEIL_MAX_MS);
     setTimeout(() => { if (!this.seen) this.hide(); }, VEIL_IDLE_MS);
@@ -259,6 +393,8 @@ const veil = {
     this.seen = true;
     const v = clamp(Number(p) || 0, 0, 1);
     if (this.bar) this.bar.style.transform = `scaleX(${v})`;
+    if (this.pct) this.pct.textContent = `${Math.round(v * 100)}%`;
+    if (this.el) this.el.querySelectorAll('.dr-veil__steps span').forEach((sp, k) => sp.classList.toggle('is-on', k === 0 || v >= k * 0.5));
     if (v >= 1) this.hide();
   },
   hide() {
@@ -273,6 +409,8 @@ const veil = {
       const remove = () => { if (this.el && this.el.parentNode) this.el.remove(); };
       this.el.addEventListener('transitionend', remove, { once: true });
       setTimeout(remove, 800); // in case transitionend never fires
+      state.framesKey = '';
+      measureFrames(); // the scene is listening by now
       emitProgress(state.smoothY, true);
     }, wait);
   },
@@ -306,7 +444,7 @@ const hint = {
 // (the part that names the exhibit) and opens on a tap or an upward flick of its grip.
 // Only `translate` moves (GPU), the reveal keeps using opacity/transform on the same element.
 const phoneMQ = window.matchMedia ? window.matchMedia('(max-width: 720px)') : null;
-const PEEK_SEL = '.roster, .dossier__head, .day-tally, .coach__headline, .coach__head, .readouts';
+const PEEK_SEL = '[data-peek], .roster'; // exhibits.js marks the end of what a closed sheet shows
 const sheets = [];
 
 function sheetPeek(panel) {
@@ -314,11 +452,10 @@ function sheetPeek(panel) {
   const top = panel.getBoundingClientRect().top - panel.scrollTop;
   let bottom = 0;
   panel.querySelectorAll(PEEK_SEL).forEach((el) => {
-    if (el.closest('.bars, .quote')) return;
     const b = el.getBoundingClientRect().bottom - top;
-    if (b > bottom && b < 340) bottom = b;
+    if (b > bottom && b < 360) bottom = b;
   });
-  return Math.round(bottom ? bottom + 14 : 150);
+  return Math.round(bottom ? bottom + 12 : 150);
 }
 
 function setSheet(panel, open, focusInside) {
@@ -351,7 +488,8 @@ function buildSheets() {
     btn.className = 'sheet-toggle';
     btn.setAttribute('aria-controls', panel.id);
     btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = '<span class="sheet-toggle__grip" aria-hidden="true"></span><span class="sheet-toggle__text">עוד פרטים</span>';
+    btn.innerHTML = '<span class="sheet-toggle__grip" aria-hidden="true"></span>' +
+      '<span class="sheet-toggle__row"><span class="sheet-toggle__text">עוד פרטים</span><span class="sheet-toggle__chev" aria-hidden="true"></span></span>';
     panel.prepend(btn);
     panel.classList.add('is-sheet');
     sheets.push(panel);
@@ -374,7 +512,7 @@ function buildSheets() {
       if (phoneMQ && phoneMQ.matches && e.target !== btn && e.target !== panel && !panel.classList.contains('is-open')) setSheet(panel, true);
     });
   });
-  requestAnimationFrame(measureSheets);
+  requestAnimationFrame(() => { measureSheets(); measureFrames(); });
 }
 
 function closeSheets(except) {
@@ -396,6 +534,7 @@ function selectPlayer(tag, opts) {
     const ui = window.MUSEUM_UI;
     if (ui && typeof ui.renderDossier === 'function') ui.renderDossier(tag);
     measureSheets();
+    measureFrames();
   } catch (err) {
     // A broken renderer must not break the tour; keep the console clean.
   }
@@ -483,6 +622,8 @@ function boot() {
   }
   veil.build();
   buildRail();
+  gate.build();
+  bindNext();
   hint.build();
   collectHalls();
   state.smoothY = state.targetY = window.scrollY || 0;

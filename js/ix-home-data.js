@@ -11,6 +11,10 @@
   const FORM_GAMES = 5;        /* "form" = average rating over a player's last 5 matches */
   const PRIOR_GAMES = 5;       /* players with few matches are pulled toward the team average when ranking (CLAUDE.md) */
   const ALERT_MIN_HISTORY = 4; /* an outlier needs at least 4 earlier matches of the same player */
+  const TREND_STEP = 0.5;      /* change in our rating (1-10) before a trend is called rising or falling, as in scripts/coach-memory.mjs */
+  const TREND_RECENT = 5;      /* "lately" = a player's last 5 matches in his usual position */
+  const TREND_MIN_EARLIER = 3; /* and at least 3 matches before them in that position to compare with */
+  const TREND_SOLID_EARLIER = 5; /* fewer earlier matches than this and the card says the sample is small */
 
   const round1 = (n) => Math.round(n * 10) / 10;
   const avg = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
@@ -28,6 +32,12 @@
   const TIME_FMT = new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
   const SHORT_FMT = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' });
   const typeLabel = (key) => (window.HB.MATCH_TYPES.find((t) => t.key === key) || {}).label || '';
+
+  /* The newest entry of a numbered store in summaries.json (profiles, plans, staff): the highest key. */
+  const latestOf = (store) => {
+    const keys = Object.keys(store || {}).filter((k) => store[k]).sort((a, b) => Number(a) - Number(b));
+    return keys.length ? store[keys[keys.length - 1]] : null;
+  };
 
   function compute() {
     const HB = window.HB;
@@ -68,6 +78,10 @@
         shots: m.ourTotals.shots, oppShots: m.oppTotals.shots,
         conversion: pctOf(m.gf, m.ourTotals.shots), oppConversion: pctOf(m.ga, m.oppTotals.shots),
         teamRating: rated.length ? round1(avg(rated.map((p) => p.rating))) : null,
+        /* the same match in the current rating version, so periods rated with different versions compare like with like */
+        ratingNow: counts && m.ourPlayers.length
+          ? round1(avg(m.ourPlayers.map((line) => HB.toRating(HB.performanceIndex(line, m, { version: HB.CURRENT_RATING_VERSION }).score))))
+          : null,
         players,
         coach: s ? { headline: s.headline || '', why: s.why || '', keep: s.keep || '', fix: s.fix || '' } : null,
       };
@@ -113,6 +127,28 @@
         value: conv(L), prev: conv(P), delta: delta(conv(L), conv(P)), goals: L.gf, shots: L.shots,
         spark: [...last].reverse().map((m) => m.conversion).filter((v) => v !== null),
       },
+      conceded: {
+        value: gpm({ n: L.n, gf: L.ga }), prev: gpm({ n: P.n, gf: P.ga }),
+        delta: delta(gpm({ n: L.n, gf: L.ga }), gpm({ n: P.n, gf: P.ga })), ga: L.ga,
+        spark: [...last].reverse().map((m) => m.ga),
+      },
+      /* our rating for the team (average of the players), both periods in the current rating version */
+      rating: (() => {
+        const now = last.map((m) => m.ratingNow).filter((v) => v !== null);
+        const before = prev.map((m) => m.ratingNow).filter((v) => v !== null);
+        const v = now.length ? round1(avg(now)) : null;
+        const pv = before.length ? round1(avg(before)) : null;
+        return { value: v, prev: pv, delta: delta(v, pv), spark: [...last].reverse().map((m) => m.ratingNow).filter((x) => x !== null) };
+      })(),
+      /* performance trend: our rating in the last 5 against the 5 before them (inside the last 10), same step as the coach's memory */
+      momentum: (() => {
+        const a = last.slice(0, 5).map((m) => m.ratingNow).filter((v) => v !== null);
+        const b = last.slice(5, 10).map((m) => m.ratingNow).filter((v) => v !== null);
+        if (a.length < 3 || b.length < 3) return { dir: null, recentN: a.length, earlierN: b.length };
+        const ra = round1(avg(a)); const rb = round1(avg(b)); const d = round1(ra - rb);
+        return { dir: d >= TREND_STEP ? 'up' : d <= -TREND_STEP ? 'down' : 'flat', recent: ra, earlier: rb, delta: d, recentN: a.length, earlierN: b.length,
+          recentW: last.slice(0, 5).filter((m) => m.result === 'W').length, earlierW: last.slice(5, 10).filter((m) => m.result === 'W').length };
+      })(),
       ea: {
         skillRating: club.skillRating,
         division: HB.divisionLabel(HB.num(club.season?.currentDivision)),
@@ -153,6 +189,30 @@
         eaOverall: sq ? sq.overall : null,
       };
     }).sort((a, b) => b.weighted - a.weighted || b.games - a.games);
+
+    /* ---- player trends (for the intelligence layer): our rating, current version, in one position only ----
+       Same rules as the coach's memory (scripts/coach-memory.mjs): one position, his last 5 matches there against the ones before,
+       a change of 0.5 or more. The position is the one of his latest match (the coach's memory takes the position of the match
+       it writes about), so "lately" is never an old stretch in another role. Only players in one of the last 10 league/playoff matches. */
+    const recentIds = new Set(last.map((m) => m.id));
+    const rawComp = comp; /* newest first, same order as compRows */
+    const trends = rows.map((r) => {
+      const mine = rawComp.map((m) => ({ m, line: m.ourPlayers.find((l) => l.name === r.name) })).filter((x) => x.line);
+      if (!mine.length || !mine.some((x) => recentIds.has(String(x.m.id)))) return null;
+      const role = HB.roleOf(mine[0].line); /* the position of his latest match: "lately" means lately in the role he plays now */
+      const inRole = mine.filter((x) => HB.roleOf(x.line) === role)
+        .map((x) => HB.toRating(HB.performanceIndex(x.line, x.m, { version: HB.CURRENT_RATING_VERSION }).score));
+      const recent = inRole.slice(0, TREND_RECENT);
+      const earlier = inRole.slice(TREND_RECENT);
+      if (recent.length < TREND_RECENT || earlier.length < TREND_MIN_EARLIER) return { tag: r.name, eligible: false, games: inRole.length };
+      const ra = round1(avg(recent)); const ea = round1(avg(earlier));
+      return {
+        tag: r.name, name: nameOf(r.name), avatar: avatarUrl(r.name), role, pos: HB.posLabel(role), eligible: true,
+        games: inRole.length, allGames: mine.length, recent: ra, earlier: ea, delta: round1(ra - ea),
+        recentN: recent.length, earlierN: earlier.length, small: earlier.length < TREND_SOLID_EARLIER,
+        spark: [...inRole].reverse(),
+      };
+    }).filter(Boolean);
 
     /* ---- alerts: true outliers only, each with its numbers ---- */
     const alerts = [];
@@ -265,11 +325,127 @@
         stadium: club.stadium || '', wins: club.wins, ties: club.ties, losses: club.losses, games: club.games },
       fetchedAt: club.fetchedAt || null, fetchedTs, fetchedText: fetchedTs ? HB.formatDate(fetchedTs) : null,
       counts: { all: all.length, competitive: compRows.length, friendly: all.length - compRows.length },
-      kpi, trend, matches, players, alerts, insight, coach, standout,
+      kpi, trend, matches, players, alerts, insight, coach, standout, trends,
+      profile: latestOf(SUMS.profiles),
     };
   }
 
+  /* ================= intelligence layer ("תמונת מצב מקצועית") =================
+     Five readings, each from data that already exists, never written here:
+     strength / weakness = the coach's latest profile (identity, data/summaries.js), with the numbers from the team memory
+     (data/team-memory.json, built in code by scripts/team-memory.mjs); improving player / needs attention = our rating in the
+     current version, computed above with the coach's-memory rules, plus the coach's memory of that player (data/coach-memory.json);
+     tactical trend = the team memory's "last 10 against everything before" lines. */
+  const MEMORY_TIMEOUT = 4000;
+  function getJson(url) {
+    const ctl = 'AbortController' in window ? new AbortController() : null;
+    const t = setTimeout(() => ctl && ctl.abort(), MEMORY_TIMEOUT);
+    return fetch(url, { cache: 'no-cache', signal: ctl ? ctl.signal : undefined })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .finally(() => clearTimeout(t));
+  }
+  function loadMemory() {
+    if (!window.fetch) return Promise.resolve({ team: null, coach: null });
+    return Promise.all([getJson('data/team-memory.json'), getJson('data/coach-memory.json')])
+      .then(([team, coach]) => ({ team, coach }));
+  }
+
+  const keyStarting = (obj, prefix) => Object.keys(obj || {}).find((k) => k.startsWith(prefix));
+  const stripParen = (t) => String(t).replace(/\s*\([^)]*\)\s*$/, '').trim();
+  /* Which "wins vs losses" row of the team memory a sentence of the coach is about: the longest row name inside it.
+     "סיומת" is how the coach says ניצול מצבים. */
+  function evidenceFor(text, rows) {
+    if (!text || !rows) return null;
+    const t = String(text).replace(/סיומת/g, 'ניצול מצבים');
+    const hits = rows.filter((r) => t.includes(stripParen(r['נתון'])));
+    if (!hits.length) return null;
+    const row = hits.sort((a, b) => stripParen(b['נתון']).length - stripParen(a['נתון']).length)[0];
+    const pct = /באחוזים/.test(row['נתון']);
+    return {
+      label: stripParen(row['נתון']), unit: pct ? '%' : '', perMatch: !pct,
+      wins: row['בממוצע בניצחונות'], losses: row['בממוצע בהפסדים'],
+      betterInWins: /בניצחונות/.test(row['כיוון'] || ''),
+    };
+  }
+  const TREND_RE = /^(.+?): ([\d.]+) ב-(\d+) האחרונים, מול ([\d.]+) לפני כן \((.+?)\)$/;
+  function parseTeamTrend(line) {
+    const m = TREND_RE.exec(String(line));
+    if (!m) return null;
+    const now = Number(m[2]); const before = Number(m[4]);
+    return { label: m[1], now, before, n: Number(m[3]), verdict: m[5], good: m[5] === 'שיפור', up: now > before, rel: before ? Math.abs(now - before) / before : 0 };
+  }
+
+  function intel(model, mem) {
+    const team = mem && mem.team && mem.team.team ? mem.team.team : null;
+    const coachMem = mem && mem.coach && mem.coach.players ? mem.coach.players : null;
+    const profile = model.profile;
+    const identity = profile && profile.identity ? profile.identity : null;
+    const diffRows = team ? team[keyStarting(team, 'מה מבדיל')] : null;
+    const known = team ? team['משחקים שהמאמן מכיר'] : null;
+    const rec = team ? team['מאזן'] : null;
+    const profileDate = profile && profile.generatedAt ? HBDate(profile.generatedAt) : '';
+    const profileSource = profile ? `פרופיל המאמן · נכתב אחרי ${profile.matches} משחקי ליגה ופלייאוף${profileDate ? ` · ${profileDate}` : ''}` : '';
+    const memSource = known ? `זיכרון הקבוצה · ${known} משחקי ליגה ופלייאוף${rec ? ` (${rec['ניצחונות']} ניצחונות, ${rec['תיקו']} תיקו, ${rec['הפסדים']} הפסדים)` : ''}` : '';
+
+    const teamItem = (kind, list) => {
+      const text = list && list[0];
+      if (!text) return { kind, empty: true, text: 'המאמן עוד לא כתב פרופיל של הקבוצה.' };
+      return { kind, text, source: profileSource, evidence: evidenceFor(text, diffRows), memSource, href: '#coach', small: profile.matches < 20 };
+    };
+
+    const memLines = (tag, role) => {
+      const p = coachMem && coachMem[tag];
+      if (!p) return [];
+      const about = String(p['העמדה שהזיכרון הזה מתאר'] || '');
+      if (!about.startsWith(window.HB.posLabel(role))) return []; /* only when the coach's memory is about the same position */
+      const k = keyStarting(p, 'מגמות אישיות');
+      return (p[k] || []).filter((x) => /\((עלייה|ירידה)\)$/.test(String(x))).slice(0, 2);
+    };
+
+    const eligible = model.trends.filter((t) => t.eligible);
+    const byDelta = [...eligible].sort((a, b) => b.delta - a.delta);
+    /* No clear rise (0.5+)? The card says so, and shows the closest one with his numbers. */
+    const up = byDelta[0] ? { ...byDelta[0], why: byDelta[0].delta >= TREND_STEP ? 'rise' : 'closest' } : null;
+    const downSorted = [...eligible].sort((a, b) => a.delta - b.delta);
+    let down = downSorted[0] && downSorted[0].delta <= -TREND_STEP ? { ...downSorted[0], why: 'drop' } : null;
+    if (!down) {
+      const low = [...eligible].filter((t) => !up || up.why === 'closest' || t.tag !== up.tag).sort((a, b) => a.recent - b.recent)[0];
+      if (low) down = { ...low, why: 'lowest' };
+    }
+    const playerItem = (kind, t) => (t ? { kind, player: { ...t, lines: memLines(t.tag, t.role) }, href: `#player=${encodeURIComponent(t.tag)}` }
+      : { kind, empty: true, text: kind === 'improving'
+        ? `אף שחקן לא עלה ב-${TREND_STEP} ומעלה בדירוג שלנו ב-${TREND_RECENT} המשחקים האחרונים שלו מול המשחקים שלפניהם.`
+        : 'אין מספיק משחקים כדי להצביע על שחקן.' });
+
+    let tactical = { kind: 'tactical', empty: true, text: 'זיכרון הקבוצה לא נטען, ולכן אין כאן מגמה.' };
+    if (team) {
+      const k = keyStarting(team, 'מגמה');
+      const items = (team[k] || []).map(parseTeamTrend).filter(Boolean).sort((a, b) => b.rel - a.rel);
+      if (items.length) {
+        tactical = { kind: 'tactical', main: items[0], more: items.slice(1, 4), recentN: items[0].n, earlierN: known - items[0].n, known, href: '#coach', memSource };
+      } else tactical = { kind: 'tactical', empty: true, text: 'אין כרגע נתון שהשתנה בבירור ב-10 המשחקים האחרונים.' };
+    }
+
+    return {
+      items: [teamItem('strength', identity && identity.strengths), teamItem('weakness', identity && identity.weaknesses), playerItem('improving', up), playerItem('attention', down), tactical],
+      caution: team ? team['זהירות'] || '' : '',
+      known, stored: model.counts.competitive, loaded: !!team,
+      eligibleN: eligible.length,
+    };
+  }
+  const HBDate = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? window.HB.formatDate(t / 1000) : ''; };
+
   window.IXHomeData = {
+    loadMemory,
+    intel(model, mem) {
+      try {
+        return intel(model, mem);
+      } catch (err) {
+        if (window.console) console.warn('ix-home: intelligence failed', err);
+        return null;
+      }
+    },
     compute() {
       try {
         return compute();

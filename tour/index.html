@@ -6,11 +6,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://eafc24.content.easports.com; connect-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#05070f">
+  <meta name="theme-color" content="#0a0c0f">
   <title>The Hebrews · סיור במוזיאון הנתונים</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Karantina:wght@400;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/ix-tokens.css">
   <link rel="stylesheet" href="museum.css">
   <link rel="stylesheet" href="director.css">
 </head>
@@ -20,9 +21,9 @@
   <div class="grain" aria-hidden="true"></div>
 
   <header class="topbar">
-    <a class="topbar__brand" href="#hall-0"><img src="../assets/crest.webp" width="32" height="32" alt=""><span lang="en">The Hebrews</span></a>
+    <a class="topbar__brand" href="#hall-0" aria-label="The Hebrews, לכניסה"><img src="../assets/crest.webp" width="32" height="32" alt=""><span class="topbar__name" lang="en">HEBREWS <span>/</span> INTELLIGENCE</span></a>
     <div class="topbar__end">
-      <p class="demo-banner">סיור במוזיאון הנתונים</p>
+      <p class="status"><span class="status__dot" aria-hidden="true"></span><span class="status__text">מוזיאון הנתונים</span><span class="status__idx mono" dir="ltr" data-hall-index>00/04</span><span class="visually-hidden" data-hall-name></span></p>
       <a class="back-link" href="../#home"><span aria-hidden="true">→</span> חזרה לאתר</a>
     </div>
   </header>
@@ -45,14 +46,14 @@
     </section>
   </main>
 
-  <script src="../data/hebrews.js"></script>
-  <script src="../data/summaries.js"></script>
-  <script src="../data/opponents.js"></script>
-  <script src="../js/util.js"></script>
-  <script src="../js/events.js"></script>
-  <script src="../js/model.js"></script>
-  <script src="../js/performance.js"></script>
-  <script src="exhibits.js"></script>
+  <script src="../data/hebrews.js" defer></script>
+  <script src="../data/summaries.js" defer></script>
+  <script src="../data/opponents.js" defer></script>
+  <script src="../js/util.js" defer></script>
+  <script src="../js/events.js" defer></script>
+  <script src="../js/model.js" defer></script>
+  <script src="../js/performance.js" defer></script>
+  <script src="exhibits.js" defer></script>
   <script type="module" src="scene.js"></script>
   <script type="module" src="director.js"></script>
 </body>

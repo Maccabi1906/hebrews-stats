@@ -1,7 +1,8 @@
 /*
  * Overview dashboard ("סקירה"): renders the whole home dashboard into #ix-dashboard. Classic script.
- * Ported from demo3 (widgets.js + motion.js), scoped to the dashboard: hero strip with the club and the 3D crest,
- * KPI row, trend chart (10 / 20 / all), live match feed with a detail drawer, coach insight in stages,
+ * Ported from demo3 (widgets.js + motion.js), scoped to the dashboard: hero with the club, the 3D crest and the team's
+ * state at once (win rate ring, our team rating, last-10 form, four small cards), the intelligence layer ("תמונת מצב
+ * מקצועית": strength, weakness, rising player, player who needs attention, tactical trend), trend chart (10 / 20 / all), live match feed with a detail drawer, coach insight in stages,
  * player ranking with a FLIP re-sort, anomalies and today's standout.
  * Data: window.IXHomeData.compute() (js/ix-home-data.js). All data text goes through HB.esc.
  * Events: listens for 'ix:view' {detail:{view}} from the shell (home shown: start motion, measure the chart, run the crest;
@@ -65,15 +66,6 @@
       <path class="is-area" d="${area}"/><path d="${d}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     </svg>`;
   }
-  /** Results as small squares, oldest to newest left to right. */
-  function formStrip(results) {
-    const colors = { W: css('--ix-lime', '#a3e635'), D: css('--ix-neutral', '#94a3b8'), L: css('--ix-red', '#f2777a') };
-    const n = results.length; const s = 8; const g = 3;
-    if (!n) return '';
-    const label = `התוצאות לפי הסדר, מהישנה לחדשה: ${results.map((r) => window.HB.RESULT_LABEL[r]).join(', ')}`;
-    return `<svg class="ix-kpi__spark ix-kpi__form" viewBox="0 0 ${n * (s + g) - g} ${s}" role="img" aria-label="${esc(label)}" dir="ltr">${results.map((r, i) => `<rect x="${i * (s + g)}" y="0" width="${s}" height="${s}" rx="2" fill="${colors[r]}"/>`).join('')}</svg>`;
-  }
-
   const widget = (id) => $(`[data-widget="${id}"]`, root);
   const body = (id) => { const w = widget(id); return w && $('.ix-widget__body', w); };
   const tools = (id) => { const w = widget(id); return w && $('.ix-widget__tools', w); };
@@ -94,7 +86,7 @@
   function skeleton() {
     return `<div class="ixh__wrap wrap"><div class="ixh__grid">
       <section class="ixh-hero" aria-labelledby="ixh-club"></section>
-      ${card('kpi', 'מדדים מרכזיים', 'KEY METRICS')}
+      ${card('intel', 'תמונת מצב מקצועית', 'PERFORMANCE INTELLIGENCE')}
       ${card('trend', 'מגמת ביצועים', 'PERFORMANCE TREND', 'tools')}
       ${card('insight', 'תובנת המאמן', 'AI COACH INSIGHT')}
       ${card('feed', 'משחקים אחרונים', 'LIVE MATCH FEED')}
@@ -104,13 +96,55 @@
     </div></div>`;
   }
 
-  /* ---------------- hero ---------------- */
+  /* ---------------- hero: the club, and the team's state at once (control center) ---------------- */
+  /* Signed number with a real minus sign; one decimal when it has one. */
+  const signed = (v, decimals = null) => {
+    const abs = Math.abs(v);
+    const txt = decimals === null ? (abs % 1 ? abs.toFixed(1) : String(abs)) : abs.toFixed(decimals);
+    return `${v > 0 ? '+' : v < 0 ? '−' : ''}${txt}`;
+  };
+  const TREND_STEP = 0.5; /* a change in our rating under half a point is shown as steady, as in the coach's memory */
+  const dirCls = (v, goodWhenUp = true, flatBelow = 0) => (!v || Math.abs(v) < flatBelow ? 'is-flat' : (v > 0) === goodWhenUp ? 'is-up' : 'is-down');
+  const ARROW = { 'is-up': '▲', 'is-down': '▼', 'is-flat': '■' };
+
+  function delta(value, unit, goodWhenUp = true, flatBelow = 0) {
+    if (value === null || value === undefined) return '';
+    const flat = value === 0 || Math.abs(value) < flatBelow;
+    const cls = flat ? 'is-flat' : (value > 0) === goodWhenUp ? 'is-up' : 'is-down';
+    const arrow = value > 0 ? '▲' : value < 0 ? '▼' : '■';
+    return `<span class="ix-kpi__delta ${cls}"><span class="ixh-arrow" aria-hidden="true">${arrow}</span>${esc(signed(value))} <span dir="rtl">${esc(unit)}</span></span>`;
+  }
+  const tile = (code, label, valueHtml, deltaHtml, sub, sparkHtml, mod = '') => `<article class="ix-kpi${mod ? ` ${mod}` : ''}" data-kpi="${esc(code)}">
+      <p class="ix-kpi__label"><span>${esc(label)}</span><span class="ix-kpi__code" lang="en">${esc(code)}</span></p>
+      ${valueHtml}${deltaHtml}
+      <p class="ix-kpi__sub">${sub}</p>
+      ${sparkHtml}
+    </article>`;
+  const kpiValue = (value, text, unit = '', decimals = 0) => (value === null || value === undefined
+    ? '<p class="ix-kpi__value">—</p>'
+    : `<p class="ix-kpi__value" data-value="${esc(value)}"${decimals ? ` data-decimals="${decimals}"` : ''}>${esc(text)}${unit ? `<span class="ix-kpi__unit">${esc(unit)}</span>` : ''}</p>`);
+
+  /* Donut meter for a share (0-100), with a tick where the previous period stood. */
+  function ring(value, prev, label) {
+    const r = 40; const c = 2 * Math.PI * r; const v = Math.max(0, Math.min(100, value || 0)) / 100;
+    const tick = prev === null || prev === undefined ? '' : (() => {
+      const a = (Math.max(0, Math.min(100, prev)) / 100) * 2 * Math.PI - Math.PI / 2;
+      const p = (rr) => `${(50 + rr * Math.cos(a)).toFixed(2)} ${(50 + rr * Math.sin(a)).toFixed(2)}`;
+      return `<path class="ixh-ring__prev" d="M${p(33)} L${p(47)}"/>`;
+    })();
+    return `<svg class="ixh-ring__svg" viewBox="0 0 100 100" role="img" aria-label="${esc(label)}" dir="ltr">
+      <circle class="ixh-ring__track" cx="50" cy="50" r="${r}"/>
+      <g class="ixh-ring__arcg"><circle class="ixh-ring__arc" cx="50" cy="50" r="${r}" stroke-dasharray="${(c * v).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 50 50)"/></g>
+      ${tick}
+    </svg>`;
+  }
+
   function renderHero() {
     const h = $('.ixh-hero', root);
     const ea = I.kpi.ea;
     const change = ea.change === null || ea.change === undefined ? ''
       : `<small class="${ea.change > 0 ? 'is-up' : ea.change < 0 ? 'is-down' : ''}"><span dir="ltr">${ea.change > 0 ? '+' : ea.change < 0 ? '−' : ''}${esc(Math.abs(ea.change))}</span> נקודות מאז ${esc(ea.since)}</small>`;
-    h.innerHTML = `<div class="ixh-hero__text">
+    h.innerHTML = `<div class="ixh-hero__top"><div class="ixh-hero__text">
         <p class="ixh-hero__eyebrow"><b lang="en">HEBREWS</b><span>מועדון פרו קלאבס ${esc(I.club.clubId)}</span><span class="ixh-hero__live" lang="he">מחובר ומתעדכן</span></p>
         <h2 class="ixh-hero__name" id="ixh-club" lang="en">${esc(I.club.name)}</h2>
         <p class="ixh-hero__meta">${I.club.stadium ? `<span><bdi>${esc(I.club.stadium)}</bdi></span>` : ''}<span>מועדון <bdi>#${esc(I.club.clubId)}</bdi></span><span>PS5 / Xbox Series</span></p>
@@ -122,55 +156,181 @@
           ${I.fetchedTs ? `<div class="ixh-hero__fact"><dt>עדכון אחרון מ-EA</dt><dd><span class="ixh-hero__heb" data-sync title="${esc(I.fetchedText || '')}">${esc(window.HB.timeAgo(I.fetchedTs))}</span></dd><small>מתעדכן כל 10 דקות</small></div>` : ''}
         </dl>
       </div>
-      <div class="ixh-crest"><img class="ixh-crest__img" src="assets/crest.webp" width="256" height="256" alt="הסמל של ${esc(I.club.name)}" decoding="async"></div>`;
+      <div class="ixh-crest"><img class="ixh-crest__img" src="assets/crest.webp" width="256" height="256" alt="הסמל של ${esc(I.club.name)}" decoding="async"></div></div>
+      ${controlCenter()}`;
     const sync = $('[data-sync]', h);
     if (sync) setInterval(() => { if (!document.hidden) sync.textContent = window.HB.timeAgo(I.fetchedTs); }, 60000);
+    h.addEventListener('click', (e) => {
+      const cell = e.target.closest('.ixh-form__cell[data-match-id]');
+      if (cell) openMatch(cell.dataset.matchId, cell);
+    });
   }
 
-  /* ---------------- KPI ---------------- */
-  function delta(value, unit, goodWhenUp = true) {
-    if (value === null || value === undefined) return '';
-    const cls = value === 0 ? '' : (value > 0) === goodWhenUp ? 'is-up' : 'is-down';
-    const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-    const abs = Math.abs(value);
-    return `<span class="ix-kpi__delta ${cls}">${sign}${esc(abs % 1 ? abs.toFixed(1) : abs)} <span dir="rtl">${esc(unit)}</span></span>`;
-  }
-  const tile = (code, label, valueHtml, deltaHtml, sub, sparkHtml, mod = '') => `<article class="ix-kpi${mod ? ` ${mod}` : ''}" data-kpi="${esc(code)}">
-      <p class="ix-kpi__label"><span>${esc(label)}</span><span class="ix-kpi__code" lang="en">${esc(code)}</span></p>
-      ${valueHtml}${deltaHtml}
-      <p class="ix-kpi__sub">${sub}</p>
-      ${sparkHtml}
-    </article>`;
-  const kpiValue = (value, text, unit = '', decimals = 0) => (value === null || value === undefined
-    ? '<p class="ix-kpi__value">—</p>'
-    : `<p class="ix-kpi__value" data-value="${esc(value)}"${decimals ? ` data-decimals="${decimals}"` : ''}>${esc(text)}${unit ? `<span class="ix-kpi__unit">${esc(unit)}</span>` : ''}</p>`);
-  function renderKpi() {
-    const b = body('kpi');
+  /* The team's state: three primary readings (win rate, our rating, form) and four small cards. */
+  function controlCenter() {
     const k = I.kpi; const n = k.period.n; const pn = k.period.prevN;
+    if (!n) return '';
     const pp = 'נק׳ אחוז';
     const vs = (text) => (pn ? ` · לפני כן: ${esc(text)}` : '');
-    const tiles = [
-      tile('WIN RATE', 'אחוז ניצחונות', kpiValue(k.winRate.value, k.winRate.value, '%'),
-        pn ? delta(k.winRate.delta, pp) : '',
-        `ב-${n} משחקי הליגה והפלייאוף האחרונים${vs(`${k.winRate.prev}% ב-${pn} הקודמים`)}`,
-        spark(k.winRate.spark, 'אחוז ניצחונות בכל רצף של 5 משחקים, לאורך 20 המשחקים האחרונים')),
-      tile('RECORD', 'ניצחונות', kpiValue(k.record.w, k.record.w, ` מתוך ${k.record.n}`),
-        pn ? delta(k.record.w - k.record.prev.w, 'ניצחונות') : '',
-        `${esc(k.record.d)} תיקו, ${esc(k.record.l)} הפסדים ב-${n} המשחקים האחרונים${vs(`${k.record.prev.w} ניצחונות ב-${pn} הקודמים`)}`,
-        formStrip(k.record.results), 'is-lime'),
+    const last10 = I.matches.filter((m) => m.competitive).slice(0, n).reverse(); /* oldest to newest */
+
+    const win = `<article class="ixh-pm is-ring" data-kpi="WIN RATE">
+        <p class="ix-kpi__label"><span>אחוז ניצחונות</span><span class="ix-kpi__code" lang="en">WIN RATE</span></p>
+        <div class="ixh-pm__row">
+          <div class="ixh-ring">${ring(k.winRate.value, pn ? k.winRate.prev : null, `אחוז ניצחונות: ${k.winRate.value}% ב-${n} המשחקים האחרונים${pn ? `, ${k.winRate.prev}% ב-${pn} שלפניהם` : ''}`)}
+            <p class="ixh-ring__val" data-value="${esc(k.winRate.value)}">${esc(k.winRate.value)}<span class="ix-kpi__unit">%</span></p></div>
+          <div class="ixh-pm__side">
+            ${pn ? delta(k.winRate.delta, pp) : ''}
+            <p class="ix-kpi__sub">${esc(k.record.w)} ניצחונות ב-${esc(n)} משחקי הליגה והפלייאוף האחרונים${vs(`${k.winRate.prev}% ב-${pn} הקודמים`)}</p>
+            ${pn ? `<p class="ixh-pm__legend"><span class="ixh-pm__tick" aria-hidden="true"></span>הקו הקצר בטבעת: ${esc(k.winRate.prev)}% ב-${esc(pn)} המשחקים שלפניהם</p>` : ''}
+          </div>
+        </div>
+      </article>`;
+
+    const rt = k.rating;
+    const rating = `<article class="ixh-pm is-rating" data-kpi="TEAM RATING">
+        <p class="ix-kpi__label"><span>הדירוג שלנו לקבוצה</span><span class="ix-kpi__code" lang="en">TEAM RATING</span></p>
+        <div class="ixh-pm__row">
+          <div class="ixh-pm__main">
+            ${rt.value === null ? '<p class="ix-kpi__value">—</p>' : `<p class="ix-kpi__value ixh-pm__big" data-value="${esc(rt.value)}">${esc(dec1(rt.value))}<span class="ix-kpi__unit">/10</span></p>`}
+            ${pn ? delta(rt.delta, 'בדירוג', true, TREND_STEP) : ''}
+          </div>
+          ${spark(rt.spark, `הדירוג שלנו לקבוצה (ממוצע השחקנים) בכל אחד מ-${n} המשחקים האחרונים`, 'ix-kpi__spark ixh-pm__spark')}
+        </div>
+        <p class="ix-kpi__sub">ממוצע השחקנים שלנו ב-${esc(n)} משחקי הליגה והפלייאוף האחרונים, מ-1 עד 10${vs(`${rt.prev === null ? '—' : dec1(rt.prev)} ב-${pn} הקודמים`)}. שתי התקופות מחושבות באותה גרסת דירוג.</p>
+      </article>`;
+
+    const cells = last10.map((m) => `<li><button type="button" class="ixh-form__cell ${RES_CLS[m.result]}" data-match-id="${esc(m.id)}" aria-haspopup="dialog"
+        aria-label="${esc(`${m.resultLabel} ${m.gf}–${m.ga} מול ${m.opponent}, ${m.date}. פתיחת פרטי המשחק`)}" title="${esc(`${m.resultLabel} ${m.gf}–${m.ga} מול ${m.opponent} · ${m.date}`)}">${RESULT_SHORT[m.result]}</button></li>`).join('');
+    const form = `<article class="ixh-pm is-form" data-kpi="FORM">
+        <p class="ix-kpi__label"><span>כושר: ${esc(n)} המשחקים האחרונים</span><span class="ix-kpi__code" lang="en">LAST ${esc(n)}</span></p>
+        <div class="ixh-form">
+          <ol class="ixh-form__cells" dir="ltr" aria-label="תוצאות ${esc(n)} משחקי הליגה והפלייאוף האחרונים, מהישן לחדש">${cells}</ol>
+          <p class="ixh-form__axis" dir="ltr" aria-hidden="true"><span>ישן</span><span>חדש</span></p>
+        </div>
+        <p class="ixh-form__sum"><span class="is-w"><b data-value="${esc(k.record.w)}">${esc(k.record.w)}</b> ניצחונות</span><span class="is-d"><b>${esc(k.record.d)}</b> תיקו</span><span class="is-l"><b>${esc(k.record.l)}</b> הפסדים</span>${pn ? delta(k.record.w - k.record.prev.w, 'ניצחונות') : ''}</p>
+        <p class="ix-kpi__sub">לחיצה על משחק פותחת אותו${vs(`${k.record.prev.w} ניצחונות, ${k.record.prev.d} תיקו, ${k.record.prev.l} הפסדים ב-${pn} הקודמים`)}</p>
+      </article>`;
+
+    const mo = k.momentum;
+    const moText = { up: 'בעלייה', down: 'בירידה', flat: 'יציב' };
+    const moCls = { up: 'is-up', down: 'is-down', flat: 'is-flat' };
+    const small = [
       tile('GOALS / MATCH', 'שערים למשחק', kpiValue(k.goals.value, k.goals.value === null ? '' : dec1(k.goals.value), '', 1),
         pn ? delta(k.goals.delta, 'שערים') : '',
-        `${esc(k.goals.gf)} כבשנו, ${esc(k.goals.ga)} ספגנו (${esc(k.goals.againstValue === null ? '—' : dec1(k.goals.againstValue))} למשחק) ב-${n} המשחקים האחרונים${vs(`${k.goals.prev === null ? '—' : dec1(k.goals.prev)} למשחק`)}`,
-        spark(k.goals.spark, `שערים שכבשנו בכל אחד מ-${n} המשחקים האחרונים`), 'is-lime'),
+        `${esc(k.goals.gf)} שערים שכבשנו ב-${n} המשחקים${vs(`${k.goals.prev === null ? '—' : dec1(k.goals.prev)} למשחק`)}`,
+        spark(k.goals.spark, `שערים שכבשנו בכל אחד מ-${n} המשחקים האחרונים`), 'is-lime is-small'),
+      tile('CONCEDED / MATCH', 'ספיגות למשחק', kpiValue(k.conceded.value, k.conceded.value === null ? '' : dec1(k.conceded.value), '', 1),
+        pn ? delta(k.conceded.delta, 'שערים', false) : '',
+        `${esc(k.conceded.ga)} שערים שספגנו ב-${n} המשחקים${vs(`${k.conceded.prev === null ? '—' : dec1(k.conceded.prev)} למשחק`)}`,
+        spark(k.conceded.spark, `שערים שספגנו בכל אחד מ-${n} המשחקים האחרונים`), 'is-neutral is-small'),
       tile('CONVERSION', 'ניצול מצבים', kpiValue(k.conversion.value, k.conversion.value, '%'),
         pn ? delta(k.conversion.delta, pp) : '',
-        `${esc(k.conversion.goals)} שערים מתוך ${esc(k.conversion.shots)} בעיטות ב-${n} המשחקים האחרונים${vs(`${k.conversion.prev}%`)}`,
-        spark(k.conversion.spark, `ניצול מצבים באחוזים בכל אחד מ-${n} המשחקים האחרונים`)),
+        `${esc(k.conversion.goals)} שערים מתוך ${esc(k.conversion.shots)} בעיטות${vs(`${k.conversion.prev}%`)}`,
+        spark(k.conversion.spark, `ניצול מצבים באחוזים בכל אחד מ-${n} המשחקים האחרונים`), 'is-small'),
+      tile('TREND', 'מגמת ביצוע',
+        mo.dir ? `<p class="ix-kpi__value ixh-trend-word ${moCls[mo.dir]}"><span class="ixh-arrow" aria-hidden="true">${ARROW[moCls[mo.dir]]}</span>${esc(moText[mo.dir])}</p>` : '<p class="ix-kpi__value">—</p>',
+        mo.dir ? delta(mo.delta, 'בדירוג', true, TREND_STEP) : '',
+        mo.dir ? `הדירוג שלנו ${esc(dec1(mo.recent))} ב-5 האחרונים, מול ${esc(dec1(mo.earlier))} ב-5 שלפניהם (${esc(mo.recentW)} מול ${esc(mo.earlierW)} ניצחונות). שינוי של חצי נקודה ומעלה נחשב מגמה.` : 'עדיין מעט משחקים כדי לקבוע מגמה.',
+        '', 'is-small'),
     ];
-    b.innerHTML = `<div class="ix-kpis">${tiles.join('')}</div>`;
-    setMeta('kpi', `ליגה ופלייאוף · ${n} אחרונים מול ${pn} שלפניהם`);
+    return `<div class="ixh-cc">
+        <div class="ixh-cc__head"><h3 class="ixh-cc__title">מצב הקבוצה עכשיו <span class="ix-widget__code" lang="en">TEAM STATUS</span></h3>
+          <span class="ixh-cc__meta">ליגה ופלייאוף · ${esc(n)} המשחקים האחרונים${pn ? ` מול ${esc(pn)} שלפניהם` : ''}</span></div>
+        <div class="ixh-cc__primary">${win}${rating}${form}</div>
+        <div class="ix-kpis ixh-cc__small">${small.join('')}</div>
+      </div>`;
   }
 
+  /* ---------------- intelligence layer ("תמונת מצב מקצועית") ---------------- */
+  const INTEL_META = {
+    strength: { title: 'החוזקה המרכזית', code: 'KEY STRENGTH', cls: 'is-good', icon: '▲' },
+    weakness: { title: 'החולשה המרכזית', code: 'KEY WEAKNESS', cls: 'is-warn', icon: '▼' },
+    improving: { title: 'שחקן במגמת עלייה', code: 'RISING', cls: 'is-good', icon: '↗' },
+    attention: { title: 'שחקן שצריך תשומת לב', code: 'NEEDS ATTENTION', cls: 'is-warn', icon: '!' },
+    tactical: { title: 'המגמה הטקטית האחרונה', code: 'TACTICAL TREND', cls: 'is-info', icon: '≈' },
+  };
+  const fmtNum = (v) => (Math.abs(v) % 1 ? Number(v).toFixed(1) : String(v));
+  /* Two bars side by side, scaled to the larger of the two. */
+  function pairBars(a, b) {
+    const max = Math.max(a.value, b.value, 0.0001);
+    const bar = (x) => `<div class="ixi-bar ${x.cls}"><span class="ixi-bar__k">${esc(x.label)}</span>
+        <span class="ixi-bar__track" aria-hidden="true"><span class="ixi-bar__fill" style="--v:${(x.value / max).toFixed(3)}"></span></span>
+        <b class="ixi-bar__v" dir="ltr">${esc(fmtNum(x.value))}${esc(x.unit || '')}</b></div>`;
+    return `<div class="ixi-bars">${bar(a)}${bar(b)}</div>`;
+  }
+  function intelTeamCard(it) {
+    if (it.empty) return `<p class="ixi__empty">${esc(it.text)}</p>`;
+    const ev = it.evidence;
+    const strong = it.kind === 'strength';
+    const evHtml = ev ? `<div class="ixi__ev"><p class="ixi__evk">${esc(ev.label)}${ev.perMatch ? ', בממוצע למשחק' : ', בממוצע'}: בניצחונות מול בהפסדים</p>
+        ${pairBars({ label: 'בניצחונות', value: ev.wins, unit: ev.unit, cls: strong ? 'is-good' : 'is-mute' },
+          { label: 'בהפסדים', value: ev.losses, unit: ev.unit, cls: strong ? 'is-mute' : 'is-bad' })}</div>` : '';
+    return `<blockquote class="ixi__quote"><p>${esc(it.text)}</p></blockquote>
+      ${evHtml}
+      <p class="ixi__src">${esc(it.source)}${ev && it.memSource ? `<br>המספרים: ${esc(it.memSource)}` : ''}</p>
+      <a class="ixi__link" href="${esc(it.href)}">לדברי המאמן <span aria-hidden="true">←</span></a>`;
+  }
+  function intelPlayerCard(it, kind) {
+    if (it.empty) return `<p class="ixi__empty">${esc(it.text)}</p>`;
+    const p = it.player;
+    const cls = dirCls(p.delta, true, TREND_STEP);
+    const lead = kind === 'improving'
+      ? (p.why === 'rise' ? 'הדירוג שלנו עלה ב-5 המשחקים האחרונים שלו מול המשחקים שלפניהם, באותה עמדה.' : 'אין כרגע שחקן בעלייה ברורה (חצי נקודה ומעלה בדירוג שלנו). הכי קרוב:')
+      : (p.why === 'drop' ? 'הדירוג שלנו ירד ב-5 המשחקים האחרונים שלו מול המשחקים שלפניהם, באותה עמדה.' : 'אין כרגע שחקן בירידה ברורה. הדירוג הנמוך ביותר ב-5 המשחקים האחרונים, מבין השחקנים עם מספיק משחקים:');
+    return `<p class="ixi__lead">${esc(lead)}</p>
+      <a class="ixi-who" href="${esc(it.href)}">${avatar(p.avatar, p.name, 'ix-avatar')}
+        <span class="ixi-who__t"><bdi class="ixi-who__name">${esc(p.name)}</bdi><span class="ixi-who__role">${esc(p.pos)} · ${esc(p.games)} משחקים בעמדה</span></span>
+        <span class="ixi-delta ${cls}" title="השינוי בדירוג שלנו: 5 המשחקים האחרונים מול אלה שלפניהם"><span class="ixh-arrow" aria-hidden="true">${p.delta > 0 ? '▲' : p.delta < 0 ? '▼' : '■'}</span><span dir="ltr">${esc(signed(p.delta, 1))}</span></span></a>
+      <div class="ixi__ev">
+        ${pairBars({ label: '5 אחרונים', value: p.recent, cls: cls === 'is-down' ? 'is-bad' : cls === 'is-up' ? 'is-good' : 'is-info' }, { label: `${p.earlierN} לפני כן`, value: p.earlier, cls: 'is-mute' })}
+        <p class="ixi__evk">הדירוג שלנו (1-10) כ${esc(p.pos)}: ${esc(dec1(p.recent))} בממוצע ב-${esc(p.recentN)} המשחקים האחרונים, מול ${esc(dec1(p.earlier))} ב-${esc(p.earlierN)} שלפניהם.</p>
+        ${spark(p.spark, `הדירוג שלנו של ${p.name} בכל משחק כ${p.pos}, מהישן לחדש`, 'ix-kpi__spark ixi__spark')}
+      </div>
+      ${p.lines && p.lines.length ? `<div class="ixi__mem"><p class="ixi__evk">מזיכרון המאמן (${esc(p.pos)}, 5 אחרונים מול לפני כן):</p><ul>${p.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
+      ${p.small ? `<p class="ixi__small">מדגם קטן: רק ${esc(p.earlierN)} משחקים לפני החמישה האחרונים, אז זו התרשמות ולא מגמה מוכחת.</p>` : ''}
+      <a class="ixi__link" href="${esc(it.href)}">לפרופיל המלא <span aria-hidden="true">←</span></a>`;
+  }
+  function intelTacticalCard(it) {
+    if (it.empty) return `<p class="ixi__empty">${esc(it.text)}</p>`;
+    const m = it.main;
+    const pct = /באחוזים/.test(m.label) ? '%' : '';
+    const label = m.label.replace(/\s*\([^)]*\)\s*$/, '');
+    const cls = m.good ? 'is-up' : 'is-down';
+    const row = (x) => {
+      const c = x.good ? 'is-up' : 'is-down';
+      return `<li class="ixi-tr ${c}"><span class="ixh-arrow" aria-hidden="true">${x.now > x.before ? '▲' : '▼'}</span><span class="ixi-tr__k">${esc(x.label.replace(/\s*\([^)]*\)\s*$/, ''))}</span>
+        <span class="ixi-tr__v"><b dir="ltr">${esc(fmtNum(x.now))}</b> מול <span dir="ltr">${esc(fmtNum(x.before))}</span> · ${esc(x.verdict)}</span></li>`;
+    };
+    return `<div class="ixi-tmain ${cls}">
+        <span class="ixi-delta ${cls}"><span class="ixh-arrow" aria-hidden="true">${m.now > m.before ? '▲' : '▼'}</span>${esc(m.verdict)}</span>
+        <h5 class="ixi-tmain__k">${esc(label)}</h5>
+      </div>
+      <div class="ixi__ev">
+        ${pairBars({ label: `${it.recentN} אחרונים`, value: m.now, unit: pct, cls: m.good ? 'is-good' : 'is-bad' }, { label: `${it.earlierN} לפני כן`, value: m.before, unit: pct, cls: 'is-mute' })}
+        <p class="ixi__evk">בממוצע למשחק: ${esc(fmtNum(m.now))}${pct} ב-${esc(it.recentN)} משחקי הליגה והפלייאוף האחרונים, מול ${esc(fmtNum(m.before))}${pct} ב-${esc(it.earlierN)} שלפניהם. זה השינוי הגדול ביותר, ביחס, מבין הנתונים שזזו.</p>
+      </div>
+      ${it.more.length ? `<ul class="ixi-trs" aria-label="עוד נתונים שהשתנו, בממוצע למשחק: 10 האחרונים מול לפני כן">${it.more.map(row).join('')}</ul>` : ''}
+      <p class="ixi__src">${esc(it.memSource)}</p>
+      <a class="ixi__link" href="${esc(it.href)}">לדברי המאמן <span aria-hidden="true">←</span></a>`;
+  }
+  function renderIntel(X) {
+    const b = body('intel');
+    if (!b) return;
+    if (!X) { b.innerHTML = '<p class="ixi__empty">לא הצלחנו לבנות את תמונת המצב.</p>'; return; }
+    const cards = X.items.map((it) => {
+      const meta = INTEL_META[it.kind];
+      const inner = it.kind === 'tactical' ? intelTacticalCard(it) : (it.kind === 'improving' || it.kind === 'attention') ? intelPlayerCard(it, it.kind) : intelTeamCard(it);
+      return `<article class="ixi ${meta.cls}${it.empty ? ' is-empty' : ''}" data-intel="${esc(it.kind)}">
+          <header class="ixi__head"><span class="ixi__icon" aria-hidden="true">${esc(meta.icon)}</span><h4 class="ixi__title">${esc(meta.title)}</h4><span class="ixi__code" lang="en">${esc(meta.code)}</span></header>
+          ${inner}
+        </article>`;
+    }).join('');
+    const behind = X.loaded && X.known !== null && X.known < X.stored ? ` זיכרון הקבוצה מכיר ${X.known} משחקים ושמורים ${X.stored}: הוא מתעדכן בסיכום הבא של המאמן.` : '';
+    b.innerHTML = `<div class="ixi-grid">${cards}</div>
+      <p class="ix-widget__foot ixi-foot">החוזקה והחולשה הן המילים של המאמן בפרופיל האחרון שלו, והמספרים שלידן מזיכרון הקבוצה, שמחושב בקוד. השחקנים: הדירוג שלנו בגרסה הנוכחית, רק באותה עמדה ורק לשחקנים ששיחקו ב-10 המשחקים האחרונים, עם 5 משחקים אחרונים ולפחות 3 לפניהם.${X.caution ? ` ${esc(X.caution)}` : ''}${esc(behind)}</p>`;
+    setMeta('intel', X.loaded ? 'מהנתונים ומהמסקנות של המאמן' : 'זיכרון הקבוצה לא נטען');
+  }
   /* ---------------- trend (ECharts) ---------------- */
   let chart = null;
   let period = '10';
@@ -661,13 +821,13 @@
     }
     function countUps() {
       if (reduced()) return;
-      $$('.ix-kpi__value[data-value], .ixh-hero__fact dd[data-value]', root).forEach((el, i) => countUp(el, stagger(i) + 120));
+      $$('.ix-kpi__value[data-value], .ixh-ring__val[data-value], .ixh-form__sum b[data-value], .ixh-hero__fact dd[data-value]', root).forEach((el, i) => countUp(el, stagger(i) + 120));
     }
 
-    function drawSparks() {
+    function drawSparks(scope, base = 0) {
       const r = reduced();
-      $$('.ix-kpi__spark', root).forEach((svg, i) => {
-        const delay = stagger(i) + 160;
+      $$('.ix-kpi__spark', scope || root).forEach((svg, i) => {
+        const delay = base + stagger(i) + 160;
         $$('path', svg).forEach((p) => {
           if (r) { animate(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay, fill: 'backwards' }); return; }
           if (p.classList.contains('is-area')) {
@@ -694,6 +854,40 @@
         animate(bar, r ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scaleX(0.04)', opacity: 0.4 }, { transform: 'none', opacity: 1 }],
           { duration: r ? 200 : 600, delay: r ? 0 : 200 + Math.min(i, 10) * 35, easing: EASE_OUT, fill: 'backwards' });
       });
+    }
+
+    /* The control center: the win-rate arc turns into place, the form squares land oldest to newest. */
+    function enterControl() {
+      const r = reduced();
+      $$('.ixh-ring__arcg', root).forEach((g) => {
+        animate(g, r ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'rotate(-50deg)' }, { opacity: 1, transform: 'none' }],
+          { duration: r ? 200 : 800, delay: r ? 0 : 220, easing: EASE_OUT, fill: 'backwards' });
+      });
+      $$('.ixh-ring__prev', root).forEach((t) => animate(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: r ? 0 : 900, easing: EASE_OUT, fill: 'backwards' }));
+      $$('.ixh-form__cell', root).forEach((c, j) => {
+        animate(c, r ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px) scale(0.94)' }, { opacity: 1, transform: 'none' }],
+          { duration: r ? 160 : 260, delay: r ? 0 : 260 + j * 45, easing: EASE_OUT, fill: 'backwards' });
+      });
+    }
+    /* Bars grow from their start edge (transform only). */
+    function growPairBars(scope, base = 0) {
+      const r = reduced();
+      $$('.ixi-bar__fill', scope).forEach((bar, i) => {
+        animate(bar, r ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scaleX(0.02)' }, { transform: `scaleX(${bar.style.getPropertyValue('--v') || 1})` }],
+          { duration: r ? 200 : 700, delay: r ? 0 : base + 120 + Math.min(i, 10) * 50, easing: EASE_OUT, fill: 'backwards' });
+      });
+    }
+    /* The intelligence cards: they arrive after the team memory loads, one after another. */
+    function enterIntel() {
+      const b = body('intel');
+      if (!b || !can) return;
+      const r = reduced();
+      $$('.ixi', b).forEach((c, i) => {
+        animate(c, r ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+          { duration: r ? 200 : 320, delay: r ? 0 : stagger(i), easing: EASE_OUT, fill: 'backwards' });
+      });
+      growPairBars(b, 0);
+      drawSparks(b, 120);
     }
 
     /* The coach's conclusions appear in stages, behind a short "המאמן מנתח" indicator. */
@@ -802,6 +996,8 @@
         enterWidgets();
         countUps();
         drawSparks();
+        enterControl();
+        if (intelReady) enterIntel();
         growBars();
         const idx = $$('.ixh-hero, [data-widget]', root).indexOf(widget('insight'));
         stageInsight(stagger(Math.max(0, idx)) + 250);
@@ -811,7 +1007,13 @@
         if (window.console) console.warn('ix-home motion:', err);
       }
     }
-    return { play, setPaused, measure, flip };
+    let intelReady = false;
+    /* Intel content landed: animate it now if the entrance already played, else with the entrance. */
+    function intelLoaded() {
+      intelReady = true;
+      if (played) enterIntel();
+    }
+    return { play, setPaused, measure, flip, intelLoaded };
   })();
 
   /* ================= 3D crest ================= */
@@ -883,10 +1085,17 @@
     if (!I || I.empty) { root.textContent = 'אין נתונים להצגה.'; return; }
     root.innerHTML = skeleton();
     watchImages();
-    [renderHero, renderKpi, renderTrend, renderFeed, renderInsight, renderPlayers, renderAlerts, renderStandout].forEach((fn) => {
+    [renderHero, renderTrend, renderFeed, renderInsight, renderPlayers, renderAlerts, renderStandout].forEach((fn) => {
       try { fn(); } catch (err) { if (window.console) console.warn(`ix-home: ${fn.name} failed`, err); }
     });
     Crest.init();
+    /* The intelligence layer waits for the team and coach memory (data/*.json); without them it shows what it can. */
+    const ib = body('intel');
+    if (ib) ib.innerHTML = '<p class="ixi__empty">טוען את זיכרון הקבוצה…</p>';
+    window.IXHomeData.loadMemory().then((mem) => {
+      try { renderIntel(window.IXHomeData.intel(I, mem)); } catch (err) { if (window.console) console.warn('ix-home: renderIntel failed', err); }
+      Motion.intelLoaded();
+    });
 
     /* The shell switches views: home shown = measure and play; another view = hold the crest still. */
     window.addEventListener('ix:view', (e) => {

@@ -1,0 +1,109 @@
+/*
+ * Hebrews Intelligence: "דברי המאמן" reading sections (owner's request: make it obvious where one
+ * reading section ends and a new topic starts). Each panel is a numbered chapter with a sticky
+ * header; inside it every topic block opens with a clear title bar. js/ix-coach.js adds the
+ * chapter index and the jump bar. Styling only: the coach texts and their order are unchanged.
+ */
+#coach { counter-reset: ixc-ch; }
+
+/* ---------- jump bar ---------- */
+.ixc-jump {
+  position: sticky; top: var(--ix-top-h); z-index: 6;
+  display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none;
+  margin-block: .25rem 1.25rem; padding: .5rem .25rem;
+  background: linear-gradient(180deg, var(--ix-bg) 70%, transparent);
+}
+.ixc-jump::-webkit-scrollbar { display: none; }
+.ixc-jump a {
+  flex: none; display: inline-flex; align-items: center; gap: .4rem;
+  padding: .4rem .75rem; border-radius: 999px; text-decoration: none;
+  border: 1px solid var(--ix-line-2); background: var(--ix-surface);
+  color: var(--ix-text-2); font-size: .82rem; font-weight: 600;
+  transition: color .2s, border-color .2s, background-color .2s;
+}
+.ixc-jump a b { font-family: var(--ix-mono); font-weight: 600; color: var(--ix-text-3); font-size: .72rem; }
+.ixc-jump a[aria-current="true"] { color: var(--ix-bg); background: var(--ix-cyan); border-color: var(--ix-cyan); }
+.ixc-jump a[aria-current="true"] b { color: var(--ix-bg); }
+
+/* ---------- chapters (the panels) ---------- */
+#coach > .panel {
+  position: relative; counter-increment: ixc-ch;
+  margin-block: 0 2.75rem; padding-block-start: 0; overflow: clip;
+  border-color: var(--ix-line-2);
+}
+#coach > .panel > .cs-head {
+  position: sticky; top: calc(var(--ix-top-h) + 3rem); z-index: 4;
+  margin-inline: calc(-1 * var(--ixc-pad, var(--ix-pad, 1rem))); margin-block-end: 1.25rem;
+  padding: 1rem var(--ixc-pad, var(--ix-pad, 1rem)) .85rem;
+  background: linear-gradient(180deg, var(--ix-surface-2, #171b21), var(--ix-surface, #12161b));
+  border-block-end: 1px solid var(--ix-line-2);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+#coach > .panel > .cs-head::before {
+  content: "פרק " counter(ixc-ch, decimal-leading-zero);
+  display: inline-block; margin-block-end: .35rem; padding: .15rem .55rem; border-radius: 6px;
+  font-family: var(--ix-mono); font-size: .72rem; font-weight: 600; letter-spacing: .04em;
+  color: var(--ix-cyan); background: rgba(34, 211, 238, .1); border: 1px solid rgba(34, 211, 238, .35);
+}
+#coach > .panel > .cs-head::after {
+  content: ""; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: 2px;
+  background: linear-gradient(270deg, var(--ix-cyan), var(--ix-lime) 45%, transparent 85%);
+}
+#coach > .panel > .cs-head h3 { font-size: clamp(1.3rem, 1.1rem + 1vw, 1.65rem); color: var(--ix-text); margin: 0; }
+#coach > .panel > .cs-head .cs-sub { margin-block: .35rem 0; color: var(--ix-text-2); }
+
+/* ---------- topic blocks inside a chapter ---------- */
+#coach .cp-build, #coach .cp-players, #coach .cp-pts, #coach .ti, #coach .pl-disc, #coach .cs-rank,
+#coach #blocks-summary > * + * { margin-block-start: 1.75rem; }
+#coach .cp-head { font-size: 1.2rem; line-height: 1.4; color: var(--ix-text); margin-block: .75rem .5rem; }
+
+/* a topic title: a bar that clearly opens a new reading section */
+#coach .cp-pts > h5, #coach .ti-head, #coach .pl-disc > summary, #coach .cs-rank > summary {
+  display: flex; align-items: center; gap: .6rem;
+  margin: 0 0 .75rem; padding: .55rem .75rem;
+  font-size: 1.02rem; font-weight: 700; color: var(--ix-text);
+  background: var(--ix-surface-2, #171b21); border-radius: var(--ix-radius-sm);
+  border-inline-start: 3px solid var(--ixc-accent, var(--ix-cyan));
+}
+#coach .cp-pts > h5::after, #coach .ti-head::after {
+  content: ""; flex: 1; block-size: 1px; background: linear-gradient(270deg, var(--ix-line-2), transparent);
+}
+#coach .pl-disc > summary, #coach .cs-rank > summary { cursor: pointer; }
+#coach .cp-pts { padding: 0; }
+#coach .cp-pts > p, #coach .cp-pts > ul { padding-inline: .35rem; }
+#coach .cp-conc { --ixc-accent: var(--ix-lime); }
+#coach .pl-debate { --ixc-accent: #f5b544; }
+#coach .pl-pairs { --ixc-accent: var(--ix-cyan); }
+#coach .aw-plus { --ixc-accent: var(--ix-lime); }
+#coach .aw-minus { --ixc-accent: var(--ix-red, #f2777a); }
+
+/* the debate: every disputed topic is its own card */
+#coach .pl-debate > ul { list-style: none; padding: 0; display: grid; gap: .6rem; }
+#coach .pl-debate > ul > li {
+  padding: .75rem .85rem; border: 1px solid var(--ix-line); border-radius: var(--ix-radius-sm);
+  background: var(--ix-bg-2);
+}
+#coach .pl-debate > ul > li > b { display: block; margin-block-end: .35rem; color: #f5b544; }
+#coach .pl-debate p { margin: .3rem 0 0; }
+#coach .pl-who { font-weight: 700; color: var(--ix-text); }
+
+/* players block gets a title of its own so it reads as a separate topic */
+#coach .cp-players { position: relative; padding-block-start: 2.6rem; }
+#coach .cp-players::before {
+  content: "התפקיד של כל שחקן"; position: absolute; inset-block-start: 0; inset-inline: 0;
+  padding: .55rem .75rem; font-size: 1.02rem; font-weight: 700; color: var(--ix-text);
+  background: var(--ix-surface-2, #171b21); border-radius: var(--ix-radius-sm);
+  border-inline-start: 3px solid var(--ix-cyan);
+}
+#coach .cp-build { position: relative; }
+
+@media (max-width: 720px) {
+  #coach > .panel { --ixc-pad: .9rem; }
+  /* on a phone the jump bar shows the chapter being read, so the chapter header scrolls away and leaves room for the text */
+  #coach > .panel > .cs-head { position: relative; top: auto; padding-block: .8rem .7rem; }
+  #coach > .panel > .cs-head .cs-sub { font-size: .85rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #coach > .panel > .cs-head h3 { animation: ixc-in .5s var(--ix-ease-out, ease-out) both; }
+  @keyframes ixc-in { from { opacity: 0; transform: translateY(6px); } }
+}
