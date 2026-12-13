@@ -138,6 +138,15 @@
    *    worth more.
    */
   const RATING_V6_FROM = 1797025422;
+  /*
+   * Version 7 (owner, 2026-12-13), from the first match after 2026-12-13 23:10 UTC: a forward's and a midfielder's losses count
+   * 10% less per 100 skill-rating points the opponent is above us, at most 30% less. Against a club that controls the game, a
+   * player who keeps trying loses more balls. It does not stack with the outnumbered softening: the larger of the two applies.
+   * Defenders and keepers are not softened. Older matches keep their version.
+   */
+  const RATING_V7_FROM = 1797203400;
+  const STRONGER_LOSS_PER_100 = 0.1;
+  const STRONGER_LOSS_MAX = 0.3;
   const OUTNUMBERED_LOSS_FACTOR = 0.7;
   const OPPONENT_POINTS_PER_100 = 0.8;
   const OPPONENT_MAX_POINTS = 2;
@@ -152,7 +161,7 @@
   /* Version 3 changes the midfielder only: passing 1.2 -> 1.3 and defending 1.0 -> 1.15 (see CLAUDE.md for the reasoning). */
   const ROLE_WEIGHTS_V3 = { ...ROLE_WEIGHTS_V2, midfielder: { ...ROLE_WEIGHTS_V2.midfielder, passing: 1.3, defense: 1.15 } };
   const ROLE_WEIGHTS_V6 = { ...ROLE_WEIGHTS_V3, forward: { ...ROLE_WEIGHTS_V3.forward, possession: 0.6 } };
-  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6 };
+  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6, 7: ROLE_WEIGHTS_V6 };
   const RATING_VERSIONS = [
     { version: 1, from: 0, note: 'role-less points, scale 22 points = 10' },
     { version: 2, from: RATING_V2_FROM, note: 'role weights, scale stretched to 19 points = 10' },
@@ -160,9 +169,10 @@
     { version: 4, from: RATING_V4_FROM, note: 'version 3 with pass credit by direction (forward 0.3, backward or sideways 0.1) and a creative-risk allowance on midfield and attacking-third losses for midfielders' },
     { version: 5, from: RATING_V5_FROM, note: 'version 4 with an S-curve from points to the 1-10 rating instead of a straight line cut at 1 and 10' },
     { version: 6, from: RATING_V6_FROM, note: 'version 5 with minutes played, losses softened when outnumbered, forward losses 0.6, balls won in the out-of-position allowance, and opponent strength' },
+    { version: 7, from: RATING_V7_FROM, note: 'version 6 with forward and midfielder losses softened against a stronger opponent: 10% per 100 skill-rating points, at most 30%, not stacked with the outnumbered softening' },
   ];
   /** The version a match is rated with by its date. */
-  const ratingVersionOf = (match) => (match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
+  const ratingVersionOf = (match) => (match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
   /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
   function roleOf(line) {
     const pos = String(line.pos).toLowerCase();
@@ -187,7 +197,7 @@
     return att * -WEIGHTS.find(([k]) => k === 'lostAtt')[1] + mid * -WEIGHTS.find(([k]) => k === 'lostMid')[1];
   }
 
-  /** Index for one player line in one match, with points per group. opts.version forces a version 1-6 (default: by the match's date). */
+  /** Index for one player line in one match, with points per group. opts.version forces a version 1-7 (default: by the match's date). */
   function performanceIndex(raw, match, opts = {}) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
@@ -210,8 +220,13 @@
       Object.keys(parts).forEach((g) => { parts[g] *= RATING_V2_FACTOR; });
     }
     if (version >= 6) {
-      if (match.ourPlayers && match.oppPlayers && match.oppPlayers.length - match.ourPlayers.length >= 2) parts.possession *= OUTNUMBERED_LOSS_FACTOR;
+      const outnumbered = match.ourPlayers && match.oppPlayers && match.oppPlayers.length - match.ourPlayers.length >= 2;
       const gap = match.opponent?.strength?.gap;
+      const role = roleOf(line);
+      const stronger = version >= 7 && typeof gap === 'number' && gap > 0 && (role === 'forward' || role === 'midfielder')
+        ? 1 - Math.min(STRONGER_LOSS_MAX, (gap / 100) * STRONGER_LOSS_PER_100) : 1;
+      const lossFactor = Math.min(outnumbered ? OUTNUMBERED_LOSS_FACTOR : 1, stronger);
+      if (lossFactor < 1) parts.possession *= lossFactor;
       if (typeof gap === 'number') parts.opponent = Math.max(-OPPONENT_MAX_POINTS, Math.min(OPPONENT_MAX_POINTS, (gap / 100) * OPPONENT_POINTS_PER_100)) * RATING_V2_FACTOR;
       /* Minutes: blend toward an ordinary match by the share of the match played (the longest line in the match is the full match). */
       const full = Math.max(...(match.ourPlayers || [line]).map((p) => p.secondsPlayed || 0), line.secondsPlayed || 0) || 1;
@@ -369,7 +384,7 @@
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     /* RATING_V2 keeps its name for the callers; ROLES are the current (version 3) weights. */
     RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
-    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 6, roleOf,
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 7, roleOf,
     dayOf: (m) => m.day || gamingDay(m.timestamp),
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },

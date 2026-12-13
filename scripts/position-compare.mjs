@@ -126,6 +126,13 @@ export function partnerships(HB, matches, minGames = 3) {
   return pairs.sort((x, y) => y['יחד']['משחקים'] - x['יחד']['משחקים']);
 }
 
+/* Losses in context (owner, 2026-12-13): shared by the coach, the assistant coach and the game plan. */
+export const LOSSES_CONTEXT = `איבודים בהקשר (כלל של בעל הפרויקט):
+- שופטים איבודים לפי רמת היריבה ומי שלט במשחק: מול יריבה חזקה מאיתנו ("חוזק היריבה"), או כשהם החזיקו יותר בכדור ומסרו יותר, מאבדים יותר כדורים, וזה טבעי.
+- מסתכלים על האיבודים יחד עם ניצול המצבים והמסירות של השחקן: חלוץ או קשר שמנסה, מוסר קדימה ומנצל את המצבים שלו מקבל יחס סלחני על איבודים, במיוחד מול יריבה חזקה. לא מבקרים אותו על איבודים אלא אם הם באמת חריגים או בחלק ההגנתי שלנו.
+- הדירוג כבר מקל על איבודים של חלוץ וקשר מול יריבה חזקה, וכשחסרים לנו שחקנים. אל תעניש עליהם פעם שנייה בטקסט.
+- למגן ולשוער אין הקלה כזו: איבוד ליד השער שלנו נשאר הכי מסוכן.`;
+
 /* "Who plays well next to whom" in plain words (owner, 2026-12-13: the pair lines were not understood). Shared by the plan, the
    profile and the assistant coach; pairChecks below sends a draft back when a pair line breaks it. */
 export const PAIRS_PLAIN = `"מי משחק טוב ליד מי" בשפה פשוטה (כלל של בעל הפרויקט, אחרי שהמשפטים לא היו מובנים):
