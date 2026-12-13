@@ -110,7 +110,7 @@
 
 ## עיצוב ומבנה האתר (Hebrews Intelligence)
 - העיצוב הוא "Sports Intelligence Platform" לבחירת בעל הפרויקט: רקע גרפיט, טורקיז וליים. שכבת עיצוב מעל `styles.css` ב-`css/ix-*.css`, בלי לשנות את הרינדור הקיים.
-- האתר הוא אפליקציה עם מסכים (`js/ix-shell.js`): `#home`, `#matches`, `#awards`, `#daily`, `#coach`, `#squad`, `#personal-records`, `#standings`. הניווט מיידי ולא תלוי בגלילה (תנאי של בעל הפרויקט): פס צד במחשב, סרגל תחתון וכפתור "עוד" בטלפון. קישורים ישנים (`#player=`, `#match-`, `#table`, `#records`, `#overview`) ממשיכים לעבוד.
+- האתר הוא אפליקציה עם מסכים (`js/ix-shell.js`): `#home`, `#matches`, `#awards`, `#daily`, `#coach`, `#squad`, `#stats` (טבלת השחקנים, מסך משלה לבקשת בעל הפרויקט), `#personal-records`, `#standings`. הניווט מיידי ולא תלוי בגלילה (תנאי של בעל הפרויקט): פס צד במחשב, סרגל תחתון וכפתור "עוד" בטלפון. קישורים ישנים (`#player=`, `#match-`, `#table`, `#records`, `#overview`) ממשיכים לעבוד.
 - כל מה שהיה באתר (דרישות, יכולות ותצוגות) חייב להישמר בכל שינוי עיצוב.
 - תלת מימד (three.js מקומי ב-`vendor/three`): סמל המועדון בבית, הולוגרמה של האווטר בפרופיל, גביע ליד מצטיין היום (`js/ix-crest3d.js`, `js/ix-trophy3d.js`, `js/ix-moments.js`). מוזיאון הנתונים הוא סיור רשות (`tour/`), לא הניווט. גרפים ב-ECharts מקומי (`vendor/echarts.min.js`).
 - בקטגוריית הסגל הפרופיל המלא נפתח במעבר של הולוגרמה (לבקשת בעל הפרויקט, `HoloOpen` ב-`js/ix-moments.js`, `.ixm-holo-open` ב-`css/ix-moments.css`). רק מהסגל, ובלי אנימציה למי שביקש תנועה מופחתת.

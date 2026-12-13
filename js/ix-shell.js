@@ -2,10 +2,10 @@
  * Hebrews Intelligence app shell: the site is a set of views switched instantly from the rail (desktop) or the bottom
  * tab bar (phone). Navigation never depends on scrolling: every view starts at its top.
  *
- *   Routes      #home (default, also an empty hash), #matches, #awards, #daily, #coach, #squad, #personal-records
+ *   Routes      #home (default, also an empty hash), #matches, #awards, #daily, #coach, #squad, #stats (the players table, own view since 2026-12-13), #personal-records
  *               (single-match personal records, js/ix-records.js; in the rail after the squad, in the phone's "עוד" sheet),
  *               #standings.
- *   Old links   any #<id> of an element inside a view opens that view (#table, #records -> squad, #overview -> standings),
+ *   Old links   any #<id> of an element inside a view opens that view (#table -> stats, #records -> squad, #overview -> standings),
  *               and scrolls to it when it isn't the view's first section. #match-<id> opens the matches view first, then
  *               render-matches.js opens the match. #player=<tag> keeps the current view (home on a fresh load) and
  *               player-panel.js opens the profile over it.
@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  const VIEWS = ['home', 'matches', 'awards', 'daily', 'coach', 'squad', 'personal-records', 'standings'];
+  const VIEWS = ['home', 'matches', 'awards', 'daily', 'coach', 'squad', 'stats', 'personal-records', 'standings'];
   const TITLE = 'The Hebrews';
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   const views = new Map([...document.querySelectorAll('[data-ix-view]')].map((v) => [v.dataset.ixView, v]));
