@@ -172,7 +172,7 @@ async function main() {
 
   /* The coach's player profiles: once every 15 matches (league and playoff), from all of them. */
   const profileKey = String(Math.floor(matches.length / PROFILE_EVERY));
-  const profileTodo = matches.length >= PROFILE_EVERY && (redo || !store.profiles?.[profileKey]);
+  const profileTodo = matches.length >= PROFILE_EVERY && (redo || args.includes('--profiles') || !store.profiles?.[profileKey]);
 
   /* The coach and his assistant meet every STAFF_EVERY league and playoff matches. */
   const staffKey = String(Math.floor(matches.length / STAFF_EVERY));

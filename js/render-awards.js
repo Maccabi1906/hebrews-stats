@@ -304,6 +304,36 @@
     </details>`;
   }
 
+  /* Team identity: the team's professional profile, the heart of the coach's corner (at the owner's request). */
+  function identity(id, pts) {
+    if (!id) return '';
+    const line = (t, v) => (v ? `<div><h5>${t}</h5><p>${esc(v)}</p></div>` : '');
+    return `<div class="ti">
+        <h4 class="ti-head">הזהות של הקבוצה (Team Identity)</h4>
+        <div class="cp-build">${line('סגנון המשחק', id.style)}${line('תלות בשחקנים', id.dependency)}${line('יציבות', id.stability)}</div>
+        ${pts('החוזקות שלנו', id.strengths, 'aw-plus')}${pts('חולשות שחוזרות', id.weaknesses, 'aw-minus')}
+        <div class="cp-build">${line('כך נראים הניצחונות שלנו', id.winsLookLike)}${line('כך נראים ההפסדים שלנו', id.lossesLookLike)}</div>
+      </div>`;
+  }
+
+  /* The latest staff meeting (every 20 matches): what the coach and his assistant agreed on. */
+  function renderStaff(squad) {
+    const root = $('#coach-staff');
+    if (!root) return;
+    const all = (window.HEBREWS_SUMMARIES || {}).staff || {};
+    const key = Object.keys(all).sort((a, b) => Number(b) - Number(a))[0];
+    const st = key && all[key];
+    if (!st) return;
+    $('#coach-staff-panel').hidden = false;
+    $('#coach-staff-sub').textContent = `הפגישה האחרונה, אחרי ${st.matches} משחקים. כל 20 משחקים המאמן ועוזר המאמן בודקים אם הדרך שבה הם מנחים את הקבוצה מתאימה לדירוג. ההסכמות נכנסות לכל סיכום אחריה.`;
+    const players = (st.players || []).map((p) => `<li><b>${playerBtn(squad, p.name)}:</b> ${esc(p.approach)}</li>`).join('');
+    root.innerHTML = `<h3 class="cp-head">${esc(st.headline || '')}</h3>
+      <p class="cp-profile">${esc(st.review || '')}</p>
+      <div class="cp-pts cp-conc"><h5>מה סיכמנו</h5><ul>${(st.agreements || []).map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>
+      ${players ? `<details class="cs-rank"><summary>איך ננחה כל שחקן</summary><ul>${players}</ul></details>` : ''}
+      <p class="aw-small">${window.HB.coachNote(st.model, 'אחרי פגישה עם עוזר המאמן (גם הוא Claude)')}</p>`;
+  }
+
   /* The coach's player profiles: how he sees each player and the team, from every match so far (rewritten every 15 matches). */
   function renderProfiles(squad) {
     const root = $('#coach-profiles');
@@ -323,6 +353,7 @@
     root.innerHTML = `${window.HB.coachByline()}
       <h3 class="cp-head">${esc(pr.headline)}</h3>
       <p class="aw-small">פרופיל אחרי ${fmt(pr.matches)} משחקים. ${esc(pr.sample || '')}</p>
+      ${identity(pr.identity, pts)}
       ${pts('המסקנות שלי', pr.conclusions, 'cp-conc')}
       <div class="cp-build">
         <div><h5>התקפה</h5><p>${esc(pr.build?.attack || '')}</p></div>
@@ -373,6 +404,7 @@
 
   function renderAwards(matches, squad) {
     renderPlan(squad);
+    renderStaff(squad);
     renderProfiles(squad);
     window.HB.__squad = squad;
     const awards = window.HB.buildAwards(matches);

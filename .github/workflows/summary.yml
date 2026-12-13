@@ -32,6 +32,10 @@ on:
         description: "Rewrite a summary that already exists"
         type: boolean
         default: false
+      profiles:
+        description: "Rewrite the coach's all-matches profile (team identity and players) now"
+        type: boolean
+        default: false
 
 # Nothing by default; the job below asks only for what it uses.
 permissions: {}
@@ -71,6 +75,7 @@ jobs:
           IGNORE_CAP: ${{ inputs.ignore_cap }}
           REDO: ${{ inputs.redo }}
           REDO_LAST: ${{ inputs.redo_last }}
+          PROFILES: ${{ inputs.profiles }}
         run: |
           args=()
           [ -n "$BLOCK" ] && args+=(--block "$BLOCK")
@@ -79,6 +84,7 @@ jobs:
           [ "$IGNORE_CAP" = "true" ] && args+=(--ignore-cap)
           [ "$REDO" = "true" ] && args+=(--redo)
           [ -n "$REDO_LAST" ] && args+=(--redo-last "$REDO_LAST")
+          [ "$PROFILES" = "true" ] && args+=(--profiles)
           node scripts/summary.mjs "${args[@]}"
 
       - name: Commit and republish

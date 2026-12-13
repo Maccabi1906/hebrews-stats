@@ -1111,3 +1111,7 @@ details > summary { min-block-size: 44px; display: flex; align-items: center; ga
 .pl-debate li p{margin:.15rem 0}
 .pl-who{font-weight:700;opacity:.8}
 .pl-disc h5{margin:.8rem 0 .3rem}
+
+/* Team identity block at the top of the coach's profile */
+.ti{display:grid;gap:.6rem;margin:.6rem 0 1rem;padding:.8rem;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.ti-head{margin:0;font-size:1.05rem}
