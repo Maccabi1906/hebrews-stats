@@ -169,3 +169,25 @@
   .ixr-cell > a { transition: none; }
 }
 @keyframes ixr-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- record tiles (owner, 2026-12-13: the record and who holds it, nothing more) ---------- */
+.ixr-grid:has(> .ixr-tile) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); align-items: stretch; }
+.ixr-tile { display: flex; flex-direction: column; gap: .45rem; padding: .9rem 1rem; }
+.ixr-tile__title { margin: 0; font-size: .86rem; font-weight: 600; color: var(--ix-text-2); }
+.ixr-tile__value { margin: 0; display: flex; align-items: baseline; gap: .4rem; }
+.ixr-tile__value .ixr-num { font-size: 2.1rem; line-height: 1; color: var(--ix-lime); }
+.ixr-tile__value span { font-size: .8rem; color: var(--ix-text-3); }
+.ixr-tile__who { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.ixr-tile__who .ixr-av { inline-size: 2rem; block-size: 2rem; flex: none; }
+.ixr-tile__avs { display: flex; flex: none; }
+.ixr-tile__avs .ixr-av + .ixr-av { margin-inline-start: -.6rem; }
+.ixr-tile__names { min-width: 0; font-weight: 700; font-size: .95rem; overflow-wrap: anywhere; }
+.ixr-tile__names small { font-weight: 500; color: var(--ix-text-3); }
+.ixr-tile__match, .ixr-tile .ixr-match--line { margin: 0; font-size: .78rem; color: var(--ix-text-3); display: flex; flex-wrap: wrap; gap: .25rem; }
+.ixr-tile__note { margin: 0; font-size: .74rem; color: var(--ix-text-3); }
+@media (max-width: 560px) {
+  .ixr-grid:has(> .ixr-tile) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .ixr-tile { padding: .75rem .8rem; }
+  .ixr-tile__value .ixr-num { font-size: 1.8rem; }
+  .ixr-tile .ixr-match--line .ixr-type, .ixr-tile .ixr-match--line .ixr-type + .ixr-dot, .ixr-tile .ixr-match--line .ixr-dot:last-of-type { display: none; }
+}

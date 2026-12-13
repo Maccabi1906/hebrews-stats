@@ -17,8 +17,6 @@
   'use strict';
 
   const VIEW = 'personal-records';
-  const RUNNERS = 5;      /* runners-up listed under the record */
-  const HOLDERS_SHOWN = 4; /* co-holders shown in full before "ועוד" */
   const HB = window.HB;
   const root = document.getElementById('ixr-root');
   if (!root || !HB || !window.HEBREWS_DATA || !window.HEBREWS_DATA.clubId) return;
@@ -104,46 +102,25 @@
       <span>מול <bdi>${esc(m.opponent.name)}</bdi></span><span class="ixr-dot" aria-hidden="true">·</span>${score(m)}<span class="ixr-dot" aria-hidden="true">·</span><span class="ixr-type is-${esc(m.type)}">${esc(typeLabel(m.type))}</span><span class="ixr-dot" aria-hidden="true">·</span><span>${esc(SHORT_DATE.format(new Date(m.timestamp * 1000)))}</span>
     </a>`;
 
-  /* ---------- one record card ---------- */
+  /* ---------- one record tile (owner, 2026-12-13: just the record and who holds it; the detail is in the per-player section) ---------- */
   function recordCard(cat, i) {
     const list = ranked(cat);
     if (!list.length) return '';
     const best = list[0].value;
     const holders = list.filter((r) => r.value === best);
-    const rest = list.slice(holders.length);
     const shared = holders.length > 1;
-
-    const holderRows = holders.slice(0, HOLDERS_SHOWN).map((r) => `<li class="ixr-holder">
-        ${avatar(r.tag, 'ixr-av')}
-        <div class="ixr-holder__text">${playerLink(r.tag)}${matchLink(r.match)}</div>
-      </li>`).join('');
-    const moreHolders = holders.length > HOLDERS_SHOWN ? `<p class="ixr-more">ועוד ${fmt(holders.length - HOLDERS_SHOWN)} ${plural(holders.length - HOLDERS_SHOWN, 'הופעה', 'הופעות')} עם אותו שיא</p>` : '';
-
-    /* Runners-up: shared ranks; a tie that runs past the cut-off is said. */
-    const shown = rest.slice(0, RUNNERS);
-    const cutValue = shown.length ? shown[shown.length - 1].value : null;
-    const beyond = cutValue === null ? 0 : rest.slice(RUNNERS).filter((r) => r.value === cutValue).length;
-    const rankOf = (r) => 1 + list.filter((x) => x.value > r.value).length;
-    const runnerRows = shown.map((r) => `<li class="ixr-runner">
-        <span class="ixr-runner__rank" aria-label="מקום ${rankOf(r)}">${rankOf(r)}</span>
-        <div class="ixr-runner__who">${playerLink(r.tag)}${matchLine(r.match)}</div>
-        <span class="ixr-runner__val"><b class="ixr-num">${esc(valueText(cat, r.value))}</b> <small>${esc(cat.unit(r.value))}</small></span>
-      </li>`).join('');
-
-    const scope = cat.comp ? `${fmt((counts.league || 0) + (counts.playoff || 0))} משחקי ליגה ופלייאוף` : `${fmt(matches.length)} משחקים`;
-    return `<article class="ixr-card" style="--i:${i}" aria-labelledby="ixr-c-${esc(cat.key)}">
-      <header class="ixr-card__head">
-        <h3 class="ixr-card__title" id="ixr-c-${esc(cat.key)}">${esc(cat.title)}</h3>
-        <span class="ixr-card__code" lang="en">${esc(cat.code)}</span>
-      </header>
-      <div class="ixr-card__body">
-        <p class="ixr-value"><b class="ixr-num">${esc(valueText(cat, best))}</b><span class="ixr-value__unit">${esc(cat.unit(best))} במשחק אחד</span>${shared ? `<span class="ixr-shared">שיא משותף ל-${fmt(holders.length)} ${plural(holders.length, 'הופעה', 'הופעות')}</span>` : ''}</p>
-        <ul class="ixr-holders">${holderRows}</ul>${moreHolders}
-        ${cat.note ? `<p class="ixr-note">${esc(cat.note)}</p>` : ''}
-        ${runnerRows ? `<p class="ixr-sub">הבאים בתור</p><ol class="ixr-runners">${runnerRows}</ol>` : ''}
-        ${beyond ? `<p class="ixr-more">ועוד ${fmt(beyond)} ${plural(beyond, 'הופעה', 'הופעות')} עם ${esc(valueText(cat, cutValue))} ${esc(cat.unit(cutValue))}</p>` : ''}
-      </div>
-      <p class="ixr-card__foot">מתוך ${esc(scope)} שמורים</p>
+    const one = holders[0];
+    const who = shared
+      ? `<div class="ixr-tile__who"><span class="ixr-tile__avs">${holders.slice(0, 3).map((r) => avatar(r.tag, 'ixr-av')).join('')}</span>
+          <span class="ixr-tile__names">${[...new Set(holders.map((r) => r.tag))].slice(0, 3).map(playerLink).join(', ')}${holders.length > 3 ? ` <small>ועוד ${fmt(holders.length - 3)}</small>` : ''}</span></div>
+         <p class="ixr-tile__match">שיא משותף ל-${fmt(holders.length)} ${plural(holders.length, 'הופעה', 'הופעות')}</p>`
+      : `<div class="ixr-tile__who">${avatar(one.tag, 'ixr-av')}<span class="ixr-tile__names">${playerLink(one.tag)}</span></div>
+         ${matchLine(one.match)}`;
+    return `<article class="ixr-card ixr-tile" style="--i:${i}" aria-labelledby="ixr-c-${esc(cat.key)}">
+      <h3 class="ixr-tile__title" id="ixr-c-${esc(cat.key)}">${esc(cat.title)}</h3>
+      <p class="ixr-tile__value"><b class="ixr-num">${esc(valueText(cat, best))}</b><span>${esc(cat.unit(best))}</span></p>
+      ${who}
+      ${cat.note ? `<p class="ixr-tile__note">${esc(cat.note)}</p>` : ''}
     </article>`;
   }
 
