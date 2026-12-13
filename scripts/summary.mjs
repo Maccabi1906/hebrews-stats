@@ -22,8 +22,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
-import { DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { PERSONA, DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
+import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, STAFF_EVERY, staffSheet, STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, STAFF_COACH_SYSTEM, StaffSchema, staffAgreements } from './assistant-coach.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -71,8 +72,9 @@ async function main() {
       return null;
     }
     let note = '';
-    /* A fresh random handful from the phrasebook for this item, the same across its retries. */
-    const phrases = phraseBlock();
+    /* A fresh random handful from the phrasebook for this item, the same across its retries, and the latest staff agreements. */
+    const phrases = phraseBlock() + staffAgreements(store);
+    let reviewed = false;
     for (let attempt = 1; ; attempt++) {
       const { data, usage } = await callClaude(client, { model: MODEL, effort: EFFORT, system, schema, prompt: prompt + phrases + note });
       store = addUsage(store, week, usage, MODEL);
@@ -82,8 +84,20 @@ async function main() {
       if (body) {
         unsupportedClaims(data, body).forEach((u) => bad.push(u));
         reviewChecks(data, body).forEach((u) => bad.push(u));
+        praiseCheck(data, body).forEach((u) => bad.push(u));
         const wrong = misattributedNumbers(data, body);
         wrong.forEach((w) => bad.push(`אצל ${w.name} כתבת ${w.numbers.join(', ')}, מספרים שמופיעים רק בנתונים של שחקן אחר. השתמש רק במספרים מהנתונים של השחקן עצמו (כולל הממוצע והגבוה ביותר של שאר השחקנים שבמספרים החריגים שלו), או ציין בשם את השחקן האחר`));
+      }
+      /* The assistant coach reads a draft that passed the code checks, once per item; the coach rewrites with his notes. */
+      if (body && !bad.length && !reviewed && attempt < 3) {
+        reviewed = true;
+        try {
+          const r = await callClaude(client, { model: MODEL, effort: 'medium', system: REVIEW_SYSTEM, schema: ReviewSchema, prompt: reviewPrompt(prompt, data) });
+          store = addUsage(store, week, r.usage, MODEL);
+          const notes = reviewNotes(r.data);
+          console.log(notes.length ? `Assistant coach: ${notes.length} notes` : 'Assistant coach: agreed');
+          bad.push(...notes);
+        } catch (error) { console.log(`::warning::Assistant coach review skipped: ${error.message}`); }
       }
       /* A second try with the problem named; after that the text is kept (and the warning shows in the log). */
       if (!bad.length || attempt >= 3) {
@@ -146,7 +160,11 @@ async function main() {
   const profileKey = String(Math.floor(matches.length / PROFILE_EVERY));
   const profileTodo = matches.length >= PROFILE_EVERY && (redo || !store.profiles?.[profileKey]);
 
-  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length && !dayTodo.length && !profileTodo) {
+  /* The coach and his assistant meet every STAFF_EVERY league and playoff matches. */
+  const staffKey = String(Math.floor(matches.length / STAFF_EVERY));
+  const staffTodo = !redoLast && matches.length >= STAFF_EVERY && (redo || !store.staff?.[staffKey]);
+
+  if (!blockTodo.length && !matchTodo.length && !standoutTodo.length && !dayTodo.length && !profileTodo && !staffTodo) {
     console.log('Nothing new to summarize');
     return;
   }
@@ -198,6 +216,18 @@ async function main() {
       if (result) store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length } };
       console.log(`Profiles after ${matches.length} matches done`);
     } catch (error) { fail('Profiles', error); }
+  }
+
+  if (staffTodo) {
+    const team = buildTeamMemory(HB, matches);
+    const prev = Object.entries(store.staff || {}).sort(([a], [b]) => Number(b) - Number(a))[0]?.[1];
+    const sheet = { ...staffSheet(HB, matches, store), 'זיכרון הקבוצה': team ? teamShown(team) : null, 'מה למדנו על הקבוצה': learnedFindings(), 'ההסכמות מהפגישה הקודמת': prev?.agreements || [] };
+    try {
+      const findings = await ask(STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, `נתוני ${STAFF_EVERY} המשחקים האחרונים:\n${JSON.stringify(sheet)}`);
+      const result = findings && await ask(STAFF_COACH_SYSTEM(PERSONA), StaffSchema, `נתוני ${STAFF_EVERY} המשחקים האחרונים:\n${JSON.stringify(sheet)}\n\nהממצאים של עוזר המאמן:\n${JSON.stringify(findings)}`);
+      if (result) store.staff = { ...(store.staff || {}), [staffKey]: { ...result, assistant: findings, key: staffKey, matches: matches.length } };
+      console.log(`Staff meeting after ${matches.length} matches done`);
+    } catch (error) { fail('Staff meeting', error); }
   }
 
   for (const d of dayTodo) {
