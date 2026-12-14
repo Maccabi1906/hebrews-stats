@@ -173,3 +173,101 @@
 .ixme-vs li.is-even .ixme-vs__t i { background: var(--ix-text-3); }
 .ixme-pick { max-block-size: calc(100dvh - 24px); overflow: auto; }
 .ixme-pick__ok { position: sticky; inset-block-end: 10px; z-index: 2; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
+
+/* ---------- the player card, the tabs and the "now" layer (2026-12-14) ---------- */
+.ixme-hero { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; padding: 18px; min-height: 0; }
+.ixme-pc { display: grid; gap: 4px; }
+.ixme-pc__top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.ixme-pc__r { margin: 0; display: grid; justify-items: start; line-height: 1; }
+.ixme-pc__r b { font-size: clamp(3.4rem, 15vw, 5rem); font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
+  background: linear-gradient(180deg, #fff 10%, var(--ix-lime) 120%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ixme-pc__r span { margin-top: 4px; font-size: var(--ix-fs-xs); color: var(--ix-text-2); font-weight: 700; }
+.ixme-pc__r em { margin-top: 8px; font-style: normal; font-weight: 800; font-size: var(--ix-fs-sm); padding: 3px 12px; border-radius: 999px; color: #04141a; background: var(--ix-cyan); }
+.ixme-pc__av { flex: none; inline-size: 128px; block-size: 128px; border-radius: 22px; object-fit: cover; border: 2px solid var(--ix-cyan);
+  box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.12), 0 0 30px var(--ix-cyan-glow); background: var(--ix-surface-3); }
+.ixme-pc__av--none { display: block; }
+.ixme-hero h2 { margin: 6px 0 0; font-size: clamp(1.9rem, 7vw, 2.6rem); line-height: 1.1; }
+.ixme-card__stats { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border-radius: 14px; overflow: hidden;
+  background: var(--ix-line-2); border: 1px solid var(--ix-line-2); }
+.ixme-card__stats li { display: grid; gap: 2px; padding: 10px 8px; text-align: center; background: rgba(8, 12, 18, 0.72); min-width: 0; }
+.ixme-card__stats b { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ixme-card__stats span { font-size: 12px; color: var(--ix-text-2); }
+.ixme-pc__n { margin: 6px 0 0; font-size: 12px; color: var(--ix-text-3); }
+.ixme-pulse { margin: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; font-weight: 700; line-height: 1.45;
+  border: 1px solid rgba(163, 230, 53, 0.4); background: rgba(163, 230, 53, 0.10); }
+.ixme-pulse svg { flex: none; inline-size: 22px; block-size: 22px; color: var(--ix-lime); }
+.ixme-pulse.is-flat { border-color: var(--ix-line-3); background: rgba(8, 12, 18, 0.6); } .ixme-pulse.is-flat svg { color: var(--ix-cyan); }
+.ixme-pulse.is-down { border-color: rgba(242, 193, 78, 0.45); background: rgba(242, 193, 78, 0.08); } .ixme-pulse.is-down svg { color: var(--ix-amber, #f2c14e); }
+.ixme-hero__a { margin: 0; }
+
+.ixme-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); }
+.ixme-tabs button { min-block-size: 44px; padding: 4px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--ix-text-2); font: inherit; font-size: var(--ix-fs-sm); font-weight: 700; cursor: pointer; line-height: 1.2; }
+.ixme-tabs button[aria-selected="true"] { background: var(--ix-cyan); color: #04141a; }
+.ixme-tabs button:focus-visible { outline: none; box-shadow: var(--ix-focus); }
+.ixme-panel { display: flex; flex-direction: column; gap: var(--ix-gap); }
+
+.ixme-lm { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); color: var(--ix-text) !important; text-decoration: none !important; }
+.ixme-lm__r { flex: none; display: grid; justify-items: center; min-inline-size: 78px; }
+.ixme-lm__r b { font-size: 2.4rem; font-weight: 900; line-height: 1; color: var(--ix-lime); font-variant-numeric: tabular-nums; }
+.ixme-lm__r small { font-size: 11px; color: var(--ix-text-3); margin-top: 3px; }
+.ixme-lm__m { min-width: 0; line-height: 1.5; }
+.ixme-lm__m .ixl-res { display: inline-grid; inline-size: 26px; height: 26px; vertical-align: middle; }
+.ixme-lm__m small { display: block; font-size: 12px; color: var(--ix-text-3); }
+.ixme-lm__m i { font-style: normal; font-weight: 700; } .ixme-lm__m i.is-up { color: var(--ix-lime); } .ixme-lm__m i.is-down { color: var(--ix-red); }
+.ixme-facts { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ixme-facts li { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
+.ixme-facts b { color: var(--ix-text); }
+.ixme-task { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(163, 230, 53, 0.45); background: linear-gradient(135deg, rgba(163, 230, 53, 0.12), rgba(34, 211, 238, 0.06)); }
+.ixme-task h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font-size: var(--ix-fs-sm); color: var(--ix-lime); }
+.ixme-task h4 svg { inline-size: 16px; block-size: 16px; }
+.ixme-task p { margin: 0; font-weight: 700; line-height: 1.55; }
+
+.ixme-lead { margin: 0 0 10px; font-weight: 800; font-size: 1.05rem; line-height: 1.45; }
+.ixme-race { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ixme-race li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); }
+.ixme-race li > span { color: var(--ix-text-3); font-weight: 800; }
+.ixme-race bdi { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ixme-race small { font-size: 11px; color: var(--ix-text-3); white-space: nowrap; }
+.ixme-race b { font-variant-numeric: tabular-nums; }
+.ixme-race li.is-me { border-color: var(--ix-cyan); background: rgba(34, 211, 238, 0.10); } .ixme-race li.is-me b { color: var(--ix-cyan); }
+
+.ixme-streaks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.ixme-streaks li { display: grid; gap: 2px; padding: 12px; border-radius: 12px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); }
+.ixme-streaks b { font-size: 2rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ix-text-2); }
+.ixme-streaks li.is-on { border-color: rgba(163, 230, 53, 0.45); } .ixme-streaks li.is-on b { color: var(--ix-lime); }
+.ixme-streaks span { font-size: var(--ix-fs-sm); font-weight: 700; line-height: 1.35; }
+.ixme-streaks small { font-size: 11px; color: var(--ix-text-3); }
+.ixme-bar { display: block; position: relative; height: 7px; border-radius: 4px; background: var(--ix-surface-3); overflow: hidden; }
+.ixme-bar i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: linear-gradient(90deg, var(--ix-cyan), var(--ix-lime)); }
+.ixme-stones { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ixme-stones li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; }
+.ixme-stones span { font-weight: 700; font-size: var(--ix-fs-sm); } .ixme-stones small { font-size: 11px; color: var(--ix-text-3); }
+.ixme-stones .ixme-bar { grid-column: 1 / -1; order: 3; }
+
+.ixme-goals--live li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+.ixme-goals--live .ixme-bar { grid-column: 1 / -1; } .ixme-goals--live small { grid-column: 1 / -1; font-size: 11px; color: var(--ix-text-3); }
+.ixme-fold { margin-top: 12px; } .ixme-fold summary { cursor: pointer; font-size: var(--ix-fs-sm); font-weight: 700; color: var(--ix-text-2); padding: 6px 0; }
+.ixme-fold[open] summary { margin-bottom: 6px; }
+
+.ixme-badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ixme-badges li { display: grid; gap: 2px; align-content: start; padding: 12px; border-radius: 12px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); }
+.ixme-badges b { font-size: 1.3rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ixme-badges span { font-weight: 800; font-size: var(--ix-fs-sm); } .ixme-badges small { font-size: 11px; line-height: 1.35; color: var(--ix-text-3); }
+.ixme-badges li.is-on { border-color: rgba(163, 230, 53, 0.45); background: linear-gradient(160deg, rgba(163, 230, 53, 0.12), transparent 70%), var(--ix-surface); } .ixme-badges li.is-on b { color: var(--ix-lime); }
+.ixme-badges li.is-off { opacity: 0.6; } .ixme-badges li.is-off b { font-size: 0.8rem; color: var(--ix-text-3); letter-spacing: 0.04em; }
+
+@media (min-width: 900px) {
+  .ixme-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 12px 28px; padding: 24px 28px; }
+  .ixme-pc { grid-row: 1 / span 2; }
+  .ixme-pc__av { inline-size: 168px; block-size: 168px; }
+  .ixme-tabs { max-inline-size: 640px; }
+}
+@media (max-width: 760px) {
+  .ixme-badges, .ixme-streaks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ixme-hero__a .ixme-btn { flex: 1 1 auto; justify-content: center; padding: 0 10px; }
+}
+@media (max-width: 380px) { .ixme-tabs button { font-size: 12px; } .ixme-pc__av { inline-size: 108px; block-size: 108px; } }
+.ixme-fold summary { display: flex; align-items: center; gap: 8px; list-style: none; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); }
+.ixme-fold summary::-webkit-details-marker { display: none; }
+.ixme-fold summary::after { content: "פתח"; margin-inline-start: auto; font-size: var(--ix-fs-xs); font-weight: 700; color: var(--ix-cyan); }
+.ixme-fold[open] summary::after { content: "סגור"; }

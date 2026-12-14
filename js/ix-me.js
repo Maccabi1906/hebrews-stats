@@ -29,6 +29,9 @@
     target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
     arrow: '<path d="M15 6l-6 6 6 6"/>',
     swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+    flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>',
+    fire: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .2 1.6 1 2.4 1.8 2.6C10.400 9 11 6 12 3z"/>',
+    cup: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7"/>',
   };
   const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
   const avatarUrl = (tag) => { const m = /src="([^"]+)"/.exec(HB().avatarHtml(tag) || ''); return m ? m[1] : null; };
@@ -39,6 +42,9 @@
   let radar = null;
   let range = 'all';
   let showAll = false;
+  const TAB_KEY = 'hb-me-tab';
+  const TABS = [['now', 'עכשיו'], ['progress', 'ההתקדמות שלי'], ['game', 'המשחק שלי'], ['wins', 'ההישגים שלי']];
+  let tab = (() => { try { const t = localStorage.getItem(TAB_KEY); return TABS.some(([k]) => k === t) ? t : 'now'; } catch (e) { return 'now'; } })();
   let current = null;
 
   function chosen() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
@@ -190,7 +196,86 @@
       scoredN: scoredIn.length, scoredPct: scoredIn.length >= 3 ? winPct(scoredIn, (x) => x.m.result === 'W') : null,
     };
 
-    return { tag, name, call: H.CALL_NAMES[tag] || null, avatar: avatarUrl(tag), me, rank, mine, ratings, last5, before, wins,
+    /* ---- the "now" layer: all counted from his own saved lines, newest first ---- */
+    const rawN = raw.slice().sort((a, b) => b.m.timestamp - a.m.timestamp);
+    const rate = (x) => H.toRating(H.performanceIndex(x.l, x.m).score);
+    /* what the coach told him after his last match that has a summary */
+    let talk = null;
+    for (const x of rawN.slice(0, 5)) {
+      const sm = (S.matches || {})[x.m.id];
+      const row = sm && (sm.players || []).find((q) => q.name === tag);
+      if (row) { talk = { x, row, rating: rate(x) }; break; }
+    }
+    /* streaks: how many matches in a row, counted back from the newest, and the longest ever */
+    const streak = (ok) => {
+      let cur = 0; while (cur < rawN.length && ok(rawN[cur])) cur += 1;
+      let best = 0; let run = 0;
+      rawN.forEach((x) => { run = ok(x) ? run + 1 : 0; best = Math.max(best, run); });
+      return { cur, best };
+    };
+    const streaks = [
+      { label: 'משחקים ברצף עם שער או בישול', ...streak((x) => (x.l.goals || 0) + (x.l.assists || 0) > 0) },
+      { label: 'משחקים ברצף בדירוג 7 ומעלה', ...streak((x) => rate(x) >= 7) },
+      { label: 'משחקים ברצף בלי הפסד כשאני משחק', ...streak((x) => x.m.result !== 'L') },
+    ];
+    /* next round numbers */
+    const tot = myRow ? myRow.totals : {};
+    const step = (v, by) => (Math.floor(v / by) + 1) * by;
+    const stone = (label, v, by) => { const to = step(v, by); return { label, v, to, left: to - v, from: to - by }; };
+    const stones = raw.length ? [
+      stone('שערים', tot.goals || 0, 10), stone('בישולים', tot.assists || 0, 10),
+      stone('משחקים', raw.length, 25), stone('כדורי עומק', tot.throughBalls || 0, 50),
+    ].sort((a, b) => (a.left / (a.to - a.from)) - (b.left / (b.to - b.from))).slice(0, 3) : [];
+    /* the running week: who leads, where I am (same weighted rating the week's standout is chosen by) */
+    const wk = aw.weeks[0] && !aw.weeks[0].done ? aw.weeks[0] : null;
+    let race = null;
+    if (wk && (wk.rows || []).length) {
+      const at = wk.rows.findIndex((r) => r.name === tag);
+      race = { key: wk.key, matches: wk.matches, rows: wk.rows.map((r) => ({ tag: r.name, name: H.displayName(r.name), rating: H.toRating(r.weighted), games: r.games })), at };
+    }
+    /* achievements: counted events, each with its rule */
+    const count = (ok) => rawN.filter(ok).length;
+    const badges = [
+      { name: 'שלושער', rule: '3 שערים ומעלה במשחק אחד', n: count((x) => (x.l.goals || 0) >= 3) },
+      { name: 'שלישיית בישולים', rule: '3 בישולים ומעלה במשחק אחד', n: count((x) => (x.l.assists || 0) >= 3) },
+      { name: 'משחק של 9', rule: 'דירוג 9 ומעלה במשחק', n: count((x) => rate(x) >= 9) },
+      { name: 'מפתח לכל דלת', rule: '7 כדורי עומק ומעלה במשחק אחד', n: count((x) => (x.l.throughBalls || 0) >= 7) },
+      { name: 'חומה', rule: '6 תיקולים וחטיפות ומעלה במשחק אחד', n: count((x) => (x.l.tacklesWon || 0) + (x.l.interceptions || 0) >= 6) },
+      { name: 'הכדור אצלי', rule: 'משחק של 80 דקות ומעלה עם איבוד אחד לכל היותר', n: count((x) => (x.l.secondsPlayed || 0) >= 4800 && (x.l.possessionLost || 0) <= 1) },
+      { name: 'מצטיין היום', rule: 'נבחרתי למצטיין של יום משחקים', n: daysWon.length },
+      { name: 'מצטיין השבוע', rule: 'נבחרתי למצטיין של שבוע שנגמר', n: weeksWon.length },
+      { name: 'רצף של 5', rule: '5 משחקים ברצף עם שער או בישול', n: streaks[0].best >= 5 ? 1 : 0, once: true },
+      { name: '25 משחקים', rule: '25 משחקי ליגה ופלייאוף שמורים', n: raw.length >= 25 ? 1 : 0, once: true },
+    ];
+    /* the coach's targets against the matches played since he set them (the same measures as scripts/period-goals.mjs) */
+    const p90 = (rows, f) => { const sec = rows.reduce((n, x) => n + (x.l.secondsPlayed || 0), 0); return sec ? (rows.reduce((n, x) => n + f(x.l), 0) / sec) * 5400 : null; };
+    const READ = {
+      'דירוג ביצוע ממוצע': (rows) => (rows.length ? H.toRating(rows.reduce((n, x) => n + H.performanceIndex(x.l, x.m).score, 0) / rows.length) : null),
+      'ניצול מצבים (אחוז השערים מתוך הבעיטות)': (rows) => { const sh = rows.reduce((n, x) => n + (x.l.shots || 0), 0); return sh >= 8 ? (rows.reduce((n, x) => n + (x.l.goals || 0), 0) / sh) * 100 : null; },
+      'שערים ל-90 דקות': (rows) => p90(rows, (l) => l.goals || 0),
+      'בישולים ובישולים שניים ל-90 דקות': (rows) => p90(rows, (l) => (l.assists || 0) + (l.secondAssists || 0)),
+      'כדורי עומק ל-90 דקות': (rows) => p90(rows, (l) => l.throughBalls || 0),
+      'תיקולים, חטיפות וזכיות בכדור ל-90 דקות': (rows) => p90(rows, (l) => (l.tacklesWon || 0) + (l.interceptions || 0) + (l.possessionWon || 0)),
+      'איבודים ל-90 דקות': (rows) => p90(rows, (l) => l.possessionLost || 0),
+      'איבודים בחלק ההגנתי שלנו ל-90 דקות': (rows) => p90(rows, (l) => l.lostDef || 0),
+    };
+    const DOWN = ['איבודים ל-90 דקות', 'איבודים בחלק ההגנתי שלנו ל-90 דקות'];
+    const oldest = all.slice().sort((a, b) => a.timestamp - b.timestamp);
+    const sinceIds = new Set(oldest.slice(profile ? profile.matches || 0 : 0).map((m) => String(m.id)));
+    const sinceRows = raw.filter((x) => sinceIds.has(String(x.m.id)));
+    const targets = ((prof && prof.goals) || []).map((g) => {
+      const read = READ[g.measure];
+      const v = read && sinceRows.length ? read(sinceRows) : null;
+      const now = v === null ? null : (g.measure.includes('אחוז') ? Math.round(v) : Math.round(v * 10) / 10);
+      const down = DOWN.includes(g.measure);
+      const span = Math.abs(g.target - g.from) || 1;
+      const done = now === null ? null : (down ? now <= g.target : now >= g.target);
+      const part = now === null ? 0 : Math.max(0, Math.min(1, (down ? g.from - now : now - g.from) / span));
+      return { ...g, now, down, done, part, n: sinceRows.length };
+    });
+
+    return { talk, streaks, stones, race, badges, targets, rawN, tot,
+      tag, name, call: H.CALL_NAMES[tag] || null, avatar: avatarUrl(tag), me, rank, mine, ratings, last5, before, wins,
       prof, role, profile, goalCheck, daysWon, weeksWon, bests, myRow, teamCount: (M.players || []).length,
       seasons, minutes, mainRole, perf, changes, contrib, games: raw.length };
   }
@@ -259,50 +344,115 @@
   }
 
   /* ---------- sections ---------- */
-  const card = (id, ic, title, body, more = '') => `<section class="ixl-card ixme-card ixme-${id}" aria-labelledby="ixme-${id}-h">
+  const card = (id, ic, title, body, more = '') => `<section class="ixl-card ixme-card ixme-s-${id}" aria-labelledby="ixme-${id}-h">
     <header class="ixl-card__h"><h3 id="ixme-${id}-h">${icon(ic)} ${title}</h3>${more}</header>${body}</section>`;
   const empty = (t) => `<p class="ixme-empty">${esc(t)}</p>`;
 
+  /* One plain line that says where he stands right now, picked from his own numbers (first rule that holds). */
+  function pulse(D) {
+    const f = D.last5.length >= 3 ? avg(D.last5) : null;
+    const prev = D.before.length >= 3 ? avg(D.before) : null;
+    const last = D.rawN[0] ? HB().toRating(HB().performanceIndex(D.rawN[0].l, D.rawN[0].m).score) : null;
+    const ga = D.streaks[0].cur;
+    if (last !== null && last >= 9) return { cls: 'up', text: `משחק ענק: ${fmt1(last)} בדירוג במשחק האחרון שלך.` };
+    if (ga >= 3) return { cls: 'up', text: `${ga} משחקים ברצף עם שער או בישול. תמשיך ככה.` };
+    if (f !== null && prev !== null && f - prev >= 0.5) return { cls: 'up', text: `אתה בעלייה: ${fmt1(f)} בחמשת המשחקים האחרונים, מול ${fmt1(prev)} לפני כן.` };
+    if (D.rank === 1 && D.teamCount > 1) return { cls: 'up', text: 'אתה מוביל את הקבוצה בדירוג שלנו.' };
+    if (f !== null && prev !== null && prev - f >= 0.5) return { cls: 'down', text: `חמשת המשחקים האחרונים מתחת לרמה שלך: ${fmt1(f)} מול ${fmt1(prev)}. המשחק הבא הוא ההזדמנות לחזור.` };
+    if (f !== null) return { cls: 'flat', text: `הדירוג שלך יציב: ${fmt1(f)} בחמשת המשחקים האחרונים.` };
+    return null;
+  }
+
+  /* The player card: the rating big, who he is, and six counted numbers. */
   function hero(D) {
-    const pos = D.me ? D.me.pos : (D.myRow ? HB().posLabel(D.myRow.pos) : '');
+    const pos = D.mainRole ? HB().posLabel(D.mainRole) : (D.me ? D.me.pos : '');
+    const t = D.tot || {};
+    const passPct = t.passattempts ? Math.round((100 * (t.passesmade || 0)) / t.passattempts) : null;
+    const cell = (v, l) => `<li><b>${v}</b><span>${l}</span></li>`;
+    const pl = pulse(D);
+    const stats = D.games ? `<ul class="ixme-card__stats" aria-label="המספרים שלי בכל משחקי הליגה והפלייאוף השמורים">
+        ${cell(D.games, 'משחקים')}${cell(t.goals ?? 0, 'שערים')}${cell(t.assists ?? 0, 'בישולים')}
+        ${cell(t.throughBalls ?? 0, 'כדורי עומק')}${cell((t.tacklesmade ?? 0) + (t.interceptions ?? 0), 'תיקולים וחטיפות')}${cell(passPct === null ? '—' : `${passPct}%`, 'דיוק מסירות')}
+      </ul>` : '';
     return `<section class="ixme-hero" aria-labelledby="ixme-hello">
       <div class="ixme-hero__bg" aria-hidden="true"></div>
-      ${D.avatar ? `<img class="ixme-hero__av" src="${D.avatar}" width="256" height="256" alt="">` : '<span class="ixme-hero__av ixme-hero__av--none" aria-hidden="true"></span>'}
-      <div class="ixme-hero__t">
+      <div class="ixme-pc">
+        <div class="ixme-pc__top">
+          <p class="ixme-pc__r">${D.me ? `<b>${fmt1(D.me.rating)}</b><span>הדירוג שלי</span>` : '<b>—</b><span>עוד אין דירוג</span>'}${pos ? `<em>${esc(pos)}</em>` : ''}</p>
+          ${D.avatar ? `<img class="ixme-pc__av" src="${D.avatar}" width="256" height="256" alt="">` : '<span class="ixme-pc__av ixme-pc__av--none" aria-hidden="true"></span>'}
+        </div>
         <p class="ixme-hero__k" lang="en">HEBREWS / MY ZONE</p>
-        <h2 id="ixme-hello">שלום ${esc(D.call || D.name)}</h2>
-        <p class="ixme-hero__s"><bdi lang="en">${esc(D.name)}</bdi> · The Hebrews</p>
-        <ul class="ixme-hero__chips">
-          ${D.seasons.length ? `<li>עונה ${D.seasons[0]}</li>` : ''}
-          ${pos ? `<li>${esc(pos)}</li>` : ''}
-          ${D.me ? `<li>הדירוג שלי <b>${fmt1(D.me.rating)}</b></li>` : ''}
-          ${D.rank ? `<li>מקום ${D.rank} מתוך ${D.teamCount} בקבוצה</li>` : ''}
-        </ul>
-        <p class="ixme-hero__a">
-          <button type="button" class="ixme-btn ixme-btn--main" data-player="${esc(D.tag)}">${icon('user')} לפרופיל המלא</button>
-          <a class="ixme-btn" href="#home" data-ix-go="home">${icon('bars')} לסקירת הקבוצה</a>
-          <button type="button" class="ixme-btn" data-me-switch>${icon('swap')} החלפת שחקן</button>
-        </p>
+        <h2 id="ixme-hello">${esc(D.call || D.name)}</h2>
+        <p class="ixme-hero__s"><bdi lang="en">${esc(D.name)}</bdi> · The Hebrews${D.seasons.length ? ` · עונה ${D.seasons[0]}` : ''}${D.rank ? ` · מקום ${D.rank} מתוך ${D.teamCount} בקבוצה` : ''}</p>
+        ${stats}
+        ${D.games ? `<p class="ixme-pc__n">בכל ${D.games} משחקי הליגה והפלייאוף השמורים שלי, ${D.minutes.toLocaleString('he-IL')} דקות.</p>` : ''}
       </div>
+      ${pl ? `<p class="ixme-pulse is-${pl.cls}">${icon(pl.cls === 'down' ? 'flag' : 'fire')}<span>${esc(pl.text)}</span></p>` : ''}
+      <p class="ixme-hero__a">
+        <button type="button" class="ixme-btn ixme-btn--main" data-player="${esc(D.tag)}">${icon('user')} הפרופיל המלא</button>
+        <a class="ixme-btn" href="#home" data-ix-go="home">${icon('bars')} הקבוצה</a>
+        <button type="button" class="ixme-btn" data-me-switch>${icon('swap')} החלפת שחקן</button>
+      </p>
     </section>`;
   }
 
-  function kpis(D) {
-    if (!D.me) return card('kpi', 'pulse', 'המספרים שלי', empty('עוד אין לך משחקי ליגה או פלייאוף שמורים. אחרי המשחק הראשון יופיעו כאן הדירוג, הכושר והמקום שלך בקבוצה.'));
-    const form = D.last5.length ? avg(D.last5) : null;
-    const prev = D.before.length >= 3 ? avg(D.before) : null;
-    const diff = form !== null && prev !== null ? form - prev : null;
-    const tile = (v, unit, label, scope, d = '') => `<div class="ixme-kpi"><p class="ixme-kpi__v">${v}<small>${unit}</small></p><p class="ixme-kpi__l">${label}</p>${d}<p class="ixme-kpi__s">${esc(scope)}</p></div>`;
-    const dHtml = diff === null ? '' : `<p class="ixme-kpi__d ${Math.abs(diff) < 0.5 ? 'is-flat' : diff > 0 ? 'is-up' : 'is-down'}"><bdi dir="ltr">${diff > 0 ? '+' : diff < 0 ? '−' : ''}${fmt1(Math.abs(diff))}</bdi> מול המשחקים שלפני</p>`;
-    const g = D.myRow ? D.myRow.totals : {};
-    return card('kpi', 'pulse', 'המספרים שלי', `<div class="ixme-kpis">
-      ${tile(fmt1(D.me.rating), '/10', 'הדירוג שלי', `ממוצע בכל ${D.me.games} משחקי הליגה והפלייאוף שלי`)}
-      ${tile(fmt1(form), '/10', 'כושר', `ממוצע ב-${D.last5.length} המשחקים האחרונים שלי`, dHtml)}
-      ${tile(D.me.games, '', 'משחקים', `${D.minutes.toLocaleString('he-IL')} דקות משחק, ליגה ופלייאוף`)}
-      ${tile(g.goals ?? 0, '', 'שערים', `ב-${D.me.games} משחקים`)}
-      ${tile(g.assists ?? 0, '', 'בישולים', `ב-${D.me.games} משחקים`)}
-      ${tile(D.rank, `/${D.teamCount}`, 'מקום בקבוצה', 'לפי הדירוג שלנו, משוקלל לפי מספר המשחקים')}
-    </div>`);
+  /* ---------- "עכשיו": the last match, the coach's task, the race, streaks, the next round numbers ---------- */
+  function lastCard(D) {
+    const x = D.rawN[0];
+    if (!x) return card('last', 'cal', 'המשחק האחרון שלי', empty('עוד אין לך משחקי ליגה או פלייאוף שמורים. אחרי המשחק הראשון הכל יופיע כאן.'));
+    const H = HB();
+    const r = H.toRating(H.performanceIndex(x.l, x.m).score);
+    const mean = D.me ? D.me.rating : null;
+    const d = mean !== null ? r - mean : null;
+    const res = RESULT[x.m.result];
+    const facts = [[x.l.goals, 'שערים'], [x.l.assists, 'בישולים'], [x.l.throughBalls, 'כדורי עומק'], [(x.l.tacklesWon || 0) + (x.l.interceptions || 0), 'תיקולים וחטיפות']].filter(([v]) => v > 0).slice(0, 3);
+    const T = D.talk && String(D.talk.x.m.id) === String(x.m.id) ? D.talk.row : null;
+    /* A text written before the rating method changed can name the old rating: say so, next to the rating of today. */
+    const old = T && /דירוג/.test(T.verdict || '') && ((T.verdict || '').match(/\d+\.\d/g) || []).some((n) => Math.abs(Number(n) - r) >= 0.05) && !((T.verdict || '').match(/\d+\.\d/g) || []).some((n) => Math.abs(Number(n) - r) < 0.05);
+    return card('last', 'cal', 'המשחק האחרון שלי', `
+      <a class="ixme-lm" href="#match-${x.m.id}" data-open-match="${x.m.id}">
+        <span class="ixme-lm__r"><b>${fmt1(r)}</b><small>הדירוג שלי</small></span>
+        <span class="ixme-lm__m"><span class="ixl-res is-${res.cls}">${res.short}</span> <b dir="ltr">${x.m.gf} - ${x.m.ga}</b> מול <bdi lang="en">${esc(x.m.opponent.name)}</bdi>
+          <small>${esc(H.formatDate(x.m.timestamp))} · ${esc(H.posLabel(H.roleOf(x.l)))}${d === null ? '' : Math.abs(d) < 0.05 ? ' · <i class="is-flat">בדיוק הממוצע שלי</i>' : ` · <i class="${Math.abs(d) < 0.3 ? 'is-flat' : d > 0 ? 'is-up' : 'is-down'}"><bdi dir="ltr">${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}</bdi> מול הממוצע שלי</i>`}</small></span>
+      </a>
+      ${facts.length ? `<ul class="ixme-facts">${facts.map(([v, l]) => `<li><b>${v}</b> ${l}</li>`).join('')}</ul>` : ''}
+      ${T ? `<blockquote class="ixme-quote">${esc(T.verdict || '')}</blockquote>
+        ${T.recommendation ? `<div class="ixme-task"><h4>${icon('target')} המשימה שלי למשחק הבא</h4><p>${esc(T.recommendation)}</p></div>` : ''}
+        <p class="ixme-src">${esc(H.COACH.name)} אחרי המשחק · נכתב על ידי Claude בדמות המאמן${old ? ` · הטקסט נכתב לפני שעודכנה שיטת הדירוג. הדירוג שלי במשחק הזה היום: ${fmt1(r)}` : ''}</p>` : '<p class="ixme-note">המאמן עוד לא כתב על המשחק הזה. הסיכום מגיע זמן קצר אחרי שהמשחק נכנס.</p>'}`);
+  }
+
+  function raceCard(D) {
+    const R = D.race;
+    const d = (k) => HB().formatDate(Date.parse(`${k}T12:00:00Z`) / 1000).split(',')[0];
+    if (!R) return card('race', 'cup', 'המרוץ למצטיין השבוע', empty('השבוע עוד לא שוחקו משחקי ליגה או פלייאוף. המרוץ נפתח עם המשחק הראשון של השבוע, ביום ראשון.'));
+    const lead = R.rows[0];
+    const me = R.at >= 0 ? R.rows[R.at] : null;
+    const line = !me ? 'עוד לא שיחקת השבוע. כל משחק מכניס אותך למרוץ.'
+      : R.at === 0 ? (R.rows[1] ? `אתה מוביל את השבוע, ${fmt1(me.rating - R.rows[1].rating)} לפני ${R.rows[1].name}.` : 'אתה מוביל את השבוע.')
+      : `אתה במקום ${R.at + 1}, ${fmt1(lead.rating - me.rating)} מאחורי ${lead.name}.`;
+    return card('race', 'cup', 'המרוץ למצטיין השבוע', `<p class="ixme-lead">${esc(line)}</p>
+      <ol class="ixme-race">${R.rows.map((r, i) => `<li class="${r.tag === D.tag ? 'is-me' : ''}"><span>${i + 1}</span><bdi lang="en">${esc(r.name)}</bdi><small>${r.games} משחקים</small><b>${fmt1(r.rating)}</b></li>`).join('')}</ol>
+      <p class="ixme-note">השבוע שהתחיל ב-${esc(d(R.key))}, ${R.matches} משחקים עד עכשיו. הדירוג משוקלל לפי מספר המשחקים, כמו בבחירת המצטיין. המצטיין נבחר ביום ראשון ב-02:00.</p>`, '<a class="ixl-more" href="#awards">למצטיינים ' + icon('arrow') + '</a>');
+  }
+
+  function streakCard(D) {
+    if (!D.games) return '';
+    const live = D.streaks.filter((x) => x.cur >= 2);
+    const rows = (live.length ? live : D.streaks).map((x) => `<li class="${x.cur >= 2 ? 'is-on' : ''}"><b>${x.cur}</b><span>${x.label}</span><small>${x.cur && x.cur >= x.best ? 'זה השיא שלך' : `השיא שלך: ${x.best}`}</small></li>`).join('');
+    const stones = D.stones.map((x) => `<li><span>${x.left === 1 ? `עוד אחד ל-${x.to} ${x.label}` : `עוד ${x.left} ל-${x.to} ${x.label}`}</span>
+      <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round(((x.v - x.from) / (x.to - x.from)) * 100)}%"></i></i><small>יש לך ${x.v}</small></li>`).join('');
+    return card('streak', 'fire', 'הרצפים שלי', `<ul class="ixme-streaks">${rows}</ul>
+      ${live.length ? '' : '<p class="ixme-note">אין רצף פעיל כרגע. רצף מתחיל משני משחקים.</p>'}
+      ${stones ? `<h4 class="ixme-h4">היעד העגול הבא</h4><ul class="ixme-stones">${stones}</ul>` : ''}
+      <p class="ixme-note">נספר מהמשחק האחרון שלי אחורה, במשחקי הליגה והפלייאוף השמורים.</p>`);
+  }
+
+  function badgeCard(D) {
+    if (!D.games) return '';
+    const got = D.badges.filter((b) => b.n > 0).length;
+    return card('badges', 'medal', 'ההישגים שלי', `<p class="ixme-lead">${got} מתוך ${D.badges.length} הישגים נפתחו.</p>
+      <ul class="ixme-badges">${D.badges.map((b) => `<li class="${b.n > 0 ? 'is-on' : 'is-off'}"><b>${b.n > 0 ? (b.once ? '✓' : `×${b.n}`) : 'נעול'}</b><span>${b.name}</span><small>${b.rule}</small></li>`).join('')}</ul>
+      <p class="ixme-note">כל הישג נספר מהמשחקים השמורים שלי, ליגה ופלייאוף. המספר הוא כמה פעמים עשיתי את זה.</p>`);
   }
 
   function trend(D) {
@@ -328,10 +478,15 @@
 
   function goals(D) {
     const p = D.prof;
-    const now = p && p.goals && p.goals.length ? `<h4 class="ixme-h4">היעדים שלי עד ההערכה הבאה</h4><ul class="ixme-goals">${p.goals.map((g) => `<li><span>${esc(g.measure)}</span><b>מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-<bdi dir="ltr">${esc(g.target)}</bdi></b></li>`).join('')}</ul>${p.trend ? `<p class="ixme-trendtxt">${esc(p.trend)}</p>` : ''}` : '';
-    const chk = D.goalCheck && D.goalCheck.length ? `<h4 class="ixme-h4">היעדים הקודמים</h4><ul class="ixme-goals">${D.goalCheck.map((g) => `<li class="${g['תוצאה'] === 'הושג' ? 'is-ok' : 'is-no'}"><span>${esc(g['מדד'])}</span><b>יעד <bdi dir="ltr">${esc(g['יעד'])}</bdi>, בפועל <bdi dir="ltr">${esc(g['בפועל'])}</bdi> · ${esc(g['תוצאה'])}</b></li>`).join('')}</ul><p class="ixme-note">נבדק על ${esc(D.goalCheck[0]['משחקים מאז'] ?? '')} המשחקים שלי מאז ההערכה הקודמת.</p>` : '';
-    if (!now && !chk) return card('goals', 'target', 'היעדים שלי', empty('עוד אין לך יעדים מהמאמן. הם נקבעים בפרופיל, כל 15 משחקים.'));
-    return card('goals', 'target', 'היעדים שלי', now + chk);
+    const one = (g) => {
+      const state = g.now === null ? `עוד אין לי משחקים מאז שהיעד נקבע` : g.done ? `עומד ביעד: ${g.now} ב-${g.n} המשחקים שלי מאז` : `עכשיו ${g.now}, ב-${g.n} המשחקים שלי מאז`;
+      return `<li class="${g.done ? 'is-ok' : ''}"><span>${esc(g.measure)}</span><b>מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-<bdi dir="ltr">${esc(g.target)}</bdi></b>
+        <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round((g.done ? 1 : g.part) * 100)}%"></i></i><small>${state}${g.down ? ' (פחות זה טוב)' : ''}</small></li>`;
+    };
+    const now = D.targets.length ? `<h4 class="ixme-h4">היעדים שלי עד ההערכה הבאה</h4><ul class="ixme-goals ixme-goals--live">${D.targets.map(one).join('')}</ul>${p.trend ? `<p class="ixme-trendtxt">${esc(p.trend)}</p>` : ''}` : '';
+    const chk = D.goalCheck && D.goalCheck.length ? `<details class="ixme-fold"><summary>היעדים הקודמים שלי</summary><ul class="ixme-goals">${D.goalCheck.map((g) => `<li class="${g['תוצאה'] === 'הושג' ? 'is-ok' : 'is-no'}"><span>${esc(g['מדד'])}</span><b>יעד <bdi dir="ltr">${esc(g['יעד'])}</bdi>, בפועל <bdi dir="ltr">${esc(g['בפועל'])}</bdi> · ${esc(g['תוצאה'])}</b></li>`).join('')}</ul><p class="ixme-note">נבדק על ${esc(D.goalCheck[0]['משחקים מאז'] ?? '')} המשחקים שלי מאז ההערכה הקודמת.</p></details>` : '';
+    if (!now && !chk) return card('goals', 'target', 'היעדים שלי מאבי', empty('עוד אין לך יעדים מהמאמן. הם נקבעים בפרופיל, כל 15 משחקים.'));
+    return card('goals', 'target', 'היעדים שלי מאבי', `${now}${chk}<p class="ixme-note">המאמן קובע יעדים כל 15 משחקים. הפס מראה כמה מהדרך עברתי במשחקים שמאז.</p>`);
   }
 
   function matches(D) {
@@ -449,14 +604,22 @@
       return;
     }
     const D = build(tag);
-    /* The four questions (where I stand, how I develop, strengths and weaknesses, what I give the team), in that order. */
-    root.innerHTML = `<div class="ixme wrap">${hero(D)}${kpis(D)}
-      <div class="ixme-grid">${form(D)}${trend(D)}</div>
-      ${perfCard(D)}
-      <div class="ixme-grid">${coach(D)}${changesCard(D)}</div>
-      <div class="ixme-grid">${goals(D)}${contribCard(D)}</div>
-      <div class="ixme-grid">${matches(D)}${bests(D)}</div>
-      ${awards(D)}</div>`;
+    /* A card and four tabs instead of one long page (owner: fast tabs, no long scroll). "עכשיו" is what gives drive today;
+       the other three answer how I develop, what my game is, and what I have achieved. */
+    const PANELS = {
+      now: () => `${lastCard(D)}<div class="ixme-grid">${goals(D)}${raceCard(D)}</div>${streakCard(D)}`,
+      progress: () => `<div class="ixme-grid">${form(D)}${trend(D)}</div>${changesCard(D)}`,
+      game: () => `${perfCard(D)}<div class="ixme-grid">${coach(D)}${contribCard(D)}</div>`,
+      wins: () => `${badgeCard(D)}<div class="ixme-grid">${bests(D)}${awards(D)}</div>${matches(D)}`,
+    };
+    if (!D.games) {
+      root.innerHTML = `<div class="ixme wrap">${hero(D)}${card('last', 'cal', 'עוד אין לי משחקים שמורים', empty('אחרי משחק הליגה או הפלייאוף הראשון שלך יופיעו כאן הדירוג, המשימה מהמאמן, היעדים, הרצפים וההישגים שלך.'))}</div>`;
+      current = D; chart = null; radar = null;
+      return;
+    }
+    root.innerHTML = `<div class="ixme wrap">${hero(D)}
+      <div class="ixme-tabs" role="tablist" aria-label="האזור האישי">${TABS.map(([k, t]) => `<button type="button" role="tab" id="ixme-tab-${k}" aria-selected="${tab === k}" data-me-tab="${k}">${t}</button>`).join('')}</div>
+      <div class="ixme-panel" role="tabpanel" aria-labelledby="ixme-tab-${tab}">${PANELS[tab]()}</div></div>`;
     chart = null; radar = null;
     current = D;
     requestAnimationFrame(() => { drawChart(D); drawRadar(D); });
@@ -530,6 +693,15 @@
     render();
     root.addEventListener('click', (e) => {
       if (e.target.closest('[data-me-switch]')) { picker(false); return; }
+      const tb = e.target.closest('[data-me-tab]');
+      if (tb) {
+        tab = tb.dataset.meTab;
+        try { localStorage.setItem(TAB_KEY, tab); } catch (err) { /* private mode: the tab is kept for this visit only */ }
+        const y = window.scrollY;
+        render();
+        window.scrollTo(0, y);
+        return;
+      }
       const r = e.target.closest('[data-me-range]');
       if (r && current) {
         range = r.dataset.meRange;
