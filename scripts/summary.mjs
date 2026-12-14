@@ -168,6 +168,8 @@ async function main() {
      17 calls on a 17-match day), and again only if a late match joins the day or the winner changes. */
   const nowS = Math.floor(Date.now() / 1000);
   const dayIsOver = (d) => dayOver(d.key, Math.max(...matches.filter((m) => HB.dayOf(m) === d.key).map((m) => m.timestamp)), nowS);
+  /* --redo-last rewrites the day texts only of the days those matches belong to (owner asked for "today's matches"), not older days or the week. */
+  const redoDays = new Set(redoLast ? newestFirst.slice(0, redoLast).map((m) => HB.dayOf(m)) : []);
   const standoutTodo = [...awards.days.slice(0, 2).filter(dayIsOver).map((d) => ['day', d]), ['week', awards.weeks.find((w) => w.done)]]
     .filter(([, period]) => period?.winner)
     .map(([kind, period]) => ({ kind, period, id: `${kind}:${period.key}` }))
@@ -176,7 +178,7 @@ async function main() {
       /* The store keeps the FIFA name (writeStore runs withDisplayNames on every field but `name`), the awards the gamertag:
          compare both, or every run rewrote the day and week standout texts for nothing. */
       const sameWinner = cur && (cur.winner === period.winner.name || cur.winner === withDisplayNames(period.winner.name));
-      if (redo || redoLast || !cur || !sameWinner) return true;
+      if (redo || (kind === 'day' && redoDays.has(period.key)) || !cur || !sameWinner) return true;
       if (cur.matches === period.matches) return false;
       /* A finished day is rewritten only when a late match joined it. A week is rewritten at most once per gaming day. */
       const dayOf = (ms) => HB.gamingDay(Math.floor(ms / 1000));
@@ -189,7 +191,7 @@ async function main() {
     const games = matches.filter((m) => HB.dayOf(m) === d.key);
     const over = dayOver(d.key, Math.max(...games.map((m) => m.timestamp)), nowS);
     const cur = store.days?.[d.key];
-    return games.length >= 2 && over && (redo || redoLast || !cur || cur.matches !== games.length);
+    return games.length >= 2 && over && (redo || redoDays.has(d.key) || !cur || cur.matches !== games.length);
   });
 
   /* The coach's player profiles: once every 15 matches (league and playoff), from all of them. */
