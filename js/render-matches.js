@@ -101,14 +101,14 @@
       ${s.keep || s.fix ? `<div class="ms-keepfix">${s.keep ? `<p><b>לשמר:</b> ${esc(s.keep)}</p>` : ''}${s.fix ? `<p><b>לתקן:</b> ${esc(s.fix)}</p>` : ''}</div>` : ''}
       ${s.factors?.length ? `<table class="ms-factors"><thead><tr><th scope="col">מה הכריע</th><th scope="col">אנחנו</th><th scope="col">היריבה</th></tr></thead>
         <tbody>${s.factors.map((f) => `<tr><th scope="row">${esc(f.label)}</th><td><bdi>${esc(f.ours)}</bdi></td><td><bdi>${esc(f.theirs)}</bdi></td></tr>`).join('')}</tbody></table>` : ''}
-      <div class="ms-players">${(s.players || []).map((p) => `<article class="ms-player">
+      ${(s.players || []).length ? `<details class="m-fold"><summary>מה המאמן אמר לכל שחקן</summary><div class="ms-players m-fold__body">${(s.players || []).map((p) => `<article class="ms-player">
         <h5><bdi>${esc(window.HB.displayName(p.name))}</bdi>${ratingOf(p.name) !== null ? ` <span class="ms-rating" data-tip="דירוג הביצוע במשחק, מ-1 עד 10">${ratingOf(p.name).toLocaleString('he-IL', { minimumFractionDigits: 1 })}</span>` : ''}</h5>
         <p>${esc(p.verdict)}</p>
         ${list('ms-plus', 'טוב', p.positives)}
         ${list('ms-minus', 'ביקורת', p.critique)}
         ${p.recommendation ? `<p class="ms-rec"><b>המלצה:</b> ${esc(p.recommendation)}</p>` : ''}
         ${p.spark ? `<p class="ms-spark">${esc(p.spark)}</p>` : ''}
-      </article>`).join('')}</div>
+      </article>`).join('')}</div></details>` : ''}
       <p class="ms-note">${window.HB.coachNote(s.model, 'מתוך נתוני המשחק בלבד')}</p>
     </section>`;
   }
@@ -127,13 +127,7 @@
           <span class="m-when"><time datetime="${new Date(m.timestamp * 1000).toISOString()}">${formatDate(m.timestamp)}</time><small>${timeAgo(m.timestamp)}</small></span>
           <span class="m-motm">${(window.HEBREWS_SUMMARIES?.matches || {})[m.id] ? '<span class="ms-badge">סיכום</span> ' : ''}${m.motm ? `<span class="motm">★</span> <bdi>${esc(window.HB.displayName(m.motm.name))}</bdi>` : ''}</span>
         </summary>
-        <div class="box">
-          ${matchSummary(m)}
-          ${compareBars(m)}
-          ${groupTabs(m.id)}
-          <div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>
-          <p class="table-hint">לחצו על שורה כדי לסמן שחקן. הסימון נשמר בכל הטבלאות, ושם השחקן נשאר במקום בזמן גלילה לצד.</p>
-        </div>
+        <div class="box">${matchBoxHtml(m)}</div>
       </details>
     </li>`;
   }
@@ -211,12 +205,14 @@
       const btn = e.target.closest('[data-type]');
       if (!btn) return;
       tabRoot.querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      setView('all');
       renderMatchList(matches, btn.dataset.type);
       renderDayChips(matches);
     });
     $('#match-days').addEventListener('click', (e) => {
       const b = e.target.closest('[data-day]');
       if (!b || b.disabled) return;
+      setView('all');
       renderMatchList(matches, filter.type, b.dataset.day);
       renderDayChips(matches);
     });
@@ -224,6 +220,7 @@
       const b = e.target.closest('[data-season]');
       if (!b) return;
       filter.season = b.dataset.season === 'all' ? 'all' : Number(b.dataset.season);
+      setView('all');
       renderMatchList(matches, filter.type, 'all');
       renderSeasonChips(matches);
       renderDayChips(matches);
@@ -329,7 +326,13 @@
   }
 
   /* One match's full box score, for the player profile: the coach's summary, the team comparison and the line-ups. */
-  const matchBoxHtml = (m) => `${matchSummary(m)}${compareBars(m)}${groupTabs(m.id)}<div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>`;
+  /* Light by default (owner, 2026-12-14: "the full statistics are optional, so scrolling from match to match is not
+     heavy"): the coach's headline and verdict stay open; his word on each player and the full statistics open on a tap. */
+  const fold = (label, body) => (body ? `<details class="m-fold"><summary>${label}</summary><div class="m-fold__body">${body}</div></details>` : '');
+  function matchBoxHtml(m) {
+    return `${matchSummary(m)}${fold('הסטטיסטיקה המלאה: השוואת הקבוצות והרכבים', `${compareBars(m)}${groupTabs(m.id)}<div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>
+      <p class="table-hint">לחצו על שורה כדי לסמן שחקן. הסימון נשמר בכל הטבלאות, ושם השחקן נשאר במקום בזמן גלילה לצד.</p>`)}`;
+  }
 
   window.HB = Object.assign(window.HB, { renderMatches, renderToday, setupMatchLinks, matchBoxHtml, lineupsHtml: lineups });
 })();

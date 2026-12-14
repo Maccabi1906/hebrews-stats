@@ -864,3 +864,18 @@ span.rating.r-low { color: var(--ix-red); }
   .sq-pick { flex-wrap: nowrap; overflow-x: auto; padding-block-end: 4px; scrollbar-width: none; }
   .sq-pick__b { flex: none; }
 }
+
+/* Matches (owner, 2026-12-14): the filter sits at the top of the view, and a match opens light: the full statistics
+   and the coach's word on each player are folded (js/render-matches.js). */
+.m-filter { display: grid; gap: 10px; margin-block: 4px 18px; }
+.m-filter .m-days { margin: 0; }
+.m-fold { border: 1px solid var(--ix-line); border-radius: var(--ix-radius-sm, 12px); background: color-mix(in oklab, var(--ix-surface-2, #161b24) 70%, transparent); }
+.m-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-block-size: 46px; padding: 10px 14px; font-weight: 700; color: var(--ix-cyan); }
+.m-fold > summary::-webkit-details-marker { display: none; }
+.m-fold > summary::after { content: ""; inline-size: 9px; block-size: 9px; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor;
+  transform: rotate(45deg); transition: transform .2s; flex-shrink: 0; margin-block-start: -4px; }
+.m-fold[open] > summary::after { transform: rotate(-135deg); margin-block-start: 4px; }
+.m-fold__body { display: grid; gap: 1.25rem; padding: 4px 12px 14px; }
+.m-fold .ms-players { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .m-fold > summary::after { transition: none; } }
