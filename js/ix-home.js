@@ -2,7 +2,7 @@
  * Overview dashboard ("סקירה"): renders the whole home dashboard into #ix-dashboard. Classic script.
  * Ported from demo3 (widgets.js + motion.js), scoped to the dashboard: hero with the club, the 3D crest and the team's
  * state at once (win rate ring, our team rating, last-10 form, four small cards), the intelligence layer ("תמונת מצב
- * מקצועית": strength, weakness, rising player, player who needs attention, tactical trend), trend chart (10 / 20 / all), live match feed with a detail drawer, coach insight in stages,
+ * מקצועית": strength, weakness, rising player, tactical trend), trend chart (10 / 20 / all), live match feed with a detail drawer, coach insight in stages,
  * player ranking with a FLIP re-sort, anomalies and today's standout.
  * Data: window.IXHomeData.compute() (js/ix-home-data.js). All data text goes through HB.esc.
  * Events: listens for 'ix:view' {detail:{view}} from the shell (home shown: start motion, measure the chart, run the crest;

@@ -428,7 +428,8 @@
     }
 
     return {
-      items: [teamItem('strength', identity && identity.strengths), teamItem('weakness', identity && identity.weaknesses), playerItem('improving', up), playerItem('attention', down), tactical],
+      items: [teamItem('strength', identity && identity.strengths), teamItem('weakness', identity && identity.weaknesses), playerItem('improving', up), tactical]
+      /* "שחקן שצריך תשומת לב" removed by the owner (2026-12-14): not shown on the home screen. */,
       caution: team ? team['זהירות'] || '' : '',
       known, stored: model.counts.competitive, loaded: !!team,
       eligibleN: eligible.length,
