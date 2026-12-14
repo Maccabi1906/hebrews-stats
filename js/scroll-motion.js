@@ -56,7 +56,7 @@
       });
     }, { threshold: 0.5 });
     const counters = new Map();
-    document.querySelectorAll('#hero-sr, .tile-value').forEach((el) => {
+    document.querySelectorAll('.tile-value').forEach((el) => {
       const c = counter(el);
       if (!c) return;
       counters.set(el, c);

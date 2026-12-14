@@ -15,7 +15,7 @@ body.ix-body {
 }
 
 /* Kept in the DOM for the renderers that fill their ids, never shown. */
-.hero[hidden], .ix-view[hidden] { display: none !important; }
+.ix-view[hidden] { display: none !important; }
 
 .ix-sr {
   position: absolute !important; inline-size: 1px; block-size: 1px; overflow: hidden;

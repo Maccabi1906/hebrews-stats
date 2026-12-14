@@ -68,7 +68,7 @@
       const seasonRated = HB.competitive(seasonMatches);
       HB.renderSeasonBars(data);
 
-      HB.renderHero(club, matches);
+      HB.applyKitColor(club);
       HB.renderBento(club, matches);
       HB.renderStandings(HB.buildStandings(data, club), club);
       HB.renderLadder(club);
@@ -82,8 +82,6 @@
       HB.renderAwards(rated, squad);
       HB.setupMatchLinks(matches);
       HB.setupRowPick();
-      HB.setupNav?.();
-      HB.setupHeroMotion?.();
       HB.setupScrollMotion?.();
       renderFetched(club);
       setupTooltip();

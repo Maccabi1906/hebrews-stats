@@ -1,13 +1,11 @@
 /*
  * Overview dashboard ("סקירה"): renders the whole home dashboard into #ix-dashboard. Classic script.
- * Ported from demo3 (widgets.js + motion.js), scoped to the dashboard: hero with the club, the 3D crest and the team's
- * state at once (win rate ring, our team rating, last-10 form, four small cards), the intelligence layer ("תמונת מצב
- * מקצועית": strength, weakness, rising player, tactical trend), trend chart (10 / 20 / all), live match feed with a detail drawer, coach insight in stages,
- * player ranking with a FLIP re-sort, anomalies and today's standout.
+ * Scoped to what the landing screen (js/ix-landing.js) does not show: the intelligence layer ("תמונת מצב
+ * מקצועית": strength, weakness, rising player, tactical trend) and the player ranking with a FLIP re-sort.
  * Data: window.IXHomeData.compute() (js/ix-home-data.js). All data text goes through HB.esc.
- * Events: listens for 'ix:view' {detail:{view}} from the shell (home shown: start motion, measure the chart, run the crest;
- * other view: pause the crest), resize, visibilitychange.
- * Links: a player opens the full profile through #player=<gamertag> (js/player-panel.js); the drawer links to #match-<id>.
+ * Events: listens for 'ix:view' {detail:{view}} from the shell (home shown: start motion, run the crest;
+ * other view: pause the crest), visibilitychange.
+ * Links: a player opens the full profile through #player=<gamertag> (js/player-panel.js).
  * 3D: js/ix-crest3d.js is imported only with WebGL, without reduced motion or Save-Data, once the hero is on screen.
  */
 (function () {
@@ -20,29 +18,13 @@
   const mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const reduced = () => !!(mqReduce && mqReduce.matches);
   const dec1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
-  const cut = (text, max) => {
-    const t = String(text || '');
-    if (t.length <= max) return t;
-    const sp = t.lastIndexOf(' ', max);
-    return `${t.slice(0, sp > 0 ? sp : max)}…`;
-  };
   const playerHref = (tag) => `#player=${encodeURIComponent(tag)}`;
-  const RESULT_CLASS = { W: 'is-win', D: 'is-draw', L: 'is-loss' };
-  const RESULT_SHORT = { W: 'נ', D: 'ת', L: 'ה' };
-  const RES_CLS = { W: 'is-w', D: 'is-d', L: 'is-l' };
 
   let root = null;  /* #ix-dashboard */
   let I = null;     /* the dashboard model */
 
-  /* Chart colours come from the design tokens, with fallbacks. */
+  /* Colours come from the design tokens, with fallbacks. */
   const css = (name, fallback) => (getComputedStyle(document.documentElement).getPropertyValue(name) || '').trim() || fallback;
-  const C = () => ({
-    cyan: css('--ix-cyan', '#22d3ee'), cyanGlow: css('--ix-cyan-glow', 'rgba(34,211,238,0.35)'), cyanDim: css('--ix-cyan-dim', 'rgba(34,211,238,0.14)'),
-    lime: css('--ix-lime', '#a3e635'), limeGlow: css('--ix-lime-glow', 'rgba(163,230,53,0.32)'),
-    neutral: css('--ix-neutral', '#94a3b8'), text: css('--ix-text', '#e6ebf1'), text2: css('--ix-text-2', '#a3adba'), text3: css('--ix-text-3', '#808b99'),
-    grid: css('--ix-grid-line', 'rgba(148,163,184,0.08)'), line: css('--ix-line-2', 'rgba(148,163,184,0.18)'),
-    surface: css('--ix-surface-2', '#14181e'), mono: css('--ix-mono', 'monospace'), font: css('--ix-font', 'sans-serif'),
-  });
 
   const monogram = (name) => {
     const parts = String(name).replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
@@ -85,7 +67,7 @@
     </section>`;
   /* Under the landing screen (js/ix-landing.js) only what it does not show (owner, 2026-12-14: no repeats).
      The club strip, team status, trend, coach insight, recent matches and day standout are on the landing,
-     in "משחקים", "הסיכום היומי" and "מצטיינים"; their render functions stay for reference. */
+     in "משחקים", "הסיכום היומי" and "מצטיינים". */
   function skeleton() {
     return `<div class="ixh__wrap wrap"><div class="ixh__grid">
       ${card('intel', 'תמונת מצב מקצועית', 'PERFORMANCE INTELLIGENCE')}
@@ -93,7 +75,6 @@
     </div></div>`;
   }
 
-  /* ---------------- hero: the club, and the team's state at once (control center) ---------------- */
   /* Signed number with a real minus sign; one decimal when it has one. */
   const signed = (v, decimals = null) => {
     const abs = Math.abs(v);
@@ -102,7 +83,6 @@
   };
   const TREND_STEP = 0.5; /* a change in our rating under half a point is shown as steady, as in the coach's memory */
   const dirCls = (v, goodWhenUp = true, flatBelow = 0) => (!v || Math.abs(v) < flatBelow ? 'is-flat' : (v > 0) === goodWhenUp ? 'is-up' : 'is-down');
-  const ARROW = { 'is-up': '▲', 'is-down': '▼', 'is-flat': '■' };
 
   function delta(value, unit, goodWhenUp = true, flatBelow = 0) {
     if (value === null || value === undefined) return '';
@@ -110,133 +90,6 @@
     const cls = flat ? 'is-flat' : (value > 0) === goodWhenUp ? 'is-up' : 'is-down';
     const arrow = value > 0 ? '▲' : value < 0 ? '▼' : '■';
     return `<span class="ix-kpi__delta ${cls}"><span class="ixh-arrow" aria-hidden="true">${arrow}</span>${esc(signed(value))} <span dir="rtl">${esc(unit)}</span></span>`;
-  }
-  const tile = (code, label, valueHtml, deltaHtml, sub, sparkHtml, mod = '') => `<article class="ix-kpi${mod ? ` ${mod}` : ''}" data-kpi="${esc(code)}">
-      <p class="ix-kpi__label"><span>${esc(label)}</span><span class="ix-kpi__code" lang="en">${esc(code)}</span></p>
-      ${valueHtml}${deltaHtml}
-      <p class="ix-kpi__sub">${sub}</p>
-      ${sparkHtml}
-    </article>`;
-  const kpiValue = (value, text, unit = '', decimals = 0) => (value === null || value === undefined
-    ? '<p class="ix-kpi__value">—</p>'
-    : `<p class="ix-kpi__value" data-value="${esc(value)}"${decimals ? ` data-decimals="${decimals}"` : ''}>${esc(text)}${unit ? `<span class="ix-kpi__unit">${esc(unit)}</span>` : ''}</p>`);
-
-  /* Donut meter for a share (0-100), with a tick where the previous period stood. */
-  function ring(value, prev, label) {
-    const r = 40; const c = 2 * Math.PI * r; const v = Math.max(0, Math.min(100, value || 0)) / 100;
-    const tick = prev === null || prev === undefined ? '' : (() => {
-      const a = (Math.max(0, Math.min(100, prev)) / 100) * 2 * Math.PI - Math.PI / 2;
-      const p = (rr) => `${(50 + rr * Math.cos(a)).toFixed(2)} ${(50 + rr * Math.sin(a)).toFixed(2)}`;
-      return `<path class="ixh-ring__prev" d="M${p(33)} L${p(47)}"/>`;
-    })();
-    return `<svg class="ixh-ring__svg" viewBox="0 0 100 100" role="img" aria-label="${esc(label)}" dir="ltr">
-      <circle class="ixh-ring__track" cx="50" cy="50" r="${r}"/>
-      <g class="ixh-ring__arcg"><circle class="ixh-ring__arc" cx="50" cy="50" r="${r}" stroke-dasharray="${(c * v).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 50 50)"/></g>
-      ${tick}
-    </svg>`;
-  }
-
-  function renderHero() {
-    const h = $('.ixh-hero', root);
-    const ea = I.kpi.ea;
-    const change = ea.change === null || ea.change === undefined ? ''
-      : `<small class="${ea.change > 0 ? 'is-up' : ea.change < 0 ? 'is-down' : ''}"><span dir="ltr">${ea.change > 0 ? '+' : ea.change < 0 ? '−' : ''}${esc(Math.abs(ea.change))}</span> נקודות מאז ${esc(ea.since)}</small>`;
-    h.innerHTML = `<div class="ixh-hero__top"><div class="ixh-hero__text">
-        <p class="ixh-hero__eyebrow"><b lang="en">HEBREWS</b><span>מועדון פרו קלאבס ${esc(I.club.clubId)}</span><span class="ixh-hero__live" lang="he">מחובר ומתעדכן</span></p>
-        <h2 class="ixh-hero__name" id="ixh-club" lang="en">${esc(I.club.name)}</h2>
-        <p class="ixh-hero__meta">${I.club.stadium ? `<span><bdi>${esc(I.club.stadium)}</bdi></span>` : ''}<span>מועדון <bdi>#${esc(I.club.clubId)}</bdi></span><span>PS5 / Xbox Series</span></p>
-        ${Number.isFinite(I.club.games) ? `<p class="ixh-hero__record">בקריירה במועדון (נתוני EA): <b>${esc(window.HB.fmt(I.club.wins))}</b> ניצחונות · <b>${esc(window.HB.fmt(I.club.ties))}</b> תיקו · <b>${esc(window.HB.fmt(I.club.losses))}</b> הפסדים · <b>${esc(window.HB.fmt(I.club.games))}</b> משחקים</p>` : ''}
-        <dl class="ixh-hero__facts">
-          <div class="ixh-hero__fact"><dt>ליגה נוכחית</dt><dd><span class="ixh-hero__heb">${esc(I.club.division)}</span></dd></div>
-          <div class="ixh-hero__fact"><dt>דירוג כישורים של EA</dt><dd data-value="${esc(I.club.skillRating)}">${esc(I.club.skillRating)}</dd>${change}</div>
-          <div class="ixh-hero__fact"><dt>משחקי ליגה ופלייאוף שמורים</dt><dd data-value="${esc(I.counts.competitive)}">${esc(I.counts.competitive)}</dd><small>ועוד ${esc(I.counts.friendly)} ידידות, לא בדירוג</small></div>
-          ${I.fetchedTs ? `<div class="ixh-hero__fact"><dt>עדכון אחרון מ-EA</dt><dd><span class="ixh-hero__heb" data-sync title="${esc(I.fetchedText || '')}">${esc(window.HB.timeAgo(I.fetchedTs))}</span></dd><small>מתעדכן כל 10 דקות</small></div>` : ''}
-        </dl>
-      </div>
-      <div class="ixh-crest"><img class="ixh-crest__img" src="assets/crest.webp" width="256" height="256" alt="הסמל של ${esc(I.club.name)}" decoding="async"></div></div>
-      ${controlCenter()}`;
-    const sync = $('[data-sync]', h);
-    if (sync) setInterval(() => { if (!document.hidden) sync.textContent = window.HB.timeAgo(I.fetchedTs); }, 60000);
-    h.addEventListener('click', (e) => {
-      const cell = e.target.closest('.ixh-form__cell[data-match-id]');
-      if (cell) openMatch(cell.dataset.matchId, cell);
-    });
-  }
-
-  /* The team's state: three primary readings (win rate, our rating, form) and four small cards. */
-  function controlCenter() {
-    const k = I.kpi; const n = k.period.n; const pn = k.period.prevN;
-    if (!n) return '';
-    const pp = 'נק׳ אחוז';
-    const vs = (text) => (pn ? ` · לפני כן: ${esc(text)}` : '');
-    const last10 = I.matches.filter((m) => m.competitive).slice(0, n).reverse(); /* oldest to newest */
-
-    const win = `<article class="ixh-pm is-ring" data-kpi="WIN RATE">
-        <p class="ix-kpi__label"><span>אחוז ניצחונות</span><span class="ix-kpi__code" lang="en">WIN RATE</span></p>
-        <div class="ixh-pm__row">
-          <div class="ixh-ring">${ring(k.winRate.value, pn ? k.winRate.prev : null, `אחוז ניצחונות: ${k.winRate.value}% ב-${n} המשחקים האחרונים${pn ? `, ${k.winRate.prev}% ב-${pn} שלפניהם` : ''}`)}
-            <p class="ixh-ring__val" data-value="${esc(k.winRate.value)}">${esc(k.winRate.value)}<span class="ix-kpi__unit">%</span></p></div>
-          <div class="ixh-pm__side">
-            ${pn ? delta(k.winRate.delta, pp) : ''}
-            <p class="ix-kpi__sub">${esc(k.record.w)} ניצחונות ב-${esc(n)} משחקי הליגה והפלייאוף האחרונים${vs(`${k.winRate.prev}% ב-${pn} הקודמים`)}</p>
-            ${pn ? `<p class="ixh-pm__legend"><span class="ixh-pm__tick" aria-hidden="true"></span>הקו הקצר בטבעת: ${esc(k.winRate.prev)}% ב-${esc(pn)} המשחקים שלפניהם</p>` : ''}
-          </div>
-        </div>
-      </article>`;
-
-    const rt = k.rating;
-    const rating = `<article class="ixh-pm is-rating" data-kpi="TEAM RATING">
-        <p class="ix-kpi__label"><span>הדירוג שלנו לקבוצה</span><span class="ix-kpi__code" lang="en">TEAM RATING</span></p>
-        <div class="ixh-pm__row">
-          <div class="ixh-pm__main">
-            ${rt.value === null ? '<p class="ix-kpi__value">—</p>' : `<p class="ix-kpi__value ixh-pm__big" data-value="${esc(rt.value)}">${esc(dec1(rt.value))}<span class="ix-kpi__unit">/10</span></p>`}
-            ${pn ? delta(rt.delta, 'בדירוג', true, TREND_STEP) : ''}
-          </div>
-          ${spark(rt.spark, `הדירוג שלנו לקבוצה (ממוצע השחקנים) בכל אחד מ-${n} המשחקים האחרונים`, 'ix-kpi__spark ixh-pm__spark')}
-        </div>
-        <p class="ix-kpi__sub">ממוצע השחקנים שלנו ב-${esc(n)} משחקי הליגה והפלייאוף האחרונים, מ-1 עד 10${vs(`${rt.prev === null ? '—' : dec1(rt.prev)} ב-${pn} הקודמים`)}. שתי התקופות מחושבות באותה גרסת דירוג.</p>
-      </article>`;
-
-    const cells = last10.map((m) => `<li><button type="button" class="ixh-form__cell ${RES_CLS[m.result]}" data-match-id="${esc(m.id)}" aria-haspopup="dialog"
-        aria-label="${esc(`${m.resultLabel} ${m.gf}–${m.ga} מול ${m.opponent}, ${m.date}. פתיחת פרטי המשחק`)}" title="${esc(`${m.resultLabel} ${m.gf}–${m.ga} מול ${m.opponent} · ${m.date}`)}">${RESULT_SHORT[m.result]}</button></li>`).join('');
-    const form = `<article class="ixh-pm is-form" data-kpi="FORM">
-        <p class="ix-kpi__label"><span>כושר: ${esc(n)} המשחקים האחרונים</span><span class="ix-kpi__code" lang="en">LAST ${esc(n)}</span></p>
-        <div class="ixh-form">
-          <ol class="ixh-form__cells" dir="ltr" aria-label="תוצאות ${esc(n)} משחקי הליגה והפלייאוף האחרונים, מהישן לחדש">${cells}</ol>
-          <p class="ixh-form__axis" dir="ltr" aria-hidden="true"><span>ישן</span><span>חדש</span></p>
-        </div>
-        <p class="ixh-form__sum"><span class="is-w"><b data-value="${esc(k.record.w)}">${esc(k.record.w)}</b> ניצחונות</span><span class="is-d"><b>${esc(k.record.d)}</b> תיקו</span><span class="is-l"><b>${esc(k.record.l)}</b> הפסדים</span>${pn ? delta(k.record.w - k.record.prev.w, 'ניצחונות') : ''}</p>
-        <p class="ix-kpi__sub">לחיצה על משחק פותחת אותו${vs(`${k.record.prev.w} ניצחונות, ${k.record.prev.d} תיקו, ${k.record.prev.l} הפסדים ב-${pn} הקודמים`)}</p>
-      </article>`;
-
-    const mo = k.momentum;
-    const moText = { up: 'בעלייה', down: 'בירידה', flat: 'יציב' };
-    const moCls = { up: 'is-up', down: 'is-down', flat: 'is-flat' };
-    const small = [
-      tile('GOALS / MATCH', 'שערים למשחק', kpiValue(k.goals.value, k.goals.value === null ? '' : dec1(k.goals.value), '', 1),
-        pn ? delta(k.goals.delta, 'שערים') : '',
-        `${esc(k.goals.gf)} שערים שכבשנו ב-${n} המשחקים${vs(`${k.goals.prev === null ? '—' : dec1(k.goals.prev)} למשחק`)}`,
-        spark(k.goals.spark, `שערים שכבשנו בכל אחד מ-${n} המשחקים האחרונים`), 'is-lime is-small'),
-      tile('CONCEDED / MATCH', 'ספיגות למשחק', kpiValue(k.conceded.value, k.conceded.value === null ? '' : dec1(k.conceded.value), '', 1),
-        pn ? delta(k.conceded.delta, 'שערים', false) : '',
-        `${esc(k.conceded.ga)} שערים שספגנו ב-${n} המשחקים${vs(`${k.conceded.prev === null ? '—' : dec1(k.conceded.prev)} למשחק`)}`,
-        spark(k.conceded.spark, `שערים שספגנו בכל אחד מ-${n} המשחקים האחרונים`), 'is-neutral is-small'),
-      tile('CONVERSION', 'ניצול מצבים', kpiValue(k.conversion.value, k.conversion.value, '%'),
-        pn ? delta(k.conversion.delta, pp) : '',
-        `${esc(k.conversion.goals)} שערים מתוך ${esc(k.conversion.shots)} בעיטות${vs(`${k.conversion.prev}%`)}`,
-        spark(k.conversion.spark, `ניצול מצבים באחוזים בכל אחד מ-${n} המשחקים האחרונים`), 'is-small'),
-      tile('TREND', 'מגמת ביצוע',
-        mo.dir ? `<p class="ix-kpi__value ixh-trend-word ${moCls[mo.dir]}"><span class="ixh-arrow" aria-hidden="true">${ARROW[moCls[mo.dir]]}</span>${esc(moText[mo.dir])}</p>` : '<p class="ix-kpi__value">—</p>',
-        mo.dir ? delta(mo.delta, 'בדירוג', true, TREND_STEP) : '',
-        mo.dir ? `הדירוג שלנו ${esc(dec1(mo.recent))} ב-5 האחרונים, מול ${esc(dec1(mo.earlier))} ב-5 שלפניהם (${esc(mo.recentW)} מול ${esc(mo.earlierW)} ניצחונות). שינוי של חצי נקודה ומעלה נחשב מגמה.` : 'עדיין מעט משחקים כדי לקבוע מגמה.',
-        '', 'is-small'),
-    ];
-    return `<div class="ixh-cc">
-        <div class="ixh-cc__head"><h3 class="ixh-cc__title">מצב הקבוצה עכשיו <span class="ix-widget__code" lang="en">TEAM STATUS</span></h3>
-          <span class="ixh-cc__meta">ליגה ופלייאוף · ${esc(n)} המשחקים האחרונים${pn ? ` מול ${esc(pn)} שלפניהם` : ''}</span></div>
-        <div class="ixh-cc__primary">${win}${rating}${form}</div>
-        <div class="ix-kpis ixh-cc__small">${small.join('')}</div>
-      </div>`;
   }
 
   /* ---------------- intelligence layer ("תמונת מצב מקצועית") ---------------- */
@@ -329,280 +182,6 @@
       <p class="ix-widget__foot ixi-foot">השחקנים: הדירוג שלנו בגרסה הנוכחית, רק באותה עמדה ורק לשחקנים ששיחקו ב-10 המשחקים האחרונים, עם 5 משחקים אחרונים ולפחות 3 לפניהם.${X.caution ? ` ${esc(X.caution)}` : ''}${esc(behind)}</p>`;
     setMeta('intel', X.loaded ? 'מהנתונים ומהמסקנות של המאמן' : 'זיכרון הקבוצה לא נטען');
   }
-  /* ---------------- trend (ECharts) ---------------- */
-  let chart = null;
-  let period = '10';
-  let themed = false;
-  function registerTheme() {
-    if (themed) return;
-    themed = true;
-    const c = C();
-    window.echarts.registerTheme('ixh', {
-      color: [c.cyan, c.lime, c.neutral],
-      backgroundColor: 'transparent',
-      textStyle: { fontFamily: c.font, color: c.text2 },
-      tooltip: {
-        backgroundColor: 'rgba(13,16,20,0.94)', borderColor: c.line, borderWidth: 1, padding: [8, 10],
-        textStyle: { color: c.text, fontFamily: c.font, fontSize: 12 },
-        axisPointer: { lineStyle: { color: c.line, width: 1 }, crossStyle: { color: c.line } },
-      },
-      categoryAxis: {
-        axisLine: { lineStyle: { color: c.line } }, axisTick: { show: false },
-        axisLabel: { color: c.text3, fontFamily: c.mono, fontSize: 10 }, splitLine: { show: false },
-        nameTextStyle: { color: c.text3, fontFamily: c.font, fontSize: 11 },
-      },
-      valueAxis: {
-        axisLine: { show: false }, axisTick: { show: false },
-        axisLabel: { color: c.text3, fontFamily: c.mono, fontSize: 10 },
-        splitLine: { lineStyle: { color: c.grid, width: 1 } },
-        nameTextStyle: { color: c.text3, fontFamily: c.font, fontSize: 11 },
-      },
-    });
-  }
-  const trendSlice = () => (period === 'all' ? I.trend : I.trend.slice(-Number(period)));
-  function trendOption() {
-    const c = C();
-    const rows = trendSlice();
-    const cats = rows.map((r) => r.label);
-    const ratings = rows.map((r) => r.rating).filter((x) => x !== null);
-    const mean = ratings.length ? ratings.reduce((s, x) => s + x, 0) / ratings.length : null;
-    const narrow = chart ? chart.getWidth() < 560 : true;
-    const line = (name, data, color, glow, extra = {}) => ({
-      name, type: 'line', data, symbol: 'circle', symbolSize: 8, showSymbol: rows.length <= 20,
-      lineStyle: { width: 2, color, shadowColor: glow || 'transparent', shadowBlur: glow ? 8 : 0 },
-      itemStyle: { color, borderColor: c.surface, borderWidth: 2 },
-      emphasis: { focus: 'series', lineStyle: { width: 2 } },
-      ...extra,
-    });
-    return {
-      animation: !reduced(), animationDuration: 900, animationDurationUpdate: 600, animationEasingUpdate: 'cubicOut',
-      axisPointer: { link: [{ xAxisIndex: 'all' }] },
-      tooltip: {
-        trigger: 'axis', confine: true, className: 'ix-chart-tip',
-        formatter: (params) => {
-          const r = rows[params[0].dataIndex];
-          if (!r) return '';
-          return `<div dir="rtl"><b>${esc(r.resultLabel)} <span dir="ltr">${esc(r.gf)}–${esc(r.ga)}</span> מול <bdi>${esc(r.opponent)}</bdi></b><br>
-            ${esc(r.date)} · ${esc(r.us)} שלנו מול ${esc(r.them)} שלהם<br>
-            הדירוג שלנו (ממוצע השחקנים): <b>${r.rating === null ? '—' : esc(dec1(r.rating))}</b> מתוך 10<br>
-            שערים: כבשנו <b>${esc(r.gf)}</b>, ספגנו <b>${esc(r.ga)}</b></div>`;
-        },
-      },
-      grid: [
-        { left: 34, right: 12, top: 26, height: '40%' },
-        { left: 34, right: 12, top: '63%', bottom: narrow ? 22 : 40 },
-      ],
-      xAxis: [
-        { type: 'category', gridIndex: 0, data: cats, boundaryGap: false, axisLabel: { show: false } },
-        { type: 'category', gridIndex: 1, data: cats, boundaryGap: false, name: 'משחקי ליגה ופלייאוף, מהישן (שמאל) לחדש (ימין)', nameLocation: 'middle', nameGap: narrow ? 8 : 24,
-          axisLabel: { show: !narrow, formatter: (v) => String(v).split(' ')[0], hideOverlap: true } },
-      ],
-      yAxis: [
-        { type: 'value', gridIndex: 0, min: 1, max: 10, interval: 3, name: 'הדירוג שלנו (1-10)', nameLocation: 'end', nameGap: 8, nameTextStyle: { align: 'left' } },
-        { type: 'value', gridIndex: 1, min: 0, minInterval: 1, name: 'שערים במשחק', nameLocation: 'end', nameGap: 8, nameTextStyle: { align: 'left' } },
-      ],
-      series: [
-        line('הדירוג שלנו', rows.map((r) => r.rating), c.cyan, c.cyanGlow, {
-          xAxisIndex: 0, yAxisIndex: 0,
-          areaStyle: { color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: c.cyanDim }, { offset: 1, color: 'rgba(0,0,0,0)' }]) },
-          markLine: mean === null ? undefined : {
-            silent: true, symbol: 'none', animation: false, lineStyle: { color: c.text3, type: 'dashed', width: 1 },
-            label: { formatter: `ממוצע ${dec1(mean)}`, color: c.text3, fontFamily: c.font, fontSize: 10, position: 'insideStartTop' },
-            data: [{ yAxis: Math.round(mean * 10) / 10 }],
-          },
-        }),
-        line('שערים שכבשנו', rows.map((r) => r.gf), c.lime, c.limeGlow, { xAxisIndex: 1, yAxisIndex: 1 }),
-        line('שערים שספגנו', rows.map((r) => r.ga), c.neutral, null, { xAxisIndex: 1, yAxisIndex: 1, lineStyle: { width: 2, color: c.neutral, type: 'dashed' } }),
-      ],
-    };
-  }
-  function trendTable() {
-    const rows = trendSlice();
-    return `<summary>הנתונים כטבלה (${esc(rows.length)} משחקים)</summary><div class="ix-trend__scroll"><table class="ix-trend__grid">
-      <thead><tr><th scope="col">משחק</th><th scope="col">תוצאה</th><th scope="col">הדירוג שלנו</th><th scope="col">שערים</th></tr></thead>
-      <tbody>${[...rows].reverse().map((r) => `<tr><td>${esc(r.date)} · <bdi>${esc(r.opponent)}</bdi></td><td>${esc(r.resultLabel)}</td><td>${r.rating === null ? '—' : esc(dec1(r.rating))}</td><td dir="ltr">${esc(r.gf)}–${esc(r.ga)}</td></tr>`).join('')}</tbody>
-    </table></div>`;
-  }
-  function trendCaption() {
-    const rows = trendSlice();
-    const r = rows.map((x) => x.rating).filter((x) => x !== null);
-    const w = rows.filter((x) => x.result === 'W').length;
-    const mean = r.length ? dec1(r.reduce((s, x) => s + x, 0) / r.length) : '—';
-    return `${rows.length} משחקי ליגה ופלייאוף · ${w} ניצחונות · הדירוג שלנו בממוצע ${mean} מתוך 10`;
-  }
-  function renderTrend() {
-    const b = body('trend');
-    const w = widget('trend');
-    tools('trend').innerHTML = `<div class="ix-chips" role="group" aria-label="תקופה">
-        <button type="button" class="ix-chip" data-period="10">10 אחרונים</button>
-        <button type="button" class="ix-chip" data-period="20">20 אחרונים</button>
-        <button type="button" class="ix-chip" data-period="all">הכל</button></div>`;
-    b.innerHTML = `<div class="ix-legend" aria-hidden="true">
-        <span class="ix-legend__item"><span class="ix-legend__swatch"></span>הדירוג שלנו (ממוצע השחקנים במשחק)</span>
-        <span class="ix-legend__item"><span class="ix-legend__swatch is-lime"></span>שערים שכבשנו</span>
-        <span class="ix-legend__item"><span class="ix-legend__swatch is-dash"></span>שערים שספגנו</span></div>
-      <div class="ix-chart" role="img" aria-label="גרף: הדירוג שלנו למעלה, שערים שכבשנו ושספגנו למטה, בכל משחק ליגה ופלייאוף"></div>
-      <p class="ix-widget__foot ix-trend__caption">${esc(trendCaption())}</p>
-      <details class="ix-widget__foot ix-trend__table">${trendTable()}</details>`;
-    const sync = () => $$('.ix-chip[data-period]', w).forEach((x) => { const on = x.dataset.period === period; x.setAttribute('aria-pressed', String(on)); x.classList.toggle('is-active', on); });
-    sync();
-    w.addEventListener('click', (e) => {
-      const chip = e.target.closest('.ix-chip[data-period]');
-      if (!chip || chip.dataset.period === period) return;
-      period = chip.dataset.period;
-      sync();
-      /* notMerge false: ECharts morphs the lines to the new period instead of redrawing them. */
-      if (chart) chart.setOption(trendOption(), { notMerge: false });
-      $('.ix-trend__caption', b).textContent = trendCaption();
-      $('.ix-trend__table', b).innerHTML = trendTable();
-    });
-  }
-  /* The chart is created only once it has a size (a hidden view has none, and ECharts would warn). */
-  function ensureChart() {
-    const el = $('.ix-chart', root);
-    if (!el || !el.clientWidth || !el.clientHeight) return;
-    if (chart) { chart.resize(); return; }
-    if (!window.echarts) { el.textContent = 'הגרף לא נטען.'; return; }
-    registerTheme();
-    chart = window.echarts.init(el, 'ixh', { renderer: 'canvas' });
-    chart.setOption(trendOption());
-    let raf = 0;
-    if (window.ResizeObserver) {
-      new ResizeObserver(() => {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => { if (chart && el.clientWidth && el.clientHeight) chart.resize(); });
-      }).observe(el);
-    }
-  }
-
-  /* ---------------- feed + drawer ---------------- */
-  const FEED_MAX = 12;
-  function renderFeed() {
-    const b = body('feed');
-    const list = I.matches.slice(0, FEED_MAX);
-    setMeta('feed', `${list.length} המשחקים האחרונים`);
-    b.classList.add('is-flush');
-    b.innerHTML = `<div class="ix-feed__head" aria-hidden="true"><span>שעה</span><span>יריבה</span><span>תוצאה</span><span></span><span>שחקנים</span></div>
-      <ol class="ix-feed">${list.map((m) => `<li>
-      <button type="button" class="ix-feed__row ${RESULT_CLASS[m.result]}" data-match-id="${esc(m.id)}" aria-haspopup="dialog" aria-label="${esc(`${m.resultLabel} ${m.gf}–${m.ga} מול ${m.opponent}, ${m.date}, ${m.us} שלנו מול ${m.them} שלהם. פתיחת פרטי המשחק`)}">
-        <span class="ix-feed__time">${esc(m.time)}<br>${esc(m.short)}</span>
-        <span class="ix-feed__opp"><bdi class="ix-feed__name">${esc(m.opponent)}</bdi><span class="ix-feed__kind">${esc(m.typeLabel)}${m.teamRating === null ? ' · לא בדירוג' : ` · הדירוג שלנו ${esc(dec1(m.teamRating))}`}</span></span>
-        <b class="ix-feed__score">${esc(m.gf)}–${esc(m.ga)}</b>
-        <span class="ix-feed__res"><span class="ix-res ${RES_CLS[m.result]}" title="${esc(m.resultLabel)}">${RESULT_SHORT[m.result]}</span></span>
-        <span class="ix-feed__count${m.them - m.us >= 2 ? ' is-short' : ''}" title="${esc(`${m.us} שחקנים שלנו מול ${m.them} שלהם`)}">${esc(m.us)}:${esc(m.them)}</span>
-      </button></li>`).join('')}</ol>`;
-    b.addEventListener('click', (e) => {
-      const row = e.target.closest('.ix-feed__row');
-      if (row) openMatch(row.dataset.matchId, row);
-    });
-  }
-
-  let drawer = null;
-  let scrim = null;
-  let returnTo = null;
-  function ensureDrawer() {
-    if (drawer) return drawer;
-    scrim = document.createElement('div');
-    scrim.className = 'ixh-scrim';
-    drawer = document.createElement('aside');
-    drawer.className = 'ixh-drawer';
-    drawer.setAttribute('role', 'dialog');
-    drawer.setAttribute('aria-modal', 'true');
-    drawer.setAttribute('aria-hidden', 'true');
-    drawer.setAttribute('aria-labelledby', 'ixh-drawer-title');
-    drawer.setAttribute('inert', '');
-    drawer.innerHTML = `<div class="ixh-drawer__head"><div class="ixh-drawer__titles"><div class="ixh-drawer__code" lang="en">MATCH DETAIL</div><h2 class="ixh-drawer__title" id="ixh-drawer-title">פרטי משחק</h2></div>
-      <button type="button" class="ixh-drawer__close" aria-label="סגירה">✕</button></div><div class="ixh-drawer__body"></div>`;
-    document.body.append(scrim, drawer);
-    scrim.addEventListener('click', () => closeDrawer());
-    $('.ixh-drawer__close', drawer).addEventListener('click', () => closeDrawer());
-    drawer.addEventListener('click', (e) => {
-      /* following a link out of the drawer (the full match, a player) closes it without pulling focus back */
-      if (e.target.closest('a[href^="#"]')) closeDrawer(false);
-    });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('is-open')) closeDrawer(); });
-    return drawer;
-  }
-  function closeDrawer(restoreFocus = true) {
-    if (!drawer || !drawer.classList.contains('is-open')) return;
-    drawer.classList.remove('is-open');
-    drawer.setAttribute('aria-hidden', 'true');
-    drawer.setAttribute('inert', '');
-    scrim.classList.remove('is-open');
-    $$('.ix-feed__row.is-selected', root).forEach((r) => { r.classList.remove('is-selected'); r.removeAttribute('aria-current'); });
-    const back = returnTo;
-    returnTo = null;
-    if (restoreFocus && back && back.isConnected) { try { back.focus({ preventScroll: true }); } catch (err) { back.focus(); } }
-    else if (drawer.contains(document.activeElement)) document.activeElement.blur();
-  }
-  function matchDetail(m) {
-    const st = m.oppStrength;
-    const fact = (k, v) => `<li class="ix-list__row"><span class="ix-list__main">${esc(k)}</span><span>${v}</span></li>`;
-    const facts = [
-      fact('סוג משחק', esc(m.typeLabel)),
-      fact('מתי', esc(m.date)),
-      fact('שחקנים', `${esc(m.us)} שלנו מול ${esc(m.them)} שלהם`),
-      fact('ניצול מצבים שלנו', `${m.conversion === null ? '—' : `${esc(m.conversion)}%`} (${esc(m.gf)} שערים מתוך ${esc(m.shots)} בעיטות)`),
-      fact('ניצול מצבים שלהם', `${m.oppConversion === null ? '—' : `${esc(m.oppConversion)}%`} (${esc(m.ga)} מתוך ${esc(m.oppShots)})`),
-      st ? fact('דירוג כישורים של EA', `שלהם ${esc(st.skillRating)}, שלנו ${esc(st.ourSkillRating)}${st.division ? ` · ${esc(st.division)}` : ''}`) : '',
-      fact('הדירוג שלנו במשחק', m.teamRating === null ? 'משחק ידידות, לא נכנס לדירוג' : `${esc(dec1(m.teamRating))} מתוך 10, ממוצע השחקנים`),
-    ].join('');
-    const players = m.players.map((p) => `<li class="ix-list__row" data-tag="${esc(p.tag)}">
-        ${avatar(p.avatar, p.name, 'ix-avatar')}
-        <a class="ix-list__main" href="${esc(playerHref(p.tag))}"><bdi>${esc(p.name)}</bdi> · ${esc(p.pos)}<br><small>${esc(p.goals)} שערים · ${esc(p.assists)} בישולים · ${esc(p.shots)} בעיטות · ${esc(p.minutes)} דקות</small></a>
-        <span class="ix-list__val" title="הדירוג שלנו במשחק, מ-1 עד 10">${p.rating === null ? '—' : esc(dec1(p.rating))}</span>
-      </li>`).join('');
-    const coach = m.coach
-      ? `<blockquote class="ix-quote"><p><b>${esc(m.coach.headline)}</b></p>${m.coach.why ? `<p>${esc(cut(m.coach.why, 360))}</p>` : ''}<cite>${esc(I.coach.byline)}</cite></blockquote>`
-      : '<p class="ixh-drawer__empty">אין סיכום מאמן למשחק הזה.</p>';
-    return `<div class="ix-scoreline ${RESULT_CLASS[m.result]}">
-        <span class="ix-scoreline__team"><bdi>${esc(I.club.name)}</bdi></span>
-        <span class="ix-scoreline__score" aria-label="${esc(`${m.gf} שלנו, ${m.ga} שלהם`)}">${esc(m.ga)}–${esc(m.gf)}</span>
-        <span class="ix-scoreline__team"><bdi>${esc(m.opponent)}</bdi></span></div>
-      <a class="ixh-drawer__full" href="#match-${esc(encodeURIComponent(m.id))}">לכל פרטי המשחק <span aria-hidden="true">←</span></a>
-      <section class="ixh-drawer__section"><h3>המאמן</h3>${coach}</section>
-      <section class="ixh-drawer__section"><h3>השחקנים שלנו <small>הדירוג שלנו מ-1 עד 10</small></h3><ul class="ix-list">${players}</ul></section>
-      <section class="ixh-drawer__section"><h3>נתוני המשחק</h3><ul class="ix-list">${facts}</ul></section>`;
-  }
-  function openMatch(id, trigger) {
-    const m = I.matches.find((x) => x.id === String(id));
-    if (!m) return;
-    const d = ensureDrawer();
-    const b = $('.ixh-drawer__body', d);
-    b.innerHTML = matchDetail(m);
-    b.scrollTop = 0;
-    $('.ixh-drawer__title', d).textContent = `${m.resultLabel} ${m.gf}–${m.ga} מול ${m.opponent}`;
-    $$('.ix-feed__row', root).forEach((r) => {
-      const on = r.dataset.matchId === m.id;
-      r.classList.toggle('is-selected', on);
-      if (on) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
-    });
-    returnTo = trigger || document.activeElement;
-    d.removeAttribute('inert');
-    d.setAttribute('aria-hidden', 'false');
-    d.classList.add('is-open');
-    scrim.classList.add('is-open');
-    requestAnimationFrame(() => { const c = $('.ixh-drawer__close', d); if (c && d.classList.contains('is-open')) c.focus({ preventScroll: true }); });
-  }
-
-  /* ---------------- coach insight ---------------- */
-  function renderInsight() {
-    const b = body('insight');
-    const s = I.insight;
-    const who = `<div class="ix-insight__who"><img class="ix-avatar" src="${esc(I.coach.avatar)}" width="40" height="40" alt="" loading="lazy">
-      <div><div class="ix-insight__name">${esc(I.coach.name)}</div><div class="ix-insight__role">המאמן${s ? ` · ${esc(s.source)}` : ''}</div></div></div>`;
-    if (!s) { b.innerHTML = `<div class="ix-insight">${who}<p>המאמן עוד לא כתב סיכום.</p></div>`; return; }
-    const stepCls = { KEEP: ' is-keep', FIX: ' is-fix' };
-    const tagCls = { KEEP: 'is-keep', FIX: 'is-fix', READ: 'is-info' };
-    b.innerHTML = `<div class="ix-insight">${who}
-      <div class="ix-insight__tags"><span class="ix-tag is-${esc(s.tag.kind)}"><span class="ix-tag__code" lang="en">${esc(s.tag.code)}</span>${esc(s.tag.label)}</span></div>
-      <h4 class="ix-insight__headline">${esc(s.headline)}</h4>
-      <ol class="ix-insight__steps">${s.steps.map((st) => `<li class="ix-insight__step${stepCls[st.code] || ''}">
-        <div><span class="ix-tag ${tagCls[st.code]}"><span class="ix-tag__code" lang="en">${esc(st.code)}</span>${esc(st.label)}</span>
-        <p>${esc(st.code === 'READ' ? cut(st.text, 340) : st.text)}</p></div></li>`).join('')}</ol>
-      <p class="ix-insight__byline">${esc(I.coach.byline)}</p></div>`;
-    setMeta('insight', s.source);
-  }
 
   /* ---------------- players ranking ---------------- */
   const SORTS = {
@@ -660,54 +239,12 @@
     });
   }
 
-  /* ---------------- alerts ---------------- */
-  function renderAlerts() {
-    const b = body('alerts');
-    setMeta('alerts', I.alerts.length ? `${I.alerts.length} חריגים` : 'אין חריגים');
-    const note = '<p class="ix-widget__foot ix-alerts__note">חריג נבחר בקוד, ממשחקי הליגה והפלייאוף: שחקן שרחוק מהממוצע האישי שלו לפחות 1.2 בדירוג שלנו ביום המשחקים האחרון, שיא שערים אישי חריג, רצף של 3 תוצאות זהות, או שינוי של 10 נקודות אחוז ומעלה בניצול מצבים.</p>';
-    if (!I.alerts.length) { b.innerHTML = `<p class="ix-alerts__empty">אין כרגע חריגים.</p>${note}`; return; }
-    b.innerHTML = `<ul class="ix-alerts">${I.alerts.map((a) => `<li class="ix-alert is-${esc(a.kind)}">
-        <span class="ix-alert__icon" aria-hidden="true">${a.kind === 'good' ? '▲' : '▼'}</span>
-        <span class="ix-alert__title">${esc(a.title)}</span>
-        <span class="ix-alert__metric">${esc(a.metric || '')}</span>
-        <div class="ix-alert__text"><p>${esc(a.text)}</p>${a.matchId ? `<button type="button" class="ix-tag is-info ix-alert__open" data-match-id="${esc(a.matchId)}" aria-haspopup="dialog">לפרטי המשחק</button>` : ''}</div>
-        <span class="ix-alert__code" lang="en">${esc(a.code)}</span>
-      </li>`).join('')}</ul>${note}`;
-    b.addEventListener('click', (e) => {
-      const btn = e.target.closest('.ix-alert__open');
-      if (btn) openMatch(btn.dataset.matchId, btn);
-    });
-  }
-
-  /* ---------------- standout ---------------- */
-  function renderStandout() {
-    const b = body('standout');
-    const s = I.standout;
-    if (!s) { b.innerHTML = '<p>אין עדיין משחקי ליגה או פלייאוף שמורים.</p>'; return; }
-    setMeta('standout', s.dayLabel);
-    if (s.none) { b.innerHTML = `<p><b>לא היה מצטיין</b> ביום הזה. ${esc(s.text)}</p>`; return; }
-    widget('standout').classList.add('is-standout');
-    const stat = (k, v, text) => `<div class="ix-stat"><p class="ix-stat__k">${esc(k)}</p><p class="ix-stat__v" data-value="${esc(v)}">${esc(text)}</p></div>`;
-    b.innerHTML = `<article class="ix-standout" data-tag="${esc(s.tag)}">
-      <a class="ix-standout__avatar ix-standout__link" href="${esc(playerHref(s.tag))}" tabindex="-1" aria-hidden="true">${avatar(s.avatar, s.name, 'ix-standout__img')}</a>
-      <div><p class="ix-standout__eyebrow">מצטיין היום · ${esc(s.day)}</p>
-        <h4 class="ix-standout__name"><a class="ix-standout__link" href="${esc(playerHref(s.tag))}"><bdi>${esc(s.name)}</bdi></a></h4>
-        <p class="ix-standout__line">${esc(s.pos)} · שיחק ב-${esc(s.games)} מתוך ${esc(s.matches)} משחקי הליגה והפלייאוף של היום, ${esc(s.wins)} מהם ניצחונות.</p>
-        <a class="ix-standout__more" href="${esc(playerHref(s.tag))}">לפרופיל המלא <span aria-hidden="true">←</span></a></div>
-      <div class="ix-standout__stats">
-        ${stat('הדירוג שלנו ביום (מתוך 10)', s.rating, dec1(s.rating))}
-        ${s.stats.map((x) => stat(x.label, x.value, String(x.value))).join('')}
-      </div>
-      ${s.praise ? `<blockquote class="ix-quote ix-standout__text"><p>${esc(cut(s.praise, 240))}</p><cite>${esc(I.coach.byline)}</cite></blockquote>` : ''}
-    </article>`;
-  }
-
   /* Images that fail leave a monogram, not a broken icon (CSP forbids inline onerror). */
   function watchImages() {
     const swap = (e) => {
       const img = e.target;
       if (!(img instanceof HTMLImageElement) || !img.dataset.name) return;
-      if (!(root.contains(img) || (drawer && drawer.contains(img)))) return;
+      if (!root.contains(img)) return;
       const span = document.createElement('span');
       span.className = `${img.className} is-mono`;
       span.setAttribute('aria-hidden', 'true');
@@ -1070,7 +607,6 @@
   /* ================= wiring ================= */
   const isShown = () => !!root && root.getClientRects().length > 0 && root.offsetWidth > 0;
   function onShown() {
-    ensureChart();
     Motion.play();
   }
   function init() {
@@ -1102,13 +638,7 @@
       const home = view === 'home';
       Crest.setView(home);
       if (home) requestAnimationFrame(() => { if (isShown()) onShown(); });
-      else closeDrawer(false);
     }, true);
-    let raf = 0;
-    window.addEventListener('resize', () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => { if (isShown()) ensureChart(); });
-    });
     document.addEventListener('visibilitychange', () => {
       Motion.setPaused(document.hidden);
       Crest.sync();

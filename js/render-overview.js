@@ -1,43 +1,11 @@
-/* Hero, overview bento, division ladder and the EA league-table panel. */
+/* Kit colour, overview bento, division ladder and the EA league-table panel. */
 (function () {
   'use strict';
-  const { recordHtml, esc, fmt, pct, per, signed, num, crestUrl, intToHex, $, RESULT_LABEL, RESULT_SHORT, formatDate } = window.HB;
+  const { recordHtml, esc, fmt, pct, per, signed, num, intToHex, $ } = window.HB;
 
-  function renderHero(club, matches) {
-    const crest = $('#crest');
-    /* Our own copy of the club crest loads with the page; EA's copy only if ours is missing. */
-    crest.src = 'assets/crest.webp';
-    if (club.crest) crest.onerror = () => { crest.onerror = null; crest.src = crestUrl(club.crest); };
-    crest.addEventListener('error', () => { crest.hidden = true; }, { once: true });
-
-    const root = document.documentElement.style;
-    if (club.kit.crestColor) root.setProperty('--kit-gold', intToHex(club.kit.crestColor));
-
-    $('#hero-meta').innerHTML = [
-      club.stadium ? `<span>${esc(club.stadium)}</span>` : '',
-      `<span>מועדון <bdi>#${esc(club.clubId)}</bdi></span>`,
-      `<span>PS5 / Xbox Series</span>`,
-    ].join('');
-
-    $('#hero-record').innerHTML = `
-      <span class="hr-item"><b>${fmt(club.wins)}</b> ניצחונות</span>
-      <span class="hr-item"><b>${fmt(club.ties)}</b> תיקו</span>
-      <span class="hr-item"><b>${fmt(club.losses)}</b> הפסדים</span>
-      <span class="hr-item"><b>${fmt(club.games)}</b> משחקים</span>`;
-
-    $('#hero-sr').textContent = fmt(club.skillRating);
-    const currentDiv = num(club.season?.currentDivision);
-    $('#hero-div').textContent = currentDiv ? window.HB.divisionLabel(currentDiv).replace('ליגה ', '') : '—';
-
-    const last = matches.slice(0, 10);
-    $('#form-pills').innerHTML = last.length
-      ? last.map((m) => `
-        <li><a class="pill pill-${m.result}" href="#match-${esc(m.id)}" data-open-match="${esc(m.id)}" aria-label="${esc(`${RESULT_LABEL[m.result]} ${m.gf}–${m.ga} מול ${m.opponent.name}, ${formatDate(m.timestamp)}. פתיחת פירוט המשחק`)}">
-          <span class="pill-res" aria-label="${RESULT_LABEL[m.result]}">${RESULT_SHORT[m.result]}</span>
-          <span class="pill-score" dir="ltr">${m.gf}–${m.ga}</span>
-          <span class="pill-opp">${m.opponent.crest ? `<img src="${crestUrl(m.opponent.crest)}" width="18" height="18" alt="" loading="lazy">` : ''}<bdi>${esc(m.opponent.name)}</bdi></span>
-        </a></li>`).join('')
-      : '<li class="empty">אין משחקים שמורים</li>';
+  /* The club's kit colour drives the gold accent of the theme. */
+  function applyKitColor(club) {
+    if (club.kit.crestColor) document.documentElement.style.setProperty('--kit-gold', intToHex(club.kit.crestColor));
   }
 
   function tile(cls, value, label, extra = '') {
@@ -114,5 +82,5 @@
       ${achievements ? `<h4 class="facts-h">הישגי עונות קודמות</h4><ul class="achievements">${achievements}</ul>` : ''}`;
   }
 
-  window.HB = Object.assign(window.HB, { renderHero, renderBento, renderLadder, renderSeason });
+  window.HB = Object.assign(window.HB, { applyKitColor, renderBento, renderLadder, renderSeason });
 })();

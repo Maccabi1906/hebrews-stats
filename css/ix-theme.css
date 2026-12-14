@@ -109,15 +109,12 @@ code { font-family: var(--ix-mono); }
   letter-spacing: var(--ix-track-micro); text-transform: uppercase; color: var(--ix-text-3);
   white-space: nowrap;
 }
-.section-head .ic3d { display: none; }
 .section-sub { color: var(--ix-text-2); font-size: var(--ix-fs-sm); max-width: 75ch; }
 
 /* ======================================================================
    4. Panels and cards: one surface language
    ====================================================================== */
-.panel, .tile, .st-card, .pcard, .record, .match, .ms-item, .pp-tile, .pp-chart, .pp-group,
-.aw-formula, .aw-glossary, .finder, .table-wrap, .leader, .aw-card, .cp-player, .aw-item details,
-.today-row, .today-coach, .ms-player, .pp-match, .aw-team-points .aw-points, .aw-player {
+.panel, .tile, .st-card, .pcard, .record, .match, .ms-item, .pp-tile, .pp-chart, .pp-group, .aw-formula, .aw-glossary, .table-wrap, .leader, .aw-card, .cp-player, .aw-item details, .today-row, .today-coach, .ms-player, .pp-match, .aw-team-points .aw-points, .aw-player {
   background: var(--ixt-panel);
   border: 1px solid var(--ix-line);
   border-radius: var(--ix-radius);
@@ -140,8 +137,7 @@ h4, h5, h6 { color: var(--ix-text); }
 
 /* small stat tiles: label on top, mono value */
 .tile { min-height: 112px; }
-.tile-value, .ms-value, .st-big, .record-value, .leader-val, .pc-stat b, .pp-tile b, .aw-stats dd,
-.hr-item b, .hero-sr-num, .st-climb-n, .aw-score b, .pc-ours b, .m-score, .today-score, .aw-item-rating, .pill-score {
+.tile-value, .ms-value, .st-big, .record-value, .leader-val, .pc-stat b, .pp-tile b, .aw-stats dd, .st-climb-n, .aw-score b, .pc-ours b, .m-score, .today-score, .aw-item-rating {
   font-family: var(--ix-mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "zero" 1;
@@ -241,17 +237,13 @@ h4, h5, h6 { color: var(--ix-text); }
 .link-btn:hover { color: var(--ix-cyan-2); }
 
 .aw-select { color: var(--ix-text-2); }
-.aw-select select, .finder-field input {
+.aw-select select {
   color: var(--ix-text);
   background: var(--ix-bg-2);
   border: 1px solid var(--ix-line-2);
   border-radius: var(--ix-radius-sm);
 }
-.finder-field input:focus-visible, .aw-select select:focus-visible { outline: none; box-shadow: var(--ix-focus); background: var(--ix-bg-2); }
-.finder-hint, .finder-none { color: var(--ix-text-2); }
-.finder-chip { background: var(--ix-surface-2); border-color: var(--ix-line-2); color: var(--ix-text); }
-.finder-chip span { color: var(--ix-text-3); }
-.finder-chip:hover, .finder-chip:focus-visible { border-color: rgba(34, 211, 238, 0.45); background: var(--ix-surface-3); }
+.aw-select select:focus-visible { outline: none; box-shadow: var(--ix-focus); background: var(--ix-bg-2); }
 
 details > summary { color: inherit; }
 
@@ -434,9 +426,8 @@ tr.is-picked th { box-shadow: inset 3px 0 0 var(--ix-cyan), inset -1px 0 0 var(-
 .chart .axis-label { fill: var(--ix-text-2); font-family: var(--ix-font); }
 .chart .mark:hover .hit, .chart .mark:focus .hit { fill: rgba(34, 211, 238, 0.06); }
 .chart .mark:focus-visible .hit { stroke: var(--ix-cyan); stroke-width: 1; }
-.bar-gf, .bar-goals { fill: var(--ix-cyan); filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.35)); }
+.bar-gf { fill: var(--ix-cyan); filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.35)); }
 .bar-ga { fill: var(--ix-red); opacity: .85; }
-.bar-assists { fill: var(--ix-lime); }
 .chart .val { fill: var(--ix-text); font-family: var(--ix-mono); font-weight: 600; }
 .chart .val-ga { fill: var(--ix-red); }
 .chart .opp-name { fill: var(--ix-text-2); font-family: var(--ix-font); }
@@ -448,9 +439,7 @@ tr.is-picked th { box-shadow: inset 3px 0 0 var(--ix-cyan), inset -1px 0 0 var(-
 .chart .chip-text { font-family: var(--ix-mono); font-weight: 600; fill: var(--ix-text); }
 .chart .chip-W + .chip-text { fill: #0a0c0f; }
 .chart .chip-L + .chip-text { fill: var(--ix-red); }
-.chart .res, .chart .row-label { font-family: var(--ix-font); }
-.chart .row-label { fill: var(--ix-text); }
-.res-W { fill: var(--ix-lime); } .res-D { fill: var(--ix-neutral); } .res-L { fill: var(--ix-red); }
+.chart .res { font-family: var(--ix-font); }
 
 /* goals + assists rows (HTML bars) */
 .ga-name { color: var(--ix-text); }
@@ -468,24 +457,6 @@ tr.is-picked th { box-shadow: inset 3px 0 0 var(--ix-cyan), inset -1px 0 0 var(-
 .pp-chart figcaption { color: var(--ix-text-2); }
 .pp-chart line, .pp-chart .grid { stroke: var(--ix-grid-line); }
 .pp-chart text { fill: var(--ix-text-3); font-family: var(--ix-mono); }
-
-/* ======================================================================
-   9. Form pills (header strip; also wherever they are reused)
-   ====================================================================== */
-.pill {
-  background: var(--ix-surface);
-  border: 1px solid var(--ix-line);
-  border-top: 2px solid var(--ix-neutral);
-  border-radius: var(--ix-radius-sm);
-}
-a.pill:hover { background-color: var(--ix-surface-2); }
-.pill-W { border-top-color: var(--ix-lime); }
-.pill-L { border-top-color: var(--ix-red); }
-.pill-res { color: var(--ix-text-2); }
-.pill-W .pill-res { color: var(--ix-lime); }
-.pill-L .pill-res { color: var(--ix-red); }
-.pill-opp { color: var(--ix-text-3); }
-.form-title { color: var(--ix-text-2); }
 
 /* ======================================================================
    10. Awards (today / week standout), ranking, hall, formula
@@ -575,8 +546,8 @@ a.pill:hover { background-color: var(--ix-surface-2); }
 .aw-plan h4, .aw-plan .aw-points h5 { color: var(--ix-cyan); }
 .aw-plan .aw-points li { color: var(--ix-text); }
 .aw-role { background: var(--ix-lime-dim); border-inline-start: 2px solid var(--ix-lime); color: var(--ix-text); }
-.aw-identity, .ti { background: var(--ix-surface-2); border: 1px solid var(--ix-line); border-radius: var(--ix-radius-sm); }
-.aw-identity h4, .ti-head { color: var(--ix-text); }
+.aw-identity { background: var(--ix-surface-2); border: 1px solid var(--ix-line); border-radius: var(--ix-radius-sm); }
+.aw-identity h4 { color: var(--ix-text); }
 .aw-pos { background: var(--ix-cyan-dim); color: var(--ix-cyan-2); border: 1px solid rgba(34, 211, 238, 0.3); border-radius: var(--ix-radius-xs); }
 .pl-role { background: var(--ix-surface-3); color: var(--ix-text); }
 .pl-def { background: var(--ix-cyan-dim); color: var(--ix-cyan-2); }
@@ -604,7 +575,6 @@ a.pill:hover { background-color: var(--ix-surface-2); }
 .cp-build h5 { color: var(--ix-cyan); }
 .cp-player { box-shadow: none; }
 .cp-av { background: var(--ix-surface-3); border: 1px solid var(--ix-line-2); }
-.cp-why { color: var(--ix-text-2); }
 .aw-lessons ul, .cp-pts ul { color: var(--ix-text); }
 
 /* ======================================================================
@@ -621,14 +591,6 @@ a.pill:hover { background-color: var(--ix-surface-2); }
 }
 .st-card-div h3, .st-card-div .st-note { color: var(--ix-text-2); }
 .st-card-div .st-big { color: var(--ix-lime); text-shadow: 0 0 22px var(--ix-lime-glow); }
-.ds { border-top-color: var(--ix-line); }
-.ds-legend { color: var(--ix-text-2); }
-.ds-bar { border-radius: 2px; height: 8px; }
-.ds-down { background: var(--ix-red); }
-.ds-stay { background: var(--ix-neutral); }
-.ds-up { background: var(--ix-lime); }
-.ds-title { background: var(--ix-cyan); }
-.ds-bar .ds-up { background: linear-gradient(to left, var(--ix-cyan) 0 12%, var(--ix-lime) 12%); }
 
 .gauge-head span:first-child { color: var(--ix-text); }
 .gauge-head span:last-child { color: var(--ix-text-2); font-family: var(--ix-mono); }
@@ -646,11 +608,8 @@ a.pill:hover { background-color: var(--ix-surface-2); }
 .rung.is-best { background: var(--ix-cyan-dim); border-color: rgba(34, 211, 238, 0.3); }
 .rung.is-now { background: var(--ix-lime-dim); border-color: rgba(163, 230, 53, 0.4); box-shadow: inset 0 0 0 1px rgba(163, 230, 53, 0.15); }
 .rung.is-now .rung-num { color: var(--ix-lime); }
-
-.st-table .st-pos { color: var(--ix-text-3); font-family: var(--ix-mono); }
 .st-table tr.is-us th, .st-table tr.is-us td { background: #18230d; color: var(--ix-text); }
 .st-table tr.is-us th { box-shadow: inset -2px 0 0 var(--ix-lime); }
-.st-table tr.is-us .st-pos { color: var(--ix-lime); }
 .st-climb-n { color: var(--ix-text); }
 .st-climb-n b { color: var(--ix-cyan); }
 .st-push { background: var(--ix-lime-dim); border-inline-start: 2px solid var(--ix-lime); color: var(--ix-text); }

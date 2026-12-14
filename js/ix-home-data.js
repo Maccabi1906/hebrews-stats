@@ -10,7 +10,6 @@
   const WINDOW = 10;           /* the KPI period: the last 10 league and playoff matches, against the 10 before them */
   const FORM_GAMES = 5;        /* "form" = average rating over a player's last 5 matches */
   const PRIOR_GAMES = 5;       /* players with few matches are pulled toward the team average when ranking (CLAUDE.md) */
-  const ALERT_MIN_HISTORY = 4; /* an outlier needs at least 4 earlier matches of the same player */
   const TREND_STEP = 0.5;      /* change in our rating (1-10) before a trend is called rising or falling, as in scripts/coach-memory.mjs */
   const TREND_RECENT = 5;      /* "lately" = a player's last 5 matches in his usual position */
   const TREND_MIN_EARLIER = 3; /* and at least 3 matches before them in that position to compare with */
@@ -18,10 +17,6 @@
 
   const round1 = (n) => Math.round(n * 10) / 10;
   const avg = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
-  const sd = (xs) => {
-    const m = avg(xs);
-    return xs.length > 1 ? Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / (xs.length - 1)) : 0;
-  };
   const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : null);
   const avatarUrl = (tag) => {
     const m = /src="([^"]+)"/.exec(window.HB.avatarHtml(tag) || '');
@@ -214,81 +209,6 @@
       };
     }).filter(Boolean);
 
-    /* ---- alerts: true outliers only, each with its numbers ---- */
-    const alerts = [];
-    players.forEach((p) => {
-      const hist = perPlayer.get(p.tag) || [];
-      if (hist.length < ALERT_MIN_HISTORY + 1) return;
-      const [latest, ...before] = hist;
-      if (latest.match.day !== compRows[0].day) return; /* only about the newest match day, so an alert is never stale */
-      const base = before.map((h) => h.rating);
-      const mean = avg(base);
-      const spread = sd(base);
-      const diff = latest.rating - mean;
-      if (Math.abs(diff) >= Math.max(1.2, 1.5 * spread)) {
-        alerts.push({
-          kind: diff > 0 ? 'good' : 'warn', code: diff > 0 ? 'ABOVE BASELINE' : 'BELOW BASELINE', metric: `${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)}`, tag: p.tag, matchId: latest.match.id,
-          title: `${p.name}: ${diff > 0 ? 'מעל' : 'מתחת'} לממוצע שלו`,
-          text: `במשחק האחרון שלו (${latest.match.resultLabel} ${latest.match.gf}–${latest.match.ga} מול ${latest.match.opponent}) קיבל ${latest.rating.toFixed(1)} בדירוג שלנו, מול ממוצע אישי של ${mean.toFixed(1)} ב-${before.length} המשחקים שלפניו.`,
-          size: Math.abs(diff),
-        });
-      }
-      const goalsBefore = before.map((h) => h.goals);
-      const gMean = avg(goalsBefore);
-      if (latest.goals >= 3 && latest.goals >= gMean + 2 * Math.max(sd(goalsBefore), 0.75)) {
-        alerts.push({
-          kind: 'good', code: 'SCORING SPIKE', metric: `${latest.goals}`, tag: p.tag, matchId: latest.match.id,
-          title: `${p.name}: ${latest.goals} שערים במשחק אחד`,
-          text: `כבש ${latest.goals} שערים במשחק האחרון שלו, מול ממוצע של ${gMean.toFixed(1)} שערים למשחק ב-${before.length} המשחקים שלפניו.`,
-          size: latest.goals - gMean,
-        });
-      }
-    });
-    /* Team: a streak of 3 or more equal results in a row, counted from the newest league/playoff match. */
-    if (compRows.length) {
-      const r0 = compRows[0].result;
-      let k = 0;
-      while (k < compRows.length && compRows[k].result === r0) k += 1;
-      if (k >= 3 && r0 !== 'D') {
-        alerts.push({
-          kind: r0 === 'W' ? 'good' : 'warn', code: r0 === 'W' ? 'WIN STREAK' : 'LOSING STREAK', metric: `${k}`, tag: null, matchId: compRows[0].id,
-          title: r0 === 'W' ? `רצף של ${k} ניצחונות` : `רצף של ${k} הפסדים`,
-          text: `${k} משחקי הליגה והפלייאוף האחרונים הסתיימו ב${r0 === 'W' ? 'ניצחון' : 'הפסד'}.`,
-          size: k,
-        });
-      }
-    }
-    /* Team: ניצול מצבים in the last 10 against the 10 before, only when it moved by 10 points or more. */
-    if (kpi.conversion.delta !== null && Math.abs(kpi.conversion.delta) >= 10 && P.n >= 5) {
-      const up = kpi.conversion.delta > 0;
-      alerts.push({
-        kind: up ? 'good' : 'warn', code: 'FINISHING', metric: `${up ? '+' : '−'}${Math.abs(kpi.conversion.delta)}%`, tag: null, matchId: null,
-        title: `ניצול מצבים ${up ? 'עלה' : 'ירד'}`,
-        text: `${kpi.conversion.value}% (${L.gf} שערים מתוך ${L.shots} בעיטות) ב-${L.n} המשחקים האחרונים, מול ${kpi.conversion.prev}% (${P.gf} מתוך ${P.shots}) ב-${P.n} שלפניהם.`,
-        size: Math.abs(kpi.conversion.delta) / 10,
-      });
-    }
-    alerts.sort((a, b) => b.size - a.size);
-
-    /* ---- coach insight: the newest day summary, else the newest match summary ---- */
-    const days = SUMS.days || {};
-    const dayKey = Object.keys(days).sort().pop();
-    let insight = null;
-    const steps = (s) => [
-      s.body ? { label: 'הסיפור', code: 'READ', text: s.body } : null,
-      s.keep ? { label: 'לשמר', code: 'KEEP', text: s.keep, kind: 'good' } : null,
-      s.fix ? { label: 'לתקן', code: 'FIX', text: s.fix, kind: 'warn' } : null,
-    ].filter(Boolean);
-    if (dayKey) {
-      const d = days[dayKey];
-      insight = { source: `סיכום יום · ${dayLabel(dayKey)}`, headline: d.headline || '', steps: steps({ body: d.team, keep: d.keep, fix: d.fix }) };
-    } else {
-      const m = matches.find((x) => x.coach);
-      if (m) insight = { source: `סיכום משחק · ${m.date}`, headline: m.coach.headline, steps: steps({ body: m.coach.why, keep: m.coach.keep, fix: m.coach.fix }) };
-    }
-    if (insight) {
-      insight.tag = insight.steps.some((s) => s.code === 'FIX') ? { label: 'לתקן', code: 'TACTICAL ATTENTION', kind: 'warn' } : { label: 'לשמר', code: 'KEEP', kind: 'good' };
-    }
     const coach = { name: HB.COACH.name, avatar: HB.COACH.avatar, byline: `${HB.COACH.name} · נכתב על ידי Claude בדמות המאמן` };
 
     /* ---- standout of the newest match day (performance.js rules) ---- */
@@ -325,7 +245,7 @@
         stadium: club.stadium || '', wins: club.wins, ties: club.ties, losses: club.losses, games: club.games },
       fetchedAt: club.fetchedAt || null, fetchedTs, fetchedText: fetchedTs ? HB.formatDate(fetchedTs) : null,
       counts: { all: all.length, competitive: compRows.length, friendly: all.length - compRows.length },
-      kpi, trend, matches, players, alerts, insight, coach, standout, trends,
+      kpi, trend, matches, players, coach, standout, trends,
       profile: latestOf(SUMS.profiles),
     };
   }

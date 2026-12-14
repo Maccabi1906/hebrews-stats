@@ -181,30 +181,6 @@
       : '<section class="pp-section"><p class="muted">השחקן לא שיחק באף אחד מהמשחקים השמורים, אז אין נתונים מפורטים.</p></section>'}`;
   }
 
-  /* Player finder: type to narrow the list, pick a player (or press Enter) to open the full stats. */
-  function setupFinder(squad) {
-    const input = $('#finder-input');
-    const list = $('#finder-list');
-    if (!input || !list) return;
-    const players = [...squad].sort((a, b) => b.games - a.games);
-    const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\u0590-\u05ff]/g, '');
-    const paint = () => {
-      const q = norm(input.value);
-      const shown = players.filter((p) => !q || norm(p.proName).includes(q) || norm(p.tag).includes(q));
-      list.innerHTML = shown.length
-        ? shown.map((p) => `<li><button class="finder-chip" type="button" data-player="${esc(p.tag)}">
-            ${window.HB.avatarHtml(p.tag, 'finder-avatar')}<b><bdi>${esc(p.proName)}</bdi></b><span>${posLabel(p.pos)}, ${fmt(p.games)} משחקים</span></button></li>`).join('')
-        : '<li class="finder-none">לא נמצא שחקן בשם הזה.</li>';
-    };
-    input.addEventListener('input', paint);
-    input.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      list.querySelector('[data-player]')?.click();
-    });
-    paint();
-  }
-
   function setupPlayerPanel(squad) {
     const dialog = $('#player-panel');
     const body = $('#player-panel-body');
@@ -231,7 +207,6 @@
     };
     window.addEventListener('hashchange', fromHash);
     fromHash();
-    setupFinder(squad);
     document.addEventListener('click', (e) => {
       const full = e.target.closest('[data-full]');
       if (full) { open(full.dataset.full, opener); return; }

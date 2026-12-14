@@ -1,4 +1,4 @@
-/* "מצטיינים": daily and weekly standouts by our performance index, the ranking behind them, and the Claude summary per 10 matches. */
+/* "מצטיינים": daily and weekly standouts by our performance index, the ranking behind them, and the coach's summary of each gaming day. */
 (function () {
   'use strict';
   const { esc, fmt, $, PERF_GROUPS, PERF_WEIGHTS, PERF_BONUS, toRating, POINTS_TO_RATING } = window.HB;
@@ -160,58 +160,6 @@
     return `<div class="aw-points ${cls}"><h5>${title}</h5><ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
   }
 
-  /* Weekly report only: what the team did well, what to fix, and next week's targets. */
-  function teamPoints(summary) {
-    const t = summary.teamPoints;
-    if (!t) return '';
-    return `<div class="aw-team-points">${pointList('aw-plus', 'מה עבד השבוע', t.good ?? [])}${pointList('aw-minus', 'מה צריך לתקן', t.improve ?? [])}${pointList('aw-focus', 'יעדים לשבוע הבא', t.goals ?? [])}${pointList('aw-unusual', 'משחק חריג בנתונים', summary.exceptions ?? [])}</div>`;
-  }
-
-  /* Weekly report only: the coach's game plan for next week. */
-  function gamePlan(summary) {
-    const g = summary.gamePlan;
-    if (!g) return '';
-    return `<section class="aw-plan"><h4>תוכנית המשחק לשבוע הבא</h4><p class="aw-plan-idea">${esc(g.idea)}</p>
-      <div class="aw-plan-cols">${pointList('aw-plus', 'כשהכדור אצלנו', g.withBall ?? [])}${pointList('aw-minus', 'כשהכדור אצלם', g.withoutBall ?? [])}</div></section>`;
-  }
-
-  /* Weekly report only: one line per match. */
-  function matchLessons(summary) {
-    if (!summary.matchLessons?.length) return '';
-    return `<details class="aw-lessons"><summary>מה למדנו מכל משחק (${fmt(summary.matchLessons.length)})</summary><ul>${summary.matchLessons.map((m) =>
-      `<li><b><bdi>${esc(m.opponent)}</bdi> <bdi dir="ltr">${esc(m.result)}</bdi></b> ${esc(m.lesson)}</li>`).join('')}</ul></details>`;
-  }
-
-  /* Weekly report: who we are as a team, built up over time from the team memory. */
-  /* Weekly report: recommended positions and how we build our play, from the sample so far. */
-  function lineup(summary) {
-    const l = summary.lineup;
-    if (!l) return '';
-    const rows = (l.positions || []).map((p) => `<li><b><bdi>${esc(window.HB.displayName(p.name))}</bdi></b> <span class="aw-pos">${esc(p.position)}</span> ${esc(p.why)}</li>`).join('');
-    return `<section class="aw-identity" aria-label="הרכב ובניית משחק">
-      <h4>עמדות ובניית המשחק</h4>
-      ${l.buildUp ? `<p>${esc(l.buildUp)}</p>` : ''}
-      ${rows ? `<ul class="aw-lineup">${rows}</ul>` : ''}
-      ${l.sample ? `<p class="aw-small">${esc(l.sample)}</p>` : ''}
-    </section>`;
-  }
-
-  function teamIdentity(summary) {
-    const t = summary.teamIdentity;
-    if (!t) return '';
-    const line = (title, text) => (text ? `<p><b>${title}</b> ${esc(text)}</p>` : '');
-    return `<section class="aw-identity" aria-label="הזהות של הקבוצה">
-      <h4>מי אנחנו כקבוצה</h4>
-      ${line('מה השתנה:', t.changed)}
-      ${pointList('aw-plus', 'החוזקות שלנו', t.strengths || [])}
-      ${pointList('aw-minus', 'הבעיות שחוזרות', t.problems || [])}
-      ${line('כשאנחנו מנצחים:', t.winsLookLike)}
-      ${line('כשאנחנו מפסידים:', t.lossesLookLike)}
-      ${line('תלות:', t.dependency)}
-      ${line('הדבר הכי חשוב לעבוד עליו:', t.mainFocus)}
-    </section>`;
-  }
-
   function summaryBlock(summary, squad, label, note) {
     if (!summary) {
       return `<p class="aw-nosum">${esc(label)}. ${note}</p>`;
@@ -219,22 +167,13 @@
     return `<div class="aw-summary">
       ${window.HB.coachByline()}
       <h3>${esc(summary.headline)}</h3>
-      ${summary.from ? `<p class="aw-small">דוח שבועי של המאמן: ראשון עד חמישי, ${fmt(summary.games)} משחקים.</p>` : ''}
       <p class="aw-team">${esc(summary.team)}</p>
-      ${teamIdentity(summary)}
-      ${lineup(summary)}
       ${summary.keep || summary.fix ? `<div class="ms-keepfix">${summary.keep ? `<p><b>לשמר:</b> ${esc(summary.keep)}</p>` : ''}${summary.fix ? `<p><b>לתקן:</b> ${esc(summary.fix)}</p>` : ''}</div>` : ''}
-      ${teamPoints(summary)}
-      ${gamePlan(summary)}
-      ${matchLessons(summary)}
       <div class="aw-players">${summary.players.map((p) => `<article class="aw-player">
         <h4>${playerBtn(squad, p.name)}</h4>
-        <p class="aw-conclusion">${esc(p.conclusion ?? p.summary ?? '')}</p>
-        ${p.keyStats?.length ? `<dl class="aw-stats">${p.keyStats.map((k) => `<div><dt>${esc(k.label)}</dt><dd><bdi>${esc(k.value)}</bdi></dd></div>`).join('')}</dl>` : ''}
-        ${pointList('aw-plus', 'חוזקות', p.strengths ?? (p.strength ? [p.strength] : []))}
-        ${pointList('aw-minus', 'ביקורת', p.critique ?? (p.improve ? [p.improve] : []))}
-        ${pointList('aw-focus', 'להמשיך להתמקד', p.focus ?? [])}
-        ${p.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(p.role)}</p>` : ''}
+        <p class="aw-conclusion">${esc(p.conclusion ?? '')}</p>
+        ${pointList('aw-plus', 'חוזקות', p.strengths ?? [])}
+        ${pointList('aw-minus', 'ביקורת', p.critique ?? [])}
       </article>`).join('')}</div>
       <p class="aw-small">${window.HB.coachNote(summary.model)}</p>
     </div>`;
@@ -404,7 +343,6 @@
     renderTeam(squad);
     renderPlan(squad);
     renderPlayers(squad);
-    window.HB.__squad = squad;
     const awards = window.HB.buildAwards(matches);
     const store = window.HEBREWS_SUMMARIES || { days: {}, weeks: {} };
     const day = awards.days[0];
@@ -419,24 +357,11 @@
       : `<article class="aw-card aw-empty"><h3>מצטיין השבוע</h3><p>מצטיין השבוע נבחר כשהשבוע נגמר.</p>${leader}</article>`;
     $('#awards-cards').innerHTML = winnerCard('day', day, squad) + weekCard;
 
-    const blocks = window.HB.buildBlocks(matches);
-    const blockSums = store.blocks || {};
-    const blockNote = (b) => (b.complete
-      ? 'הסיכום המילולי ייכתב בדקות הקרובות.'
-      : `עוד ${fmt(window.HB.BLOCK_SIZE - (b.last - b.first + 1))} משחקים והסיכום של הבלוק הזה ייכתב.`);
     const periods = [
-      ...blocks.map((b) => ({
-        id: `b:${b.key}`, group: 'b', label: `משחקים ${b.first}–${b.last}${b.complete ? '' : ' (בתהליך)'}`,
-        period: b, summary: blockSums[b.key], note: blockNote(b),
-      })),
       ...awards.days.map((d) => ({ id: `d:${d.key}`, group: 'd', label: `יום ${dayLabel(d.key)}`, period: d, summary: (store.days || {})[d.key], note: 'סיכום היום של המאמן נכתב כשיום המשחקים נגמר: שלוש שעות בלי משחק, או אחרי חצות כשעברה חצי שעה בלי משחק.' })),
-      ...awards.weeks.map((w) => ({
-        id: `w:${w.key}`, group: 'w', label: `שבוע ${weekLabel(w.key)}`, period: w, summary: (store.weeks || {})[w.key],
-        note: 'הדוח השבועי של המאמן ייכתב ביום חמישי ב-18:00, על המשחקים של ראשון עד חמישי.',
-      })),
     ];
-    /* Two pickers, each in its own panel: one gaming day, and one block of 10 matches. Newest first, a yellow dot = the coach wrote it. */
-    const short = (p) => (p.group === 'd' ? dayLabel(p.period.key) : `${fmt(p.period.first)}–${fmt(p.period.last)}${p.period.complete ? '' : ' (בתהליך)'}`);
+    /* The day picker: one gaming day at a time. Newest first, a yellow dot = the coach wrote it. */
+    const short = (p) => dayLabel(p.period.key);
     const picker = (group, prefix, tableTitle) => {
       const list = periods.filter((p) => p.group === group);
       const chipRoot = $(`#${prefix}-chips`);
@@ -463,11 +388,10 @@
       show((list.find((p) => p.summary) || list[0]).id);
     };
     picker('d', 'days', (p) => `דירוג השחקנים ביום ${dayLabel(p.period.key)}`);
-    picker('b', 'blocks', (p) => `דירוג השחקנים במשחקים ${fmt(p.period.first)}–${fmt(p.period.last)}`);
 
     $('#awards-hall').innerHTML = hallOfFame(awards, squad);
     $('#awards-formula').innerHTML = formulaBlock();
   }
 
-  window.HB = Object.assign(window.HB, { renderAwards, summaryBlock: (summary, label, note) => summaryBlock(summary, window.HB.__squad || [], label, note) });
+  window.HB = Object.assign(window.HB, { renderAwards });
 })();

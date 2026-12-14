@@ -97,33 +97,12 @@
   .ixm-trophy--awards { inset-inline-end: 14px; }
 }
 
-/* ================= 3. museum tour button (top bar) ================= */
-.ixm-tour {
-  display: inline-flex; align-items: center; gap: 8px; flex: none;
-  padding: 6px 12px; border-radius: 999px; min-block-size: 34px;
-  border: 1px solid rgba(242, 193, 78, 0.45);
-  background: linear-gradient(180deg, rgba(242, 193, 78, 0.14), rgba(242, 193, 78, 0.05));
-  color: #f6d98a; font-size: var(--ix-fs-sm); font-weight: 600; text-decoration: none; white-space: nowrap;
-  transition: background-color var(--ix-dur-fast, 180ms) var(--ix-ease-out, ease-out), border-color var(--ix-dur-fast, 180ms), transform var(--ix-dur-press, 140ms) var(--ix-ease-out, ease-out);
-}
-.ixm-tour svg { inline-size: 16px; block-size: 16px; flex: none; }
-.ixm-tour:active { transform: scale(0.97); }
-.ixm-tour:focus-visible { outline: none; box-shadow: var(--ix-focus); }
-@media (hover: hover) and (pointer: fine) {
-  .ixm-tour:hover { border-color: rgba(242, 193, 78, 0.8); background-color: rgba(242, 193, 78, 0.12); color: #fbe7a1; }
-}
-@media (max-width: 760px) {
-  .ixm-tour { justify-content: center; padding: 0; gap: 0; inline-size: 36px; block-size: 36px; min-block-size: 36px; }
-  .ixm-tour svg { inline-size: 18px; block-size: 18px; }
-  .ixm-tour__label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-
 /* ================= reduced motion: static ================= */
 @media (prefers-reduced-motion: reduce) {
   .ixm-holo, .ixm-holo__base, .ixm-holo__scan { animation: none; }
   .ixm-holo__sweep { animation: none; opacity: 0; }
   .ixm-holo__frame { transform: none; transition: none; }
-  .ixm-tour, .ixm-trophy__svg, .ixm-trophy canvas { transition: none; }
+  .ixm-trophy__svg, .ixm-trophy canvas { transition: none; }
 }
 
 /* ================= 3. squad: the profile opens as a hologram (js/ix-moments.js HoloOpen) ================= */

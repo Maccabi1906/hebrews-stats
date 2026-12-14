@@ -53,39 +53,27 @@
 #coach > .panel > .cs-head .cs-sub { margin-block: .35rem 0; color: var(--ix-text-2); }
 
 /* ---------- topic blocks inside a chapter ---------- */
-#coach .cp-build, #coach .cp-players, #coach .cp-pts, #coach .ti, #coach .pl-disc, #coach .cs-rank,
-#coach #blocks-summary > * + * { margin-block-start: 1.75rem; }
+#coach .cp-build, #coach .cp-players, #coach .cp-pts, #coach .cs-rank, #coach #blocks-summary > * + * { margin-block-start: 1.75rem; }
 #coach .cp-head { font-size: 1.2rem; line-height: 1.4; color: var(--ix-text); margin-block: .75rem .5rem; }
 
 /* a topic title: a bar that clearly opens a new reading section */
-#coach .cp-pts > h5, #coach .ti-head, #coach .pl-disc > summary, #coach .cs-rank > summary {
+#coach .cp-pts > h5, #coach .cs-rank > summary {
   display: flex; align-items: center; gap: .6rem;
   margin: 0 0 .75rem; padding: .55rem .75rem;
   font-size: 1.02rem; font-weight: 700; color: var(--ix-text);
   background: var(--ix-surface-2, #171b21); border-radius: var(--ix-radius-sm);
   border-inline-start: 3px solid var(--ixc-accent, var(--ix-cyan));
 }
-#coach .cp-pts > h5::after, #coach .ti-head::after {
+#coach .cp-pts > h5::after {
   content: ""; flex: 1; block-size: 1px; background: linear-gradient(270deg, var(--ix-line-2), transparent);
 }
-#coach .pl-disc > summary, #coach .cs-rank > summary { cursor: pointer; }
+#coach .cs-rank > summary { cursor: pointer; }
 #coach .cp-pts { padding: 0; }
 #coach .cp-pts > p, #coach .cp-pts > ul { padding-inline: .35rem; }
 #coach .cp-conc { --ixc-accent: var(--ix-lime); }
-#coach .pl-debate { --ixc-accent: #f5b544; }
 #coach .pl-pairs { --ixc-accent: var(--ix-cyan); }
 #coach .aw-plus { --ixc-accent: var(--ix-lime); }
 #coach .aw-minus { --ixc-accent: var(--ix-red, #f2777a); }
-
-/* the debate: every disputed topic is its own card */
-#coach .pl-debate > ul { list-style: none; padding: 0; display: grid; gap: .6rem; }
-#coach .pl-debate > ul > li {
-  padding: .75rem .85rem; border: 1px solid var(--ix-line); border-radius: var(--ix-radius-sm);
-  background: var(--ix-bg-2);
-}
-#coach .pl-debate > ul > li > b { display: block; margin-block-end: .35rem; color: #f5b544; }
-#coach .pl-debate p { margin: .3rem 0 0; }
-#coach .pl-who { font-weight: 700; color: var(--ix-text); }
 
 /* players block gets a title of its own so it reads as a separate topic */
 #coach .cp-players { position: relative; }
@@ -109,7 +97,6 @@
 #coach .pl-task { --ixc-accent: var(--ix-cyan); }
 #coach .cp-player .cp-pts > h5 { font-size: .9rem; padding: .4rem .6rem; }
 #coach .cp-player .cp-pts, #coach .cp-player .cs-rank, #coach .cp-player .ixc-two { margin-block-start: .9rem; }
-#coach .ixc-staff > summary { font-size: 1rem; }
 
 /* phone: the chapter bar stays at the top of the page and does not follow the scroll (owner, 2026-12-13) */
 @media (max-width: 760px) {

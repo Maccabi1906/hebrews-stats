@@ -88,11 +88,6 @@
   const playerLink = (tag) => `<a class="ixr-player" href="#player=${encodeURIComponent(tag)}"><bdi>${esc(name(tag))}</bdi></a>`;
   const valueText = (cat, v) => (cat.decimal ? dec1(v) : fmt(v));
   const score = (m) => `<span class="ixr-score is-${m.result.toLowerCase()}" dir="ltr">${m.gf}–${m.ga}</span>`;
-  /* "מול X · 5–2 ניצחון · ליגה · 12 בדצמ׳ 2026": every part says what it is. */
-  const matchLink = (m, cls = 'ixr-match') => `<a class="${cls}" href="#match-${esc(m.id)}" data-open-match="${esc(m.id)}" aria-label="${esc(`למשחק מול ${m.opponent.name}, ${HB.RESULT_LABEL[m.result]} ${m.gf}–${m.ga}, ${typeLabel(m.type)}, ${dateText(m.timestamp)}`)}">
-      <span class="ixr-match__opp">מול <bdi>${esc(m.opponent.name)}</bdi></span>
-      <span class="ixr-match__meta">${score(m)} <span>${esc(HB.RESULT_LABEL[m.result])}</span><span class="ixr-dot" aria-hidden="true">·</span><span class="ixr-type is-${esc(m.type)}">${esc(typeLabel(m.type))}</span><span class="ixr-dot" aria-hidden="true">·</span><span>${esc(dateText(m.timestamp))}</span></span>
-    </a>`;
 
   /* The same match, on one line, for the runners-up: "מול X · 5–2 · ליגה · 12 בדצמ׳". */
   const SHORT_DATE = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', timeZone: 'Asia/Jerusalem' });

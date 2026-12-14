@@ -38,28 +38,6 @@
 <body class="ix-body">
   <a class="skip" href="#main">דילוג לתוכן</a>
 
-  <!-- The old hero stays in the DOM (render-overview.js fills its ids), hidden: the top bar and the overview dashboard replace it. -->
-  <header class="hero" id="top" aria-labelledby="club-name" hidden>
-    <div class="hero-stripes" aria-hidden="true"></div>
-    <div class="hero-inner wrap">
-      <div class="hero-ball-wrap" aria-hidden="true"><img class="hero-ball" src="assets/hero-ball.webp" width="520" height="520" alt="" fetchpriority="high" decoding="async"></div>
-      <img class="crest" id="crest" width="168" height="168" alt="הסמל של The Hebrews" fetchpriority="high">
-      <div class="hero-text">
-        <p class="hero-meta" id="hero-meta"></p>
-        <h1 id="club-name" class="club-name" lang="en">The Hebrews</h1>
-        <p class="hero-record" id="hero-record"></p>
-      </div>
-      <aside class="hero-side" aria-label="מצב נוכחי">
-        <div class="hero-sr"><span class="hero-sr-num" id="hero-sr"></span><span class="hero-sr-label">דירוג כישורים</span></div>
-        <div class="hero-sr"><span class="hero-sr-num" id="hero-div"></span><span class="hero-sr-label">ליגה נוכחית</span></div>
-      </aside>
-    </div>
-    <div class="wrap form-strip">
-      <h2 class="form-title">10 המשחקים האחרונים</h2>
-      <ol class="form-pills" id="form-pills"></ol>
-    </div>
-  </header>
-
   <div class="ix-app">
     <header class="ix-top">
       <a class="ix-brand" href="#home" data-ix-go="home" aria-label="Hebrews Intelligence, לסקירה">
@@ -116,7 +94,7 @@
     <div class="ix-view" id="ix-view-matches" data-ix-view="matches" data-ix-label="משחקים" data-ix-code="MATCHES" hidden>
     <section class="section wrap" id="matches" aria-labelledby="matches-h">
       <div class="section-head">
-        <h2 id="matches-h"><img class="ic3d" src="assets/icons/matches.webp" width="160" height="160" alt="" loading="lazy">משחקים</h2>
+        <h2 id="matches-h">משחקים</h2>
         <p class="section-sub" id="matches-sub"></p>
       </div>
       <div class="tabs" role="tablist" aria-label="אילו משחקים להציג" id="matches-view">
@@ -151,7 +129,7 @@
     <div class="ix-view" id="ix-view-awards" data-ix-view="awards" data-ix-label="מצטיינים" data-ix-code="AWARDS" hidden>
     <section class="section wrap" id="awards" aria-labelledby="awards-h">
       <header class="section-head">
-        <h2 id="awards-h"><img class="ic3d" src="assets/icons/awards.webp" width="160" height="160" alt="" loading="lazy">מצטיינים</h2>
+        <h2 id="awards-h">מצטיינים</h2>
         <p class="section-sub">דירוג מ-1 עד 10 לפי מה שנעשה על המגרש. שערים, בישולים ובישולים שניים, כדורי עומק, תיקולים וחטיפות מעלים אותו. איבודים, מסירות שנכשלו, בעיטות שלא הפכו לשער, עבירות וכרטיסים מורידים אותו. הציון של EA לא נכנס.</p>
       </header>
       <div class="aw-cards" id="awards-cards"></div>
@@ -162,7 +140,7 @@
     <div class="ix-view" id="ix-view-daily" data-ix-view="daily" data-ix-label="הסיכום היומי" data-ix-code="DAILY" hidden>
     <section class="section wrap" id="daily" aria-labelledby="daily-h">
       <header class="section-head">
-        <h2 id="daily-h"><img class="ic3d" src="assets/icons/coach.webp" width="160" height="160" alt="" loading="lazy">הסיכום היומי</h2>
+        <h2 id="daily-h">הסיכום היומי</h2>
         <p class="section-sub">המאמן על כל יום משחקים: הסיפור של היום, מה לשמר ומה לתקן, ומילה לכל שחקן. כל הימים הקודמים כאן.</p>
       </header>
       <div class="panel aw-rank" id="coach-days">
@@ -176,7 +154,7 @@
     <div class="ix-view" id="ix-view-coach" data-ix-view="coach" data-ix-label="דברי המאמן" data-ix-code="COACH" hidden>
     <section class="section wrap" id="coach" aria-labelledby="coach-h">
       <header class="section-head">
-        <h2 id="coach-h"><img class="ic3d" src="assets/icons/coach.webp" width="160" height="160" alt="" loading="lazy">דברי המאמן</h2>
+        <h2 id="coach-h">דברי המאמן</h2>
         <p class="section-kicker">הזהות של הקבוצה · <bdi dir="ltr">Team Identity</bdi></p>
         <p class="section-sub">הפרופיל המקצועי של הקבוצה, כמו שהמאמן ועוזר המאמן רואים אותה: סגנון המשחק, חוזקות, חולשות שחוזרות, תלות בשחקנים ויציבות, ומי משחק איפה ולמה. הסיכום של כל יום נמצא בקטגוריה "הסיכום היומי".</p>
       </header>
@@ -198,7 +176,7 @@
     <div class="aw-chips ix-season-bar wrap" role="group" aria-label="איזו עונה" hidden></div>
     <section class="section wrap" id="squad" aria-labelledby="squad-h">
       <div class="section-head">
-        <h2 id="squad-h"><img class="ic3d" src="assets/icons/squad.webp" width="160" height="160" alt="" loading="lazy">הסגל</h2>
+        <h2 id="squad-h">הסגל</h2>
         <p class="section-sub">בחרו אילו נתונים להציג. נתוני EA והדירוג שלנו מופרדים בכל כרטיס. לחצו על "כל הנתונים" לפרופיל המלא.</p>
       </div>
       <div class="tabs" role="tablist" aria-label="סוג הנתונים" id="squad-scope"></div>
@@ -207,7 +185,7 @@
     </section>
     <section class="section wrap" id="table" aria-labelledby="table-h">
       <div class="section-head">
-        <h2 id="table-h"><img class="ic3d" src="assets/icons/table.webp" width="160" height="160" alt="" loading="lazy">טבלת שחקנים</h2>
+        <h2 id="table-h">טבלת שחקנים</h2>
         <p class="section-sub">לחצו על כותרת עמודה כדי למיין.</p>
       </div>
       <div class="table-controls">
@@ -232,7 +210,7 @@
       <div hidden id="ixr-leaders-src">
     <section class="section wrap" id="records" aria-labelledby="records-h">
       <div class="section-head">
-        <h2 id="records-h"><img class="ic3d" src="assets/icons/records.webp" width="160" height="160" alt="" loading="lazy">מובילים</h2>
+        <h2 id="records-h">מובילים</h2>
         <p class="section-sub" id="records-sub">מובילי קטגוריה, משוקללים לפי כמות המשחקים.</p>
       </div>
       <div class="tabs" role="tablist" aria-label="מקור הנתונים" id="records-scope"></div>
@@ -251,7 +229,7 @@
     <div class="ix-view" id="ix-view-standings" data-ix-view="standings" data-ix-label="מיקום וטבלאות" data-ix-code="STANDINGS" hidden>
     <section class="section wrap" id="standings" aria-labelledby="standings-h">
       <div class="section-head">
-        <h2 id="standings-h"><img class="ic3d" src="assets/icons/standings.webp" width="160" height="160" alt="" loading="lazy">מיקום בטבלאות</h2>
+        <h2 id="standings-h">מיקום בטבלאות</h2>
         <p class="section-sub">הליגה שלנו, האזור והטבלאות העולמיות. EA מפרסמת רק את 100 המובילים: מחוץ להם מוצג כמה חסר, ומרגע שנכנסים מופיעות כאן הקבוצות שמעלינו ומתחתינו.</p>
       </div>
       <div class="st-cards" id="standings-cards"></div>
@@ -271,7 +249,7 @@
     </section>
     <section class="section wrap" id="overview" aria-labelledby="overview-h">
       <div class="section-head">
-        <h2 id="overview-h"><img class="ic3d" src="assets/icons/overview.webp" width="160" height="160" alt="" loading="lazy">נתוני EA של המועדון</h2>
+        <h2 id="overview-h">נתוני EA של המועדון</h2>
         <p class="section-sub">כל המשחקים של המועדון ב-EA, ליגה ופלייאוף יחד.</p>
       </div>
       <div class="bento" id="bento"></div>
@@ -320,8 +298,6 @@
   <script src="js/render-awards.js"></script>
   <script src="js/row-pick.js"></script>
   <script src="js/player-panel.js"></script>
-  <script src="js/nav.js"></script>
-  <script src="js/hero-motion.js"></script>
   <script src="js/scroll-motion.js"></script>
   <script src="js/auto-refresh.js"></script>
   <script src="js/ix-shell.js"></script>
