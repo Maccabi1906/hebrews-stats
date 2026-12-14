@@ -215,19 +215,44 @@
       rawN.forEach((x) => { run = ok(x) ? run + 1 : 0; best = Math.max(best, run); });
       return { cur, best };
     };
-    const streaks = [
-      { label: 'משחקים ברצף עם שער או בישול', ...streak((x) => (x.l.goals || 0) + (x.l.assists || 0) > 0) },
-      { label: 'משחקים ברצף בדירוג 7 ומעלה', ...streak((x) => rate(x) >= 7) },
-      { label: 'משחקים ברצף בלי הפסד כשאני משחק', ...streak((x) => x.m.result !== 'L') },
-    ];
+    /* Streaks and round numbers fit the player (owner, 2026-12-14: not the same list for everyone): the ones of his main
+       position come first, and among them the streak that is alive and the number he is closest to. */
+    const roleN = {}; raw.forEach((x) => { const r = H.roleOf(x.l); roleN[r] = (roleN[r] || 0) + 1; });
+    const myRole = Object.keys(roleN).sort((a, b2) => roleN[b2] - roleN[a])[0] || 'midfielder';
+    const won = (l) => (l.tacklesWon || 0) + (l.interceptions || 0);
+    const S_ALL = {
+      goal: ['משחקים ברצף שכבשתי בהם', (x) => (x.l.goals || 0) > 0],
+      ga: ['משחקים ברצף עם שער או בישול', (x) => (x.l.goals || 0) + (x.l.assists || 0) > 0],
+      assist: ['משחקים ברצף עם בישול או בישול שני', (x) => (x.l.assists || 0) + (x.l.secondAssists || 0) > 0],
+      through: ['משחקים ברצף עם 3 כדורי עומק ומעלה', (x) => (x.l.throughBalls || 0) >= 3],
+      def: ['משחקים ברצף עם 3 תיקולים וחטיפות ומעלה', (x) => won(x.l) >= 3],
+      r7: ['משחקים ברצף בדירוג 7 ומעלה', (x) => rate(x) >= 7],
+      unbeaten: ['משחקים ברצף בלי הפסד כשאני משחק', (x) => x.m.result !== 'L'],
+    };
+    const S_ROLE = { forward: ['goal', 'ga', 'r7', 'unbeaten', 'assist'], midfielder: ['assist', 'through', 'r7', 'ga', 'def', 'unbeaten'], defender: ['def', 'r7', 'unbeaten', 'through', 'ga'], goalkeeper: ['unbeaten', 'r7'] };
+    const order = S_ROLE[myRole] || S_ROLE.midfielder;
+    const streaks = order.map((k, i) => ({ key: k, label: S_ALL[k][0], i, ...streak(S_ALL[k][1]) }))
+      .sort((a, b2) => (b2.cur >= 2) - (a.cur >= 2) || (a.cur >= 2 ? b2.cur / (b2.best || 1) - a.cur / (a.best || 1) : 0) || a.i - b2.i).slice(0, 3);
     /* next round numbers */
     const tot = myRow ? myRow.totals : {};
-    const step = (v, by) => (Math.floor(v / by) + 1) * by;
-    const stone = (label, v, by) => { const to = step(v, by); return { label, v, to, left: to - v, from: to - by }; };
-    const stones = raw.length ? [
-      stone('שערים', tot.goals || 0, 10), stone('בישולים', tot.assists || 0, 10),
-      stone('משחקים', raw.length, 25), stone('כדורי עומק', tot.throughBalls || 0, 50),
-    ].sort((a, b) => (a.left / (a.to - a.from)) - (b.left / (b.to - b.from))).slice(0, 3) : [];
+    const sum = (f) => raw.reduce((n, x) => n + f(x.l), 0);
+    const lastL = rawN[0] ? rawN[0].l : null;
+    /* the step grows with the number, so a round number stays an event: 10 up to 50, 25 up to 200, then 50 */
+    const stone = (key, label, f, by0) => { const v = sum(f); const by = by0 || (v < 50 ? 10 : v < 200 ? 25 : 50); const to = (Math.floor(v / by) + 1) * by; const before = lastL ? v - f(lastL) : v;
+      return { key, label, v, to, left: to - v, from: to - by, hit: lastL && Math.floor(before / by) < Math.floor(v / by) ? Math.floor(v / by) * by : null }; };
+    const ST = {
+      goals: stone('goals', 'שערים', (l) => l.goals || 0), assists: stone('assists', 'בישולים', (l) => l.assists || 0),
+      second: stone('second', 'בישולים שניים', (l) => l.secondAssists || 0), through: stone('through', 'כדורי עומק', (l) => l.throughBalls || 0),
+      def: stone('def', 'תיקולים וחטיפות', won), beats: stone('beats', 'דריבלים מוצלחים על שחקן', (l) => l.beats || 0),
+      onTarget: stone('onTarget', 'בעיטות למסגרת', (l) => l.shotsOn || 0), games: stone('games', 'משחקים', () => 1, 25),
+    };
+    const ST_ROLE = { forward: ['goals', 'onTarget', 'beats', 'assists'], midfielder: ['assists', 'through', 'second', 'def'], defender: ['def', 'through', 'second'], goalkeeper: ['games'] };
+    const near = (a, b2) => (a.left / (a.to - a.from)) - (b2.left / (b2.to - b2.from));
+    const mine2 = (ST_ROLE[myRole] || ST_ROLE.midfielder).map((k) => ST[k]).filter((x) => x.v > 0);
+    const core = mine2.length ? [mine2[0], ...mine2.slice(1).sort(near).slice(0, 1)] : []; /* the main number of his position always, then the closest */
+    const rest = Object.values(ST).filter((x) => !core.includes(x) && x.v > 0).sort(near).slice(0, 3 - core.length);
+    const stones = raw.length ? [...core, ...rest] : [];
+    const reached = raw.length ? Object.values(ST).filter((x) => x.hit) : [];
     /* the running week: who leads, where I am (same weighted rating the week's standout is chosen by) */
     const wk = aw.weeks[0] && !aw.weeks[0].done ? aw.weeks[0] : null;
     let race = null;
@@ -278,10 +303,16 @@
       const span = Math.abs(g.target - g.from) || 1;
       const done = now === null ? null : (down ? now <= g.target : now >= g.target);
       const part = now === null ? 0 : Math.max(0, Math.min(1, (down ? g.from - now : now - g.from) / span));
-      return { ...g, now, down, done, part, n: rows.length };
+      /* Reached on 3 games or more: the next step opens at once, the same step again from the goal (owner: be ready for
+         the next goal when one is reached). The coach sets new goals at his next evaluation. */
+      const stepUp = done && rows.length >= 3 && typeof g.target === 'number' && typeof g.from === 'number' && g.target !== g.from
+        ? Math.max(0, Math.round((g.target + (g.target - g.from)) * 10) / 10) : null;
+      const next = stepUp === null || (g.measure.includes('אחוז') && stepUp > 100) ? null : (g.measure.includes('אחוז') ? Math.round(stepUp) : stepUp);
+      const part2 = next === null ? null : Math.max(0, Math.min(1, (down ? g.target - now : now - g.target) / (Math.abs(next - g.target) || 1)));
+      return { ...g, now, down, done, part, n: rows.length, next, part2 };
     });
 
-    return { talk, streaks, stones, race, badges, targets, rawN, tot,
+    return { talk, streaks, stones, reached, myRole, race, badges, targets, rawN, tot,
       tag, name, call: H.CALL_NAMES[tag] || null, avatar: avatarUrl(tag), me, rank, mine, ratings, last5, before, wins,
       prof, role, profile, goalCheck, daysWon, weeksWon, bests, myRow, teamCount: (M.players || []).length,
       seasons, minutes, mainRole, perf, changes, contrib, games: raw.length };
@@ -466,7 +497,8 @@
       <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round(((x.v - x.from) / (x.to - x.from)) * 100)}%"></i></i><small>יש לך ${x.v}</small></li>`).join('');
     return card('streak', 'fire', 'הרצפים שלי', `<ul class="ixme-streaks">${rows}</ul>
       ${live.length ? '' : '<p class="ixme-note">אין רצף פעיל כרגע. רצף מתחיל משני משחקים.</p>'}
-      ${stones ? `<h4 class="ixme-h4">היעד העגול הבא</h4><ul class="ixme-stones">${stones}</ul>` : ''}
+      ${D.reached.length ? `<p class="ixme-hit">${icon('medal')} הושג במשחק האחרון: ${D.reached.map((x) => `${x.hit} ${x.label}`).join(', ')}. היעד הבא כבר נפתח.</p>` : ''}
+      ${stones ? `<h4 class="ixme-h4">היעד העגול הבא שלי כ${esc(HB().posLabel(D.myRole))}</h4><ul class="ixme-stones">${stones}</ul>` : ''}
       <p class="ixme-note">נספר מהמשחק האחרון שלי אחורה, במשחקי הליגה והפלייאוף השמורים.</p>`);
   }
 
@@ -504,7 +536,8 @@
     const one = (g) => {
       const state = g.now === null ? `עוד אין לי משחקים מאז שהיעד נקבע` : g.done ? `עומד ביעד: ${g.now} ב-${g.n} המשחקים שלי מאז` : `עכשיו ${g.now}, ב-${g.n} המשחקים שלי מאז`;
       return `<li class="${g.done ? 'is-ok' : ''}"><span>${esc(g.measure)}${g.role ? ` <em class="ixme-grole">${g.role === 'משותף' ? 'בכל עמדה' : `כ${esc(g.role)}`}</em>` : ''}</span><b>${g.from === null || g.from === undefined || g.from === '' ? 'יעד: ' : `מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-`}<bdi dir="ltr">${esc(g.target)}</bdi></b>
-        <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round((g.done ? 1 : g.part) * 100)}%"></i></i><small>${state}${g.down ? ' (פחות זה טוב)' : ''}</small></li>`;
+        <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round((g.done ? 1 : g.part) * 100)}%"></i></i><small>${state}${g.down ? ' (פחות זה טוב)' : ''}</small>
+        ${g.next !== null && g.next !== undefined ? `<p class="ixme-next"><b>היעד הושג. השלב הבא: <bdi dir="ltr">${esc(g.next)}</bdi></b></p><i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round(g.part2 * 100)}%"></i></i>` : ''}</li>`;
     };
     const now = D.targets.length ? `<h4 class="ixme-h4">היעדים שלי עד ההערכה הבאה</h4><ul class="ixme-goals ixme-goals--live">${D.targets.map(one).join('')}</ul>${p.trend ? `<p class="ixme-trendtxt">${esc(p.trend)}</p>` : ''}` : '';
     const chk = D.goalCheck && D.goalCheck.length ? `<details class="ixme-fold"><summary>היעדים הקודמים שלי</summary><ul class="ixme-goals">${D.goalCheck.map((g) => `<li class="${g['תוצאה'] === 'הושג' ? 'is-ok' : 'is-no'}"><span>${esc(g['מדד'])}</span><b>יעד <bdi dir="ltr">${esc(g['יעד'])}</bdi>, בפועל <bdi dir="ltr">${esc(g['בפועל'])}</bdi> · ${esc(g['תוצאה'])}</b></li>`).join('')}</ul><p class="ixme-note">נבדק על ${esc(D.goalCheck[0]['משחקים מאז'] ?? '')} המשחקים שלי מאז ההערכה הקודמת.</p></details>` : '';
