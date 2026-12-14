@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  const VIEWS = ['home', 'matches', 'awards', 'daily', 'coach', 'squad', 'personal-records', 'standings'];
+  const VIEWS = ['me', 'home', 'matches', 'awards', 'daily', 'coach', 'squad', 'personal-records', 'standings'];
   const TITLE = 'The Hebrews';
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   const views = new Map([...document.querySelectorAll('[data-ix-view]')].map((v) => [v.dataset.ixView, v]));
@@ -54,9 +54,12 @@
   function paintBack() { backBtn.hidden = depth <= 0; }
 
   /** What a hash means: { view, target } where target is an element to bring into view (an old section anchor). */
+  const mine = () => { try { const t = localStorage.getItem('hb-me'); return !!t && t !== 'guest'; } catch (e) { return false; } };
   function parse(hash) {
     const h = decodeURIComponent(String(hash || '').replace(/^#/, ''));
-    if (!h || h === 'home' || h === 'top') return { view: 'home' };
+    /* "המקום שלי" (owner, 2026-12-14): a visitor who picked a player opens on his own page; #home is still the overview */
+    if (!h || h === 'top') return { view: mine() ? 'me' : 'home' };
+    if (h === 'home') return { view: 'home' };
     if (VIEWS.includes(h)) return { view: h };
     /* the players table moved into the squad view (owner, 2026-12-14): old #stats links land on it */
     if (h === 'stats') return { view: 'squad', target: document.getElementById('table') };
