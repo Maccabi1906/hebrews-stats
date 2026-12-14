@@ -44,10 +44,14 @@
   let range = 'all';
   let showAll = false;
   const TAB_KEY = 'hb-me-tab';
-  const TABS = [['now', 'עכשיו'], ['progress', 'ההתקדמות שלי'], ['game', 'המשחק שלי'], ['wins', 'ההישגים שלי']];
+  const TABS = [['now', 'עכשיו'], ['progress', 'ההתקדמות שלי'], ['game', 'המשחק שלי'], ['vs', 'השוואה'], ['wins', 'ההישגים שלי']];
   let tab = (() => { try { const t = localStorage.getItem(TAB_KEY); return TABS.some(([k]) => k === t) ? t : 'now'; } catch (e) { return 'now'; } })();
   let current = null;
   let booted = null;
+  /* The player picked for the head-to-head comparison and the scope (a position or all games), kept in the browser. */
+  const VS_KEY = 'hb-me-vs';
+  let vsTag = (() => { try { return localStorage.getItem(VS_KEY); } catch (e) { return null; } })();
+  let vsScope = null;
 
   function chosen() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function choose(tag) { try { localStorage.setItem(KEY, tag); } catch (e) { /* private mode: asked again next time */ } }
@@ -611,22 +615,141 @@
     const P = D.perf;
     const roleName = (r) => HB().posLabel(r);
     if (!P || P.games < 3) return card('perf', 'target', 'המשחק שלי לפי תחומים', empty('צריך לפחות 3 משחקים באותה עמדה כדי להשוות לשחקנים באותה עמדה.'));
-    const row = (a) => {
+    const state = (a) => {
       const even = Math.abs(a.w90 - a.avg90) <= Math.max(0.1, a.avg90 * 0.1);
       const better = a.lower ? a.w90 <= a.avg90 : a.w90 >= a.avg90;
-      const top = Math.max(a.w90, a.avg90, 0.01) * 1.2;
-      return `<li class="${even ? 'is-even' : better ? 'is-good' : 'is-bad'}"><span class="ixme-vs__l">${a.label}${a.lower ? ' <small>(פחות זה טוב)</small>' : ''}</span>
-        <span class="ixme-vs__t" aria-hidden="true"><i style="inline-size:${(a.w90 / top) * 100}%"></i><em style="inset-inline-start:${(a.avg90 / top) * 100}%"></em></span>
-        <b>${fmt1(a.w90)}</b><small>ממוצע העמדה ${fmt1(a.avg90)}</small></li>`;
+      return even ? 'even' : better ? 'good' : 'bad';
     };
+    /* Owner (2026-12-14): it was not clear which numbers are above the average. Each row now says it in words. */
+    const verdict = (a, st) => {
+      const d = fmt1(Math.abs(a.w90 - a.avg90));
+      if (st === 'even') return 'כמו ממוצע העמדה';
+      if (a.lower) return st === 'good' ? `▲ טוב מהממוצע: ${d} פחות` : `▼ מתחת לממוצע: ${d} יותר`;
+      return st === 'good' ? `▲ מעל הממוצע ב-${d}` : `▼ מתחת לממוצע ב-${d}`;
+    };
+    const row = (a) => {
+      const st = state(a);
+      const top = Math.max(a.w90, a.avg90, 0.01) * 1.2;
+      return `<li class="is-${st}"><span class="ixme-vs__l">${a.label}${a.lower ? ' <small>(פחות זה טוב)</small>' : ''}</span>
+        <span class="ixme-vs__t" aria-hidden="true"><i style="inline-size:${(a.w90 / top) * 100}%"></i><em style="inset-inline-start:${(a.avg90 / top) * 100}%"></em></span>
+        <b>${fmt1(a.w90)}</b><small><span class="ixme-vs__v">${verdict(a, st)}</span> · ממוצע העמדה ${fmt1(a.avg90)}</small></li>`;
+    };
+    const cnt = { good: 0, even: 0, bad: 0 };
+    P.axes.forEach((a) => { cnt[state(a)] += 1; });
     return card('perf', 'target', `המשחק שלי לפי תחומים, כ${esc(roleName(P.role))}`, `
       <p class="ixme-note ixme-note--top">${P.games} משחקים שלי כ${esc(roleName(P.role))} (${P.minutes.toLocaleString('he-IL')} דקות), מול כל מי ששיחק ${esc(roleName(P.role))} במשחקי הליגה והפלייאוף השמורים.${P.rank ? ` בדירוג שלנו אני במקום ${P.rank} מתוך ${P.peers} ששיחקו ${esc(roleName(P.role))} 3 משחקים ומעלה.` : ''}</p>
+      <p class="ixme-tally"><span class="is-good">▲ ${cnt.good} מעל ממוצע העמדה</span><span class="is-even">${cnt.even} כמו הממוצע</span><span class="is-bad">▼ ${cnt.bad} מתחת לממוצע</span></p>
+      <p class="ixme-key"><i aria-hidden="true"></i> הקו הלבן בכל פס הוא ממוצע העמדה. פס שעובר את הקו = יותר מהממוצע.</p>
       <div class="ixme-perf">
         <div class="ixme-radarbox"><div class="ixme-radar" id="ixme-radar" role="img" aria-label="המשחק שלי מול ממוצע העמדה, לפי תחומים"></div><i class="ixme-sweep" aria-hidden="true"></i></div>
         <div class="ixme-groups">${GROUPS.map((g) => `<h4 class="ixme-h4">${g.label}</h4><ul class="ixme-vs">${P.axes.filter((a) => a.group === g.key).map(row).join('')}</ul>`).join('')}</div>
       </div>
       <p class="ixme-note">כל מספר הוא ל-90 דקות. שחקן עם מעט משחקים נמשך לממוצע העמדה במשקל של 5 משחקים, כדי שמשחק אחד לא יקבע. בגרף, הקו המקווקו הוא ממוצע העמדה, ומה שמחוץ לו טוב יותר ממנו.</p>`);
   }
+
+  /* Head to head (owner, 2026-12-14): pick any player and compare everything we collect, so a player sees where he
+     stands. Per 90 minutes, raw (no pull to the average), in one position both played or in all games. */
+  const VS_GROUPS = [
+    ['בעיטות', [
+      { k: 'goals', label: 'שערים' }, { k: 'shots', label: 'בעיטות' }, { k: 'shotsOn', label: 'בעיטות למסגרת' },
+      { k: 'conv', label: 'ניצול מצבים', note: 'אחוז השערים מתוך הבעיטות', pct: (p) => (p.shots ? (100 * (p.goals || 0)) / p.shots : null) },
+      { k: 'shotsInBox', label: 'בעיטות מהרחבה' }]],
+    ['יצירה', [
+      { k: 'assists', label: 'בישולים' }, { k: 'secondAssists', label: 'בישול שני', note: 'המסירה שלפני הבישול' },
+      { k: 'throughBalls', label: 'כדורי עומק' }, { k: 'beats', label: 'דריבל מוצלח על שחקן' }, { k: 'dribbles', label: 'דריבלים' }]],
+    ['מסירות', [
+      { k: 'passesmade', label: 'מסירות מוצלחות' },
+      { k: 'passPct', label: 'דיוק מסירות', pct: (p) => (p.passattempts ? (100 * (p.passesmade || 0)) / p.passattempts : null) },
+      { k: 'passFwdOk', label: 'מסירות קדימה' }, { k: 'passBackSide', label: 'מסירות אחורה ולצד', get: (p) => (p.passBackOk || 0) + (p.passSideOk || 0), flat: true },
+      { k: 'passLongOk', label: 'מסירות ארוכות' },
+      { k: 'passFailed', label: 'מסירות שנכשלו', lower: true, get: (p) => Math.max(0, (p.passattempts || 0) - (p.passesmade || 0)) }]],
+    ['איבודים וזכיות', [
+      { k: 'possessionLost', label: 'איבודים', lower: true }, { k: 'lostDef', label: 'איבודים ליד השער שלנו', lower: true },
+      { k: 'lostMid', label: 'איבודים באמצע', lower: true }, { k: 'lostAtt', label: 'איבודים בהתקפה', lower: true },
+      { k: 'possessionWon', label: 'זכיות בכדור' }]],
+    ['הגנה', [
+      { k: 'tacklesmade', label: 'תיקולים' }, { k: 'interceptions', label: 'חטיפות' }, { k: 'wonDef', label: 'זכיות ליד השער שלנו' },
+      { k: 'tackleFailed', label: 'תיקולים שנכשלו', lower: true, get: (p) => Math.max(0, (p.tackleattempts || 0) - (p.tacklesmade || 0)) },
+      { k: 'outOfPosition', label: 'יציאות מעמדה', lower: true }]],
+  ];
+  function vsData(tag, scope) {
+    const H = HB();
+    const all = H.competitive(H.buildMatches(window.HEBREWS_DATA))
+      .map((m) => ({ ...m, ourPlayers: m.ourPlayers.filter((l) => (l.secondsPlayed || 0) > 0) }));
+    const row = H.aggregateRecent(all, scope === 'all' ? null : scope).find((r) => r.name === tag);
+    if (!row) return null;
+    const rs = row.log.map((x) => H.toRating(H.performanceIndex(x.line, x.match).score));
+    return { row, games: row.games, min: (row.secondsPlayed || 0) / 60, rating: avg(rs), high: rs.filter((r) => r >= 7.5).length,
+      winPct: row.games ? (100 * row.wins) / row.games : null };
+  }
+  function vsRoles(tag) {
+    const H = HB(); const n = {};
+    H.competitive(H.buildMatches(window.HEBREWS_DATA)).forEach((m) => m.ourPlayers.forEach((l) => {
+      if (l.name === tag && (l.secondsPlayed || 0) > 0) { const r = H.roleOf(l); n[r] = (n[r] || 0) + 1; }
+    }));
+    return n;
+  }
+  function compareCard(D) {
+    const H = HB();
+    const mineRoles = vsRoles(D.tag);
+    const others = squad().filter((p) => p.tag !== D.tag && Object.keys(vsRoles(p.tag)).length);
+    if (!others.length) return card('vs', 'swap', 'השוואה מול שחקן', empty('אין עדיין שחקן אחר עם משחקים שמורים להשוואה.'));
+    if (!others.some((p) => p.tag === vsTag)) vsTag = null;
+    const chips = `<div class="ixme-vsp" role="group" aria-label="בחירת שחקן להשוואה">${others.map((p) => `<button type="button" data-me-vs="${esc(p.tag)}" aria-pressed="${p.tag === vsTag}">${p.avatar ? `<img src="${p.avatar}" width="64" height="64" alt="" loading="lazy">` : '<span class="ixme-vsp__ph" aria-hidden="true"></span>'}<bdi lang="en">${esc(p.name)}</bdi></button>`).join('')}</div>`;
+    if (!vsTag) return card('vs', 'swap', 'השוואה מול שחקן', `<p class="ixme-note ixme-note--top">בחרו שחקן, וכל הנתונים שאנחנו אוספים יופיעו זה מול זה.</p>${chips}`);
+    const him = others.find((p) => p.tag === vsTag);
+    const hisRoles = vsRoles(vsTag);
+    const shared = Object.keys(mineRoles).filter((r) => hisRoles[r]).sort((a, b) => Math.min(mineRoles[b], hisRoles[b]) - Math.min(mineRoles[a], hisRoles[a]));
+    const scopes = [...shared, 'all'];
+    const firm = shared.filter((r) => mineRoles[r] >= 3 && hisRoles[r] >= 3);
+    const scope = scopes.includes(vsScope) ? vsScope : (firm.includes(D.mainRole) ? D.mainRole : firm[0] || 'all');
+    const scopeName = (r) => (r === 'all' ? 'כל המשחקים' : `כ${H.posLabel(r)}`);
+    const A = vsData(D.tag, scope); const B = vsData(vsTag, scope);
+    const seg = `<div class="ixl-seg ixme-vsseg" role="group" aria-label="באיזו עמדה להשוות">${scopes.map((r) => `<button type="button" data-me-vsscope="${r}" aria-pressed="${r === scope}">${esc(scopeName(r))}</button>`).join('')}</div>`;
+    const tally = { me: 0, him: 0, even: 0 };
+    const per90 = (X, st) => { const raw = st.get ? st.get(X.row) : (X.row[st.k] || 0); return X.min ? (raw / X.min) * 90 : null; };
+    const line = (label, a, b, o = {}) => {
+      const f = o.fmt || fmt1;
+      let win = 'even';
+      if (a !== null && b !== null && !o.flat) {
+        const gap = Math.abs(a - b); const base = Math.max(Math.abs(a), Math.abs(b));
+        if (base > 0 && gap / base > 0.05) win = (o.lower ? a < b : a > b) ? 'me' : 'him';
+      }
+      if (!o.plain && !o.flat && a !== null && b !== null) tally[win] += 1;
+      const share = a !== null && b !== null && a + b > 0 ? (a / (a + b)) * 100 : 50;
+      return `<li class="is-${o.plain || o.flat ? 'plain' : win}"><b class="ixme-h2h__a">${a === null ? '—' : f(a)}${o.subA ? `<small>${o.subA}</small>` : ''}</b>
+        <span class="ixme-h2h__l">${label}${o.lower ? ' <small>(פחות זה טוב)</small>' : ''}${o.note ? ` <small>${o.note}</small>` : ''}</span>
+        <b class="ixme-h2h__b">${b === null ? '—' : f(b)}${o.subB ? `<small>${o.subB}</small>` : ''}</b>
+        ${o.plain ? '' : `<span class="ixme-h2h__t" aria-hidden="true"><i style="inline-size:${share}%"></i></span>`}</li>`;
+    };
+    const int = (v) => Math.round(v).toLocaleString('he-IL');
+    const pc = (v) => `${Math.round(v)}%`;
+    const general = [
+      line('הדירוג שלנו', A.rating, B.rating),
+      line('משחקים', A.games, B.games, { fmt: int, plain: true }),
+      line('דקות', A.min, B.min, { fmt: int, plain: true }),
+      line('ניצחונות', A.winPct, B.winPct, { fmt: pc, subA: `${A.row.wins} מתוך ${A.games}`, subB: `${B.row.wins} מתוך ${B.games}` }),
+      line('משחקים בדירוג 7.5 ומעלה', A.games ? (100 * A.high) / A.games : null, B.games ? (100 * B.high) / B.games : null, { fmt: pc, subA: `${A.high} משחקים`, subB: `${B.high} משחקים` }),
+    ].join('');
+    const groups = VS_GROUPS.map(([title, stats]) => `<h4 class="ixme-h4">${title}</h4><ul class="ixme-h2h">${stats.map((st) => {
+      if (st.pct) return line(st.label, st.pct(A.row), st.pct(B.row), { fmt: pc, note: st.note });
+      const tot = (X) => `סה"כ ${int(st.get ? st.get(X.row) : (X.row[st.k] || 0))}`;
+      return line(st.label, per90(A, st), per90(B, st), { lower: st.lower, flat: st.flat, note: st.note, subA: tot(A), subB: tot(B) });
+    }).join('')}</ul>`).join('');
+    const thin = Math.min(A.games, B.games) < 3;
+    const mixed = scope === 'all' && vsMain(mineRoles) !== vsMain(hisRoles);
+    const head = (av, nm, sub) => `<div class="ixme-h2h__p">${av ? `<img src="${av}" width="96" height="96" alt="" loading="lazy">` : '<span class="ixme-vsp__ph" aria-hidden="true"></span>'}<bdi lang="en">${esc(nm)}</bdi><small>${sub}</small></div>`;
+    const body = `<ul class="ixme-h2h">${general}</ul>${groups}`;   /* built first: it fills the tally */
+    return card('vs', 'swap', 'השוואה מול שחקן', `
+      <p class="ixme-note ixme-note--top">בחרו שחקן, וכל הנתונים שאנחנו אוספים יופיעו זה מול זה.</p>${chips}${seg}
+      <div class="ixme-h2h__head">${head(D.avatar, D.name, 'אני')}<span class="ixme-h2h__x" aria-hidden="true">מול</span>${head(him.avatar, him.name, esc(him.call || ''))}</div>
+      <p class="ixme-tally"><span class="is-good">אני מוביל ב-${tally.me} נתונים</span><span class="is-even">${tally.even} שווים</span><span class="is-him"><bdi lang="en">${esc(him.name)}</bdi> מוביל ב-${tally.him}</span></p>
+      ${thin ? '<p class="ixme-warn">לאחד מאיתנו יש פחות מ-3 משחקים כאן, אז זו התרשמות ראשונית בלבד.</p>' : ''}
+      ${mixed ? '<p class="ixme-warn">אנחנו משחקים בדרך כלל בעמדות שונות, ולכן ההשוואה בכל המשחקים פחות הוגנת. חלוץ לא נמדד כמו קשר.</p>' : ''}
+      ${body}
+      <p class="ixme-note">${esc(scopeName(scope))}, רק משחקי הליגה והפלייאוף השמורים. המספר הגדול הוא ל-90 דקות, כדי שמי ששיחק יותר לא ינצח רק בגלל הכמות, ומתחתיו הסכום. הצבע מסמן מי מוביל בנתון (הפרש של יותר מ-5%). "מסירות אחורה ולצד" לא נספר כיתרון לאף אחד.</p>`);
+  }
+  const vsMain = (roles) => Object.keys(roles).sort((a, b) => roles[b] - roles[a])[0] || null;
 
   /* What is changing: last 10 in the role against the 10 before, only clear changes, each with its numbers. */
   function changesCard(D) {
@@ -671,6 +794,7 @@
       now: () => `${lastCard(D)}<div class="ixme-grid">${goals(D)}${raceCard(D)}</div>${streakCard(D)}`,
       progress: () => `<div class="ixme-grid">${form(D)}${trend(D)}</div>${changesCard(D)}`,
       game: () => `${perfCard(D)}<div class="ixme-grid">${coach(D)}${contribCard(D)}</div>`,
+      vs: () => compareCard(D),
       wins: () => `${badgeCard(D)}<div class="ixme-grid">${bests(D)}${awards(D)}</div>${matches(D)}`,
     };
     if (!D.games) {
@@ -762,6 +886,15 @@
       if (tb) {
         tab = tb.dataset.meTab;
         try { localStorage.setItem(TAB_KEY, tab); } catch (err) { /* private mode: the tab is kept for this visit only */ }
+        const y = window.scrollY;
+        render();
+        window.scrollTo(0, y);
+        return;
+      }
+      const vp = e.target.closest('[data-me-vs]'); const vr = e.target.closest('[data-me-vsscope]');
+      if (vp || vr) {
+        if (vp) { vsTag = vp.dataset.meVs; vsScope = null; try { localStorage.setItem(VS_KEY, vsTag); } catch (err) { /* private mode */ } }
+        else vsScope = vr.dataset.meVsscope;
         const y = window.scrollY;
         render();
         window.scrollTo(0, y);

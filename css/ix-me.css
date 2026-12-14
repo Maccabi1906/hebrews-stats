@@ -200,7 +200,7 @@
 .ixme-pulse.is-down { border-color: rgba(242, 193, 78, 0.45); background: rgba(242, 193, 78, 0.08); } .ixme-pulse.is-down svg { color: var(--ix-amber, #f2c14e); }
 .ixme-hero__a { margin: 0; }
 
-.ixme-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); }
+.ixme-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--ix-line-2); background: var(--ix-surface); }
 .ixme-tabs button { min-block-size: 44px; padding: 4px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--ix-text-2); font: inherit; font-size: var(--ix-fs-sm); font-weight: 700; cursor: pointer; line-height: 1.2; }
 .ixme-tabs button[aria-selected="true"] { background: var(--ix-cyan); color: #04141a; }
 .ixme-tabs button:focus-visible { outline: none; box-shadow: var(--ix-focus); }
@@ -480,3 +480,48 @@
 .ixme-hit { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(163, 230, 53, 0.45); background: rgba(163, 230, 53, 0.08); font-weight: 700; font-size: var(--ix-fs-sm); }
 .ixme-hit svg { inline-size: 18px; block-size: 18px; flex: none; color: var(--ix-lime); }
 .ixme-next { margin: 8px 0 4px; font-size: var(--ix-fs-sm); color: var(--ix-lime); }
+
+/* ---------- above or below the role average, said in words; head-to-head comparison (owner, 2026-12-14) ---------- */
+.ixme-vs__v { font-weight: 700; color: var(--ix-text-2); }
+.ixme-vs li.is-good .ixme-vs__v { color: var(--ix-lime); }
+.ixme-vs li.is-bad .ixme-vs__v { color: var(--ix-red); }
+.ixme-vs li.is-good > b { color: var(--ix-lime); }
+.ixme-vs li.is-bad > b { color: var(--ix-red); }
+.ixme-tally { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; font-size: var(--ix-fs-sm); font-weight: 700; }
+.ixme-tally span { padding: 4px 10px; border: 1px solid var(--ix-line-2); border-radius: 3px; background: var(--ix-surface-2); color: var(--ix-text-2); }
+.ixme-tally .is-good { color: var(--ix-lime); border-color: rgba(163, 230, 53, 0.4); }
+.ixme-tally .is-bad { color: var(--ix-red); border-color: rgba(248, 113, 113, 0.4); }
+.ixme-tally .is-him { color: var(--ix-cyan-2); border-color: rgba(34, 211, 238, 0.4); }
+.ixme-key { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: var(--ix-fs-xs); color: var(--ix-text-3); }
+.ixme-key i { flex: none; inline-size: 2px; block-size: 14px; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); }
+.ixme-warn { margin: 0 0 10px; padding: 8px 10px; border-inline-start: 2px solid var(--ix-amber, #f2c14e); background: rgba(242, 193, 78, 0.07); font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
+.ixme-vsp { display: flex; gap: 8px; overflow-x: auto; padding-block-end: 6px; margin-block-end: 10px; scrollbar-width: thin; }
+.ixme-vsp button { flex: none; display: grid; justify-items: center; gap: 4px; inline-size: 84px; padding: 8px 4px; border: 1px solid var(--ix-line-2); border-radius: 3px; background: var(--ix-surface-2); color: var(--ix-text-2); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.ixme-vsp button img, .ixme-vsp__ph { inline-size: 44px; block-size: 44px; border-radius: 50%; object-fit: cover; background: var(--ix-surface-3); display: block; }
+.ixme-vsp button bdi { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ixme-vsp button[aria-pressed="true"] { border-color: var(--ix-cyan); color: #fff; background: rgba(34, 211, 238, 0.12); box-shadow: inset 0 -3px 0 var(--ix-cyan); }
+.ixme-vsp button:focus-visible, .ixme-vsseg button:focus-visible { outline: none; box-shadow: var(--ix-focus); }
+.ixme-vsseg { margin-block-end: 14px; flex-wrap: wrap; }
+.ixme-vsseg button[aria-pressed="true"] { background: var(--ix-cyan); color: #04141a; }
+.ixme-h2h__head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-block-end: 12px; }
+.ixme-h2h__p { display: grid; justify-items: center; gap: 2px; text-align: center; font-weight: 700; min-inline-size: 0; }
+.ixme-h2h__p img, .ixme-h2h__p .ixme-vsp__ph { inline-size: 64px; block-size: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--ix-lime); }
+.ixme-h2h__p:last-child img, .ixme-h2h__p:last-child .ixme-vsp__ph { border-color: var(--ix-cyan); }
+.ixme-h2h__p bdi { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ixme-h2h__p small { font-size: 11px; font-weight: 400; color: var(--ix-text-3); min-block-size: 14px; }
+.ixme-h2h__x { font-size: var(--ix-fs-sm); color: var(--ix-text-3); }
+.ixme-h2h { list-style: none; margin: 0; padding: 0; }
+.ixme-h2h li { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr) minmax(64px, auto); grid-template-areas: "a l b" "t t t"; align-items: center; gap: 4px 8px; padding: 9px 0; border-block-end: 1px solid var(--ix-line); }
+.ixme-h2h li:last-child { border-block-end: 0; }
+.ixme-h2h__a { grid-area: a; text-align: start; } .ixme-h2h__b { grid-area: b; text-align: end; }
+.ixme-h2h li > b { font-family: var(--me-num, inherit); font-size: var(--ix-fs-md); font-variant-numeric: tabular-nums; color: var(--ix-text-2); }
+.ixme-h2h li > b small { display: block; font-family: var(--ix-font, inherit); font-size: 10px; font-weight: 400; color: var(--ix-text-3); }
+.ixme-h2h__l { grid-area: l; text-align: center; font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
+.ixme-h2h__l small { display: block; font-size: 10px; color: var(--ix-text-3); }
+.ixme-h2h li.is-me .ixme-h2h__a { color: var(--ix-lime); } .ixme-h2h li.is-him .ixme-h2h__b { color: var(--ix-cyan-2); }
+.ixme-h2h li.is-plain > b { color: var(--ix-text); }
+.ixme-h2h__t { grid-area: t; display: block; block-size: 4px; background: rgba(34, 211, 238, 0.55); }
+.ixme-h2h__t i { display: block; block-size: 100%; background: var(--ix-lime); border-inline-end: 2px solid var(--ix-bg, #0a0c0f); }
+.ixme-h2h li.is-even .ixme-h2h__t, .ixme-h2h li.is-plain .ixme-h2h__t { background: var(--ix-surface-3); }
+.ixme-h2h li.is-even .ixme-h2h__t i, .ixme-h2h li.is-plain .ixme-h2h__t i { background: var(--ix-text-3); }
+@media (max-width: 420px) { .ixme-tabs button { font-size: 11.5px; padding-inline: 2px; } }
