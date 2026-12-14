@@ -35,7 +35,6 @@
     warn: '<path d="M12 4l9 15.5H3z"/><path d="M12 10v4M12 17v.01"/>',
     bulb: '<path d="M9 17h6M10 20h4"/><path d="M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z"/>',
     star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
-    cal: '<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
     pitch: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/>',
     arrow: '<path d="M15 6l-6 6 6 6"/>',
   };
@@ -71,9 +70,8 @@
       return { conv: pct(goals, shots), goals, shots, pass: pct(ok, ok + fail), ok, att: ok + fail, duel: pct(won, won + lost), won, lost, n: list.length };
     };
     const awards = H.buildAwards(comp);
-    const st = H.buildStandings(data, club);
     const seasons = H.seasonInfo ? H.seasonInfo(data) : null;
-    return { zones: zones(last), meterNow: meter(last), meterPrev: prev.length >= 5 ? meter(prev) : null, awards, st, club, seasons, all };
+    return { zones: zones(last), meterNow: meter(last), meterPrev: prev.length >= 5 ? meter(prev) : null, awards, club, seasons, all };
   }
 
   /* ---------- sections ---------- */
@@ -231,49 +229,13 @@
     </section>`;
   }
 
-  function place(X) {
-    const st = X.st;
-    const cur = st.currentBoard;
-    const allB = st.allTimeBoard;
-    const line = (title, b, unit, ours) => `<li><span>${title}</span><b>${b.entry ? `מקום ${b.entry.rank}` : 'מחוץ ל-100'}</b><small>${b.entry ? `${ours} ${unit}` : `חסרים ${b.gap} ${unit}`}</small></li>`;
-    return `<section class="ixl-card ixl-place" aria-labelledby="ixl-place-h">
-      <header class="ixl-card__h"><h3 id="ixl-place-h">${icon(IC.trophy)} המיקום שלנו</h3><a class="ixl-more" href="#standings">למיקום ${icon(IC.arrow)}</a></header>
-      <div class="ixl-place__main"><span class="ixl-place__div">${esc(HB().divisionLabel(st.us.division))}</span><span class="ixl-place__sr"><b>${st.us.skillRating}</b> דירוג EA</span></div>
-      <ul class="ixl-place__boards">
-        ${line('העונה, 100 המובילים בעולם', cur, 'ניצחונות', st.us.seasonWins)}
-        ${line('כל הזמנים, 100 המובילים', allB, 'נקודות', st.us.skillRating)}
-      </ul>
-      <p class="ixl-note">EA לא מפרסמת טבלת ליגה של הליגה שלנו, ולכן אין כאן טבלה עם נקודות.</p>
-    </section>`;
-  }
-
-  function recent() {
-    const list = M.matches.slice(0, 5);
-    return `<section class="ixl-card ixl-recent" aria-labelledby="ixl-rec-h">
-      <header class="ixl-card__h"><h3 id="ixl-rec-h">${icon(IC.cal)} משחקים אחרונים</h3><a class="ixl-more" href="#matches">הכל ${icon(IC.arrow)}</a></header>
-      <ul>${list.map((m) => `<li><a href="#match-${m.id}" data-open-match="${m.id}">
-        <span class="ixl-res is-${RESULT[m.result].cls}">${RESULT[m.result].short}</span>
-        <span class="ixl-recent__score" dir="ltr">${m.gf} - ${m.ga}</span>
-        <span class="ixl-recent__opp" lang="en">${esc(m.opponent)}</span>
-        <span class="ixl-recent__meta">${esc(m.typeLabel)}${m.teamRating !== null ? ` · ${m.teamRating.toFixed(1)}` : ''}</span>
-        <span class="ixl-recent__d">${esc(m.short)} ${esc(m.time)}</span></a></li>`).join('')}</ul>
-    </section>`;
-  }
-
   function meter(X) {
-    const r = M.kpi.rating;
-    const v = r.value ?? 0;
-    const C = 2 * Math.PI * 44;
     const now = X.meterNow; const was = X.meterPrev;
     const bar = (label, val, prevVal, detail) => `<li><span class="ixl-bar__l">${label}</span>
       <span class="ixl-bar__t"><i style="--w:${val ?? 0}%"></i></span><b>${val ?? '—'}%</b>${was ? delta(val - prevVal, '%') : ''}<small>${detail}</small></li>`;
     return `<section class="ixl-card ixl-meter" aria-labelledby="ixl-meter-h">
       <header class="ixl-card__h"><h3 id="ixl-meter-h">${icon(IC.bars)} ביצועים קבוצתיים</h3></header>
       <div class="ixl-meter__body">
-        <div class="ixl-ring" role="img" aria-label="הדירוג שלנו ${fmt1(r.value)} מתוך 10">
-          <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="ixl-ring__bg"/><circle cx="50" cy="50" r="44" class="ixl-ring__fg" style="--dash:${(C * v / 10).toFixed(1)};--c:${C.toFixed(1)}"/></svg>
-          <p><b>${fmt1(r.value)}</b><span>הדירוג שלנו</span>${delta(r.delta)}</p>
-        </div>
         <ul class="ixl-bars">
           ${bar('ניצול מצבים', now.conv, was && was.conv, `${now.goals} שערים מ-${now.shots} בעיטות`)}
           ${bar('דיוק מסירות', now.pass, was && was.pass, `${now.ok} מתוך ${now.att} מסירות`)}
@@ -387,8 +349,7 @@
     const X = extra();
     root.innerHTML = `${hero(X)}${kpis()}
       <div class="ixl-grid ixl-grid--a">${trendCard()}${insights(X)}<section class="ixl-card ixl-pitchcard" aria-labelledby="ixl-pitch-h" id="ixl-pitch">${pitch(X)}</section></div>
-      <div class="ixl-grid ixl-grid--b">${standouts(X)}${place(X)}</div>
-      <div class="ixl-grid ixl-grid--c">${recent()}${meter(X)}</div>
+      <div class="ixl-grid ixl-grid--b">${standouts(X)}${meter(X)}</div>
       <h2 class="ixl-full">ניתוח מעמיק</h2>`;
     root.addEventListener('click', (e) => {
       const r = e.target.closest('[data-range]');
