@@ -167,7 +167,9 @@
    *  - Out of position: half an event allowed per creative action, as for defending; none at all is held against a player whose tackles
    *    and interceptions are at least the team's average in the match.
    */
-  const RATING_V8_FROM = 1797206400;
+  /* Owner, 2026-12-14: version 8 rates every saved match (it was the first match after 2026-12-14 00:00 UTC, 1797206400),
+     to put right the older ratings. Coach summaries already written are not rewritten; older versions stay for comparison. */
+  const RATING_V8_FROM = 0;
   const LOAD_MAX = 6;
   /* Goals + assists in a match -> the lowest rating. Scoring is a forward's job, so he needs one more for the same floor. */
   const DECISIVE_FLOORS = { forward: [[4, 8.5], [3, 7.5]], midfielder: [[3, 8.5], [2, 7.5]], defender: [[3, 8.5], [2, 7.5]] };
