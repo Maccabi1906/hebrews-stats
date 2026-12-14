@@ -616,8 +616,10 @@
     const roleName = (r) => HB().posLabel(r);
     if (!P || P.games < 3) return card('perf', 'target', 'המשחק שלי לפי תחומים', empty('צריך לפחות 3 משחקים באותה עמדה כדי להשוות לשחקנים באותה עמדה.'));
     const state = (a) => {
-      const even = Math.abs(a.w90 - a.avg90) <= Math.max(0.1, a.avg90 * 0.1);
-      const better = a.lower ? a.w90 <= a.avg90 : a.w90 >= a.avg90;
+      /* Owner (2026-12-14): a number above the average was grey. Only the same displayed number is "even". */
+      const mine = Math.round(a.w90 * 10); const avg = Math.round(a.avg90 * 10);
+      const even = mine === avg;
+      const better = a.lower ? mine < avg : mine > avg;
       return even ? 'even' : better ? 'good' : 'bad';
     };
     /* Owner (2026-12-14): it was not clear which numbers are above the average. Each row now says it in words. */
@@ -712,8 +714,8 @@
       const f = o.fmt || fmt1;
       let win = 'even';
       if (a !== null && b !== null && !o.flat) {
-        const gap = Math.abs(a - b); const base = Math.max(Math.abs(a), Math.abs(b));
-        if (base > 0 && gap / base > 0.05) win = (o.lower ? a < b : a > b) ? 'me' : 'him';
+        /* Any difference in the numbers as shown marks a leader; only the same shown number is even. */
+        if (f(a) !== f(b)) win = (o.lower ? a < b : a > b) ? 'me' : 'him';
       }
       if (!o.plain && !o.flat && a !== null && b !== null) tally[win] += 1;
       const share = a !== null && b !== null && a + b > 0 ? (a / (a + b)) * 100 : 50;
@@ -747,7 +749,7 @@
       ${thin ? '<p class="ixme-warn">לאחד מאיתנו יש פחות מ-3 משחקים כאן, אז זו התרשמות ראשונית בלבד.</p>' : ''}
       ${mixed ? '<p class="ixme-warn">אנחנו משחקים בדרך כלל בעמדות שונות, ולכן ההשוואה בכל המשחקים פחות הוגנת. חלוץ לא נמדד כמו קשר.</p>' : ''}
       ${body}
-      <p class="ixme-note">${esc(scopeName(scope))}, רק משחקי הליגה והפלייאוף השמורים. המספר הגדול הוא ל-90 דקות, כדי שמי ששיחק יותר לא ינצח רק בגלל הכמות, ומתחתיו הסכום. הצבע מסמן מי מוביל בנתון (הפרש של יותר מ-5%). "מסירות אחורה ולצד" לא נספר כיתרון לאף אחד.</p>`);
+      <p class="ixme-note">${esc(scopeName(scope))}, רק משחקי הליגה והפלייאוף השמורים. המספר הגדול הוא ל-90 דקות, כדי שמי ששיחק יותר לא ינצח רק בגלל הכמות, ומתחתיו הסכום. הצבע מסמן מי מוביל בנתון, ורק מספר זהה נשאר אפור. "מסירות אחורה ולצד" לא נספר כיתרון לאף אחד.</p>`);
   }
   const vsMain = (roles) => Object.keys(roles).sort((a, b) => roles[b] - roles[a])[0] || null;
 
