@@ -174,15 +174,36 @@
   /* Goals + assists in a match -> the lowest rating. Scoring is a forward's job, so he needs one more for the same floor. */
   const DECISIVE_FLOORS = { forward: [[4, 8.5], [3, 7.5]], midfielder: [[3, 8.5], [2, 7.5]], defender: [[3, 8.5], [2, 7.5]] };
   const V8_SHIFT = { forward: 0.3, midfielder: 1.8, defender: 1.8, goalkeeper: 0 }; /* points the curve centre moves up per role in version 8, so the matches without a decisive floor keep their version 7 average in each role (set on the 108 saved lines of versions 6-7; no defender lines yet, so the defender takes the midfielder's value). The allowance stays a relief for those who create, not a raise for everyone. */
-  function workloadRelief(line) {
+  /* Version 8, forward in a good game (owner, 2026-12-14): a forward who scored or assisted, with at least 2 successful beats
+     or at least 75% of his passes, pays a quarter for middle and attacking-third losses up to his teammates' average losses in
+     the match plus 2 (or up to the workload allowance, if that is larger). Losses above that, and near our goal, cost in full. */
+  const GOOD_FW_PASS_PCT = 0.75;
+  const GOOD_FW_MIN_BEATS = 2;
+  const GOOD_FW_MARGIN = 2;
+  const GOOD_FW_RELIEF = 0.75;
+  const lossesOf = (p) => (p.lostDef || 0) + (p.lostMid || 0) + (p.lostAtt || 0);
+  function goodForwardGame(line) {
+    if (roleOf(line) !== 'forward' || (line.goals || 0) + (line.assists || 0) < 1) return false;
+    const ok = line.passOk || 0;
+    const tried = ok + (line.passFail || 0);
+    return (line.beats || 0) >= GOOD_FW_MIN_BEATS || tried < 5 || ok / tried >= GOOD_FW_PASS_PCT;
+  }
+  function workloadRelief(line, match) {
     const role = roleOf(line);
     const raw = role === 'defender' ? 0.5 * ((line.tacklesWon || 0) + (line.interceptions || 0))
       : role === 'goalkeeper' ? 0
       : 1.5 * (line.beats || 0) + 0.5 * (line.throughBalls || 0) + (line.assists || 0) + (line.secondAssists || 0) + (role === 'forward' ? 0.5 * (line.shotsOn || 0) : 0);
     let left = Math.min(LOAD_MAX, raw);
+    let share = 0.5; /* half of the lostAtt (1) and lostMid (2) points back */
+    if (match && goodForwardGame(line)) {
+      const mates = (match.ourPlayers || []).filter((p) => p.name !== line.name && (p.secondsPlayed || 0) > 0);
+      const mateAvg = mates.length ? mates.reduce((n, p) => n + lossesOf(p), 0) / mates.length : 0;
+      left = Math.max(left, Math.round(mateAvg + GOOD_FW_MARGIN));
+      share = GOOD_FW_RELIEF;
+    }
     const att = Math.min(left, line.lostAtt || 0); left -= att;
     const mid = Math.min(left, line.lostMid || 0);
-    return 0.5 * (att * 1 + mid * 2); /* half of the lostAtt (1) and lostMid (2) points back */
+    return share * (att * 1 + mid * 2);
   }
   const STRONGER_LOSS_PER_100 = 0.1;
   const STRONGER_LOSS_MAX = 0.3;
@@ -252,7 +273,7 @@
       if (PASS_V4.includes(key) ? version < 4 : (key === 'passOk' && version >= 4)) return;
       parts[group] += (line[key] || 0) * pts;
     });
-    if (version >= 8) parts.possession += workloadRelief(line);
+    if (version >= 8) parts.possession += workloadRelief(line, match);
     else if (version >= 4) parts.possession += creativeRiskAllowance(line);
     const resultBonus = match.result === 'W' ? WIN_BONUS : match.result === 'D' ? DRAW_BONUS : 0;
     const cleanSheet = isBack(line) && match.ga === 0 ? CLEAN_SHEET_BONUS : 0;
@@ -392,6 +413,10 @@
     return { winner: base.find((r) => r.games >= minGames) || null, rows: base, matches: n, rule, minGames };
   }
 
+  /* Standouts the owner kept after a rating change moved the lead (2026-12-14: the forward-leniency addition to version 8 put
+     The Punisher back on top of the week of 6 December by a hair; the owner chose to keep T. GARZEN, announced earlier that night). */
+  const PINNED_STANDOUTS = { 'week:2026-12-06': 'GARZEN1312' };
+
   /** Standouts for every gaming day and every week in the stored history, newest first. */
   function buildAwards(matches) {
     const group = (keyOf) => matches.reduce((acc, m) => {
@@ -400,7 +425,12 @@
     }, {});
     const days = group((m) => m.day || gamingDay(m.timestamp));
     const weeks = group((m) => weekStart(m.day || gamingDay(m.timestamp)));
-    const toList = (obj, rule) => Object.keys(obj).sort().reverse().map((key) => ({ key, ...standout(obj[key], rule) }));
+    const pin = (rule, key, st) => {
+      const tag = PINNED_STANDOUTS[`${rule}:${key}`];
+      const row = tag && st && (st.eligible || st.rows || []).find((r) => r.name === tag);
+      return row ? { ...st, winner: row, pinned: true } : st;
+    };
+    const toList = (obj, rule) => Object.keys(obj).sort().reverse().map((key) => ({ key, ...pin(rule, key, standout(obj[key], rule)) }));
     /* A week's standout is chosen only once the week is over (owner, 2026-12-14): Sunday 02:00 Israel time, the day cutoff.
        Until then its winner is only the leader so far (done: false). */
     const thisWeek = weekStart(gamingDay(Math.floor(Date.now() / 1000)));
