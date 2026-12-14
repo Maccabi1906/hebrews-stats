@@ -24,6 +24,7 @@ import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
 import { PERSONA, DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
+import { feedbackBlock, feedbackChecks } from './owner-feedback.mjs';
 import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, toneChecks, STAFF_EVERY, staffSheet, STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, STAFF_COACH_SYSTEM, StaffSchema, staffAgreements } from './assistant-coach.mjs';
 import { dayOver } from './day-over.mjs';
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
@@ -84,12 +85,12 @@ async function main() {
      (the all-matches profiles and the 10-match blocks), not for a single match or day. */
   async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT, period = null } = {}) {
     if (!client) {
-      console.log(prompt + phraseBlock());
+      console.log(prompt + phraseBlock() + feedbackBlock());
       return null;
     }
     let note = '';
     /* A fresh random handful from the phrasebook for this item, the same across its retries, and the latest staff agreements. */
-    const phrases = phraseBlock() + staffAgreements(store) + lessonsBlock(store.lessons);
+    const phrases = phraseBlock() + staffAgreements(store) + lessonsBlock(store.lessons) + feedbackBlock();
     let reviewed = false;
     const rejected = [];
     for (let attempt = 1; ; attempt++) {
@@ -101,7 +102,7 @@ async function main() {
       store = addUsage(store, week, usage, MODEL);
       const secs = Math.round((Date.now() - t0) / 1000);
       const tok = (usage?.input_tokens || 0) + (usage?.output_tokens || 0) + (usage?.cache_read_input_tokens || 0) + (usage?.cache_creation_input_tokens || 0);
-      const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames), ...pairChecks(data), ...obviousChecks(data)];
+      const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames), ...pairChecks(data), ...obviousChecks(data), ...feedbackChecks(data)];
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       /* A period assessment (profile, plan) talks about the period until the next one, never the next match, and its targets are the menu's. */
@@ -118,7 +119,7 @@ async function main() {
       if (review && !bad.length && !reviewed && attempt < 3) {
         reviewed = true;
         try {
-          const r = await callClaude(client, { model: MODEL, effort: 'medium', system: REVIEW_SYSTEM, schema: ReviewSchema, prompt: reviewPrompt(prompt, data) });
+          const r = await callClaude(client, { model: MODEL, effort: 'medium', system: REVIEW_SYSTEM, schema: ReviewSchema, prompt: reviewPrompt(prompt, data) + feedbackBlock() });
           store = addUsage(store, week, r.usage, MODEL);
           const notes = reviewNotes(r.data);
           console.log(notes.length ? `Assistant coach: ${notes.length} notes` : 'Assistant coach: agreed');

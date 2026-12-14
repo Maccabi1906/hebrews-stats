@@ -26,7 +26,7 @@ const json = {};
 ['data/hebrews.json', 'data/history.json', 'data/summaries.json', 'data/seasons.json'].forEach((f) => {
   try { json[f] = JSON.parse(read(f)); } catch (e) { bad(`${f} is missing or not valid JSON: ${e.message}`); }
 });
-['data/opponents.json', 'data/team-memory.json', 'data/coach-memory.json', 'data/sync.json'].forEach((f) => {
+['data/opponents.json', 'data/team-memory.json', 'data/coach-memory.json', 'data/sync.json', 'scripts/owner-feedback.json'].forEach((f) => {
   if (!fs.existsSync(at(f))) return;
   try { JSON.parse(read(f)); } catch (e) { bad(`${f} is not valid JSON: ${e.message}`); }
 });
