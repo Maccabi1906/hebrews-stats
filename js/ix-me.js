@@ -260,20 +260,25 @@
       'תיקולים, חטיפות וזכיות בכדור ל-90 דקות': (rows) => p90(rows, (l) => (l.tacklesWon || 0) + (l.interceptions || 0) + (l.possessionWon || 0)),
       'איבודים ל-90 דקות': (rows) => p90(rows, (l) => l.possessionLost || 0),
       'איבודים בחלק ההגנתי שלנו ל-90 דקות': (rows) => p90(rows, (l) => l.lostDef || 0),
+      'מעורבות בשערים ל-90 דקות (שערים, בישולים ובישולים שניים)': (rows) => p90(rows, (l) => (l.goals || 0) + (l.assists || 0) + (l.secondAssists || 0)),
+      'דיוק מסירות (אחוז המסירות המוצלחות)': (rows) => { const a = rows.reduce((n, x) => n + (x.l.passattempts || 0), 0); return a >= 30 ? (rows.reduce((n, x) => n + (x.l.passesmade || 0), 0) / a) * 100 : null; },
     };
+    /* A goal set for one position is measured only on my games in that position; a shared goal ("משותף") on all of them. */
+    const ROLE_OF = { 'חלוץ': 'forward', 'קשר': 'midfielder', 'מגן': 'defender', 'שוער': 'goalkeeper' };
     const DOWN = ['איבודים ל-90 דקות', 'איבודים בחלק ההגנתי שלנו ל-90 דקות'];
     const oldest = all.slice().sort((a, b) => a.timestamp - b.timestamp);
     const sinceIds = new Set(oldest.slice(profile ? profile.matches || 0 : 0).map((m) => String(m.id)));
     const sinceRows = raw.filter((x) => sinceIds.has(String(x.m.id)));
     const targets = ((prof && prof.goals) || []).map((g) => {
       const read = READ[g.measure];
-      const v = read && sinceRows.length ? read(sinceRows) : null;
+      const rows = ROLE_OF[g.role] ? sinceRows.filter((x) => H.roleOf(x.l) === ROLE_OF[g.role]) : sinceRows;
+      const v = read && rows.length ? read(rows) : null;
       const now = v === null ? null : (g.measure.includes('אחוז') ? Math.round(v) : Math.round(v * 10) / 10);
       const down = DOWN.includes(g.measure);
       const span = Math.abs(g.target - g.from) || 1;
       const done = now === null ? null : (down ? now <= g.target : now >= g.target);
       const part = now === null ? 0 : Math.max(0, Math.min(1, (down ? g.from - now : now - g.from) / span));
-      return { ...g, now, down, done, part, n: sinceRows.length };
+      return { ...g, now, down, done, part, n: rows.length };
     });
 
     return { talk, streaks, stones, race, badges, targets, rawN, tot,
@@ -498,7 +503,7 @@
     const p = D.prof;
     const one = (g) => {
       const state = g.now === null ? `עוד אין לי משחקים מאז שהיעד נקבע` : g.done ? `עומד ביעד: ${g.now} ב-${g.n} המשחקים שלי מאז` : `עכשיו ${g.now}, ב-${g.n} המשחקים שלי מאז`;
-      return `<li class="${g.done ? 'is-ok' : ''}"><span>${esc(g.measure)}</span><b>${g.from === null || g.from === undefined || g.from === '' ? 'יעד: ' : `מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-`}<bdi dir="ltr">${esc(g.target)}</bdi></b>
+      return `<li class="${g.done ? 'is-ok' : ''}"><span>${esc(g.measure)}${g.role ? ` <em class="ixme-grole">${g.role === 'משותף' ? 'בכל עמדה' : `כ${esc(g.role)}`}</em>` : ''}</span><b>${g.from === null || g.from === undefined || g.from === '' ? 'יעד: ' : `מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-`}<bdi dir="ltr">${esc(g.target)}</bdi></b>
         <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round((g.done ? 1 : g.part) * 100)}%"></i></i><small>${state}${g.down ? ' (פחות זה טוב)' : ''}</small></li>`;
     };
     const now = D.targets.length ? `<h4 class="ixme-h4">היעדים שלי עד ההערכה הבאה</h4><ul class="ixme-goals ixme-goals--live">${D.targets.map(one).join('')}</ul>${p.trend ? `<p class="ixme-trendtxt">${esc(p.trend)}</p>` : ''}` : '';

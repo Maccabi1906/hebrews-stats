@@ -329,8 +329,26 @@
   /* Light by default (owner, 2026-12-14: "the full statistics are optional, so scrolling from match to match is not
      heavy"): the coach's headline and verdict stay open; his word on each player and the full statistics open on a tap. */
   const fold = (label, body) => (body ? `<details class="m-fold"><summary>${label}</summary><div class="m-fold__body">${body}</div></details>` : '');
+  /* Our rating of every player in the match, open by default (owner, 2026-12-14: "the detailed rating of each player in a
+     match is important, not hidden, with as little load as possible"): one compact row per player, 1 + the parts = the rating. */
+  function matchRatings(m) {
+    const H = window.HB;
+    if (!H.competitive || !m.ourPlayers?.length || m.type === 'friendly') return '';
+    const k = H.POINTS_TO_RATING; const f1 = (v) => v.toLocaleString('he-IL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const rows = m.ourPlayers.filter((l) => (l.secondsPlayed || 0) > 0).map((l) => { const x = H.performanceIndex(l, m); return { l, r: H.toRating(x.score), parts: x.parts || {} }; })
+      .sort((a, b) => b.r - a.r);
+    if (!rows.length) return '';
+    /* Each part rounded to one decimal; the rounding remainder goes into the scale part, so the row always adds up to the rating. */
+    const chips = (parts, r) => { const c = H.PERF_GROUPS.map((g) => [g.label, Math.round((parts[g.key] || 0) * k * 10) / 10, g.key]);
+      const rest = Math.round((r - 1 - c.reduce((t, x) => t + x[1], 0)) * 10) / 10; const sc = c.find((x) => x[2] === 'scale'); if (sc) sc[1] = Math.round((sc[1] + rest) * 10) / 10; return c; };
+    return `<section class="m-rate" aria-label="הדירוג שלנו לכל שחקן במשחק"><h5 class="m-rate__h">הדירוג שלנו לכל שחקן</h5>
+      <ul class="m-rate__list">${rows.map(({ l, r, parts }) => `<li><div class="m-rate__top"><bdi lang="en">${esc(H.displayName(l.name))}</bdi><small>${esc(posLabel(H.roleOf(l)))}</small><b class="m-rate__r ${ratingClass(r)}">${f1(r)}</b></div>
+        <p class="m-rate__parts">${chips(parts, r).filter(([, v]) => Math.abs(v) >= 0.05)
+    .map(([label, v]) => `<span class="${v < 0 ? 'is-neg' : ''}">${label} <bdi dir="ltr">${v > 0 ? '+' : '−'}${f1(Math.abs(v))}</bdi></span>`).join('')}</p></li>`).join('')}</ul>
+      <p class="m-rate__note">מתחילים מ-1, וכל סעיף מוסיף או מוריד. יחד זה הדירוג, מ-1 עד 10.</p></section>`;
+  }
   function matchBoxHtml(m) {
-    return `${matchSummary(m)}${fold('הסטטיסטיקה המלאה: השוואת הקבוצות והרכבים', `${compareBars(m)}${groupTabs(m.id)}<div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>
+    return `${matchSummary(m)}${matchRatings(m)}${fold('הסטטיסטיקה המלאה: השוואת הקבוצות והרכבים', `${compareBars(m)}${groupTabs(m.id)}<div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>
       <p class="table-hint">לחצו על שורה כדי לסמן שחקן. הסימון נשמר בכל הטבלאות, ושם השחקן נשאר במקום בזמן גלילה לצד.</p>`)}`;
   }
 

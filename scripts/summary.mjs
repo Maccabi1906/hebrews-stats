@@ -24,12 +24,12 @@ import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
 import { PERSONA, DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
-import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, STAFF_EVERY, staffSheet, STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, STAFF_COACH_SYSTEM, StaffSchema, staffAgreements } from './assistant-coach.mjs';
+import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, toneChecks, STAFF_EVERY, staffSheet, STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, STAFF_COACH_SYSTEM, StaffSchema, staffAgreements } from './assistant-coach.mjs';
 import { dayOver } from './day-over.mjs';
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
 import { positionCompare, partnerships, pairChecks } from './position-compare.mjs';
-import { goalMenu, goalCheck, measureNow } from './period-goals.mjs';
+import { goalMenu, goalCheck, goalChecks, measureNow } from './period-goals.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -67,18 +67,8 @@ async function main() {
   const periodChecks = (data, menu) => {
     const out = [];
     if (/(?:ב|ל)?משחק(?:ים)? (?:הבא|הקרוב|הבאים)/.test(JSON.stringify(data))) out.push('זו הערכה של תקופה: אין "במשחק הבא" או "במשחק הקרוב". כתוב מגמה ויעד עד ההערכה הבאה');
-    if (menu && menu !== true) {
-      for (const p of data.players || []) for (const g of p.goals || []) {
-        const opt = menu['שחקנים'].find((x) => x['שם'] === p.name)?.['יעדים אפשריים'].find((o) => o['מדד'] === g.measure);
-        if (!opt) out.push(`אצל ${p.name} היעד "${g.measure}" לא נמצא ב"יעדים אפשריים" שלו. בחר מדד מהרשימה שלו`);
-        else if (opt['יעד אפשרי להערכה הבאה'] !== g.target) out.push(`אצל ${p.name} היעד ב"${g.measure}" צריך להיות בדיוק ${opt['יעד אפשרי להערכה הבאה']}`);
-      }
-      for (const g of data.period?.teamGoals || []) {
-        const opt = menu['קבוצה'].find((o) => o['מדד'] === g.measure);
-        if (!opt) out.push(`היעד הקבוצתי "${g.measure}" לא נמצא ב"יעדים אפשריים" של הקבוצה`);
-        else if (opt['יעד אפשרי להערכה הבאה'] !== g.target) out.push(`היעד הקבוצתי ב"${g.measure}" צריך להיות בדיוק ${opt['יעד אפשרי להערכה הבאה']}`);
-      }
-    }
+    /* Every target is the menu's number, on the list of its position (main, second or shared), within the counts allowed. */
+    if (menu && menu !== true) out.push(...goalChecks(data, menu));
     return out;
   };
   const opponentNames = [...new Set(matches.map((m) => m.opponent?.name).filter(Boolean))];
@@ -120,6 +110,7 @@ async function main() {
         unsupportedClaims(data, body).forEach((u) => bad.push(u));
         reviewChecks(data, body).forEach((u) => bad.push(u));
         praiseCheck(data, body).forEach((u) => bad.push(u));
+        toneChecks(data, body).forEach((u) => bad.push(u));
         const wrong = misattributedNumbers(data, body);
         wrong.forEach((w) => bad.push(`אצל ${w.name} כתבת ${w.numbers.join(', ')}, מספרים שמופיעים רק בנתונים של שחקן אחר. השתמש רק במספרים מהנתונים של השחקן עצמו (כולל הממוצע והגבוה ביותר של שאר השחקנים שבמספרים החריגים שלו), או ציין בשם את השחקן האחר`));
       }
@@ -284,7 +275,7 @@ async function main() {
       const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body, { review: true, period: menu });
       if (result) {
         /* Each target keeps where it started, so the next assessment can say how far it moved. */
-        (result.players || []).forEach((p) => (p.goals || []).forEach((g) => { g.from = measureNow(menu, p.name, g.measure); }));
+        (result.players || []).forEach((p) => (p.goals || []).forEach((g) => { g.from = measureNow(menu, p.name, g.measure, g.role); }));
         (result.period?.teamGoals || []).forEach((g) => { g.from = measureNow(menu, null, g.measure); });
         store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length, every: PROFILE_EVERY, ...(check ? { goalCheck: check } : {}) } };
       }

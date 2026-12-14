@@ -1,6 +1,6 @@
 /*
  * The coach's memory of each player: who he is on the pitch, how he compares with the others, how he has been trending,
- * and what the coach told him last time. Built only from the saved matches and the saved summaries, so it needs no
+ * his standing in the squad (player-standing.mjs), and what the coach told him last time. Built only from the saved matches and the saved summaries, so it needs no
  * model call and never invents anything. Passed to every summary so the coach talks to players he knows.
  * "before" limits it to matches older than a timestamp: what the coach knew before the match he is now writing about.
  */
@@ -8,10 +8,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { periodOutliers, TOTALS_HE } from './summary-prompts.mjs';
 import { root } from './load-model.mjs';
+import { playerStanding, STANDING_KEY, HIGH_GAME } from './player-standing.mjs';
 
 const RECENT_GAMES = 5;
 const ROLE_HE = { forward: 'חלוץ', midfielder: 'קשר', defender: 'מגן', goalkeeper: 'שוער' }; /* the "lately" window */
-const TREND_STEP = 0.5; /* rating points of change before the trend is called rising or falling */
+const TREND_STEP = 0.5; /* change in the 1-10 rating (not index points) before the trend is called rising or falling */
+const TREND_BACKED = 3; /* and this many of his last 5 matches must sit on that side of his rating before them */
+const FORM_GAMES = 10; /* consistency is said in counts over his last matches in the role, not as a spread */
+const OUTLIER_GAMES = 5; /* matches before a player is compared with the others in his role */
+/* Stats where a lower number is the better one: a fall there is an improvement. */
+const LOWER_IS_BETTER = ['passFail', 'possessionLost', 'lostDef'];
 const MIN_GAMES = 3; /* fewer matches than this and the coach doesn't claim to know the player yet */
 const LAST_TALKS = 2; /* how many of his own past remarks the coach is reminded of */
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -25,7 +31,8 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
   if (!known.length) return {};
   const rows = HB.playerPeriod(known);
   const rate = HB.toRating;
-  const standing = periodOutliers(rows);
+  const standing = periodOutliers(rows, OUTLIER_GAMES);
+  const status = playerStanding(HB, matches, before);
   const perGame = (r, key) => (r.games ? (r.totals[key] || 0) / r.games : 0);
   const defending = (r) => perGame(r, 'tacklesWon') + perGame(r, 'interceptions');
   const posPerGame = (r) => (r.totals.positionGames ? r.totals.outOfPositionFair / r.totals.positionGames : null);
@@ -50,7 +57,14 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
     const scores = mine.map((m) => HB.performanceIndex(m.ourPlayers.find((p) => p.name === r.name), m, { version: HB.CURRENT_RATING_VERSION }).score);
     const recent = avg(scores.slice(0, RECENT_GAMES));
     const earlier = scores.length > RECENT_GAMES ? avg(scores.slice(RECENT_GAMES)) : null;
-    const trend = !mine.length ? 'מעט משחקים בעמדה הזו, אין מגמה' : earlier === null ? 'עדיין מעט משחקים להשוואה' : recent - earlier >= TREND_STEP * 1 ? 'בעלייה' : earlier - recent >= TREND_STEP ? 'בירידה' : 'יציב';
+    /* The trend is judged in the rating the coach reads (0.5 of a rating, not of an index point, which is about 0.2 of a rating),
+       and only when most of his last matches back it: one big or one weak match does not make a trend. */
+    const ratings = scores.map((x) => rate(x));
+    const earlierRating = scores.length - RECENT_GAMES >= MIN_GAMES ? rate(earlier) : null;
+    const step = earlierRating === null ? 0 : round1(rate(recent) - earlierRating);
+    const backed = (up) => ratings.slice(0, RECENT_GAMES).filter((x) => (up ? x > earlierRating : x < earlierRating)).length >= TREND_BACKED;
+    const trend = !mine.length ? 'מעט משחקים בעמדה הזו, אין מגמה' : earlierRating === null ? 'עדיין מעט משחקים להשוואה'
+      : step >= TREND_STEP && backed(true) ? 'בעלייה' : step <= -TREND_STEP && backed(false) ? 'בירידה' : 'בלי שינוי ברור';
 
     const others = rows.filter((o) => o.name !== r.name && o.games >= MIN_GAMES);
     const otherPos = avg(others.map(posPerGame).filter((v) => v !== null));
@@ -58,13 +72,15 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
     const myDef = defending(r);
     const otherDef = avg(others.map(defending));
     const aboveMates = myPos !== null && myPos > otherPos * 1.3 && myPos - otherPos >= 3;
+    /* The rating's own rule (version 8): a player who tackles and intercepts at least as much as the others is not penalised for leaving his position. */
+    const defends = myDef >= otherDef;
     const position = myPos === null ? null : {
       'יציאות מעמדה למשחק (במשחקים שבהם העמדה נספרת)': round1(myPos),
       'ממוצע שאר השחקנים': round1(otherPos),
       'תיקולים וחטיפות למשחק': round1(myDef),
       'ממוצע שאר השחקנים בתיקולים וחטיפות': round1(otherDef),
       'הערה': aboveMates
-        ? (myDef > otherDef * 1.3 ? 'יוצא הרבה מהעמדה, אבל גם עושה הרבה הגנה ופינוי: זה בא מהתפקיד, לא ממנו. לא לבקר ולהעריך את העבודה.' : 'יוצא מהעמדה יותר מהאחרים ובלי עבודת הגנה שמסבירה את זה: זה משאיר חור.')
+        ? (defends ? 'יוצא הרבה מהעמדה, אבל מתקל וחוטף לפחות כמו שאר השחקנים: זה בא מהעבודה ההגנתית שלו, והדירוג לא מוריד לו על זה. לא לבקר, ולהעריך את העבודה.' : 'יוצא מהעמדה יותר מהאחרים, ומתקל וחוטף פחות מהם: זה יכול להשאיר חור.')
         : 'ברמה של שאר הקבוצה',
     };
 
@@ -89,15 +105,16 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
     const peers = rows.filter((o) => o.name !== r.name && linesInRole(o.name) >= MIN_GAMES);
     const peerPool = peers.length ? peers : others;
     const peerAvg = (key) => avg(peerPool.map((o) => roleStats(o)[key]).filter((v) => v !== null));
-    const sd = (list) => { const m = avg(list); return Math.sqrt(avg(list.map((v) => (v - m) ** 2))); };
-    const spread = scores.length >= 5 ? sd(scores.map((x) => rate(x))) : null;
+    /* Consistency in counts the coach can say to a player. The spread of our rating is wide for everyone by design
+       (about 1.7 across the squad), so a raw spread with "lower is steadier" made every player look unstable. */
+    const form = ratings.slice(0, FORM_GAMES);
     const roleMetrics = {
       'מול שחקנים באותה עמדה': peers.length ? 'שחקנים באותה עמדה' : 'שאר השחקנים (אין עוד שחקן באותה עמדה)',
       'תרומה הגנתית (תיקולים, חטיפות וזכיות בכדור ל-90 דקות)': { 'אצלו': round1(mine90.defending), 'ממוצע': round1(peerAvg('defending')) },
       'קידום המשחק (מסירות קדימה וכדורי עומק ל-90 דקות)': { 'אצלו': round1(mine90.progression), 'ממוצע': round1(peerAvg('progression')) },
       'יצירת מצבים (כדורי עומק, בישולים ובישולים שניים ל-90 דקות)': { 'אצלו': round1(mine90.creation), 'ממוצע': round1(peerAvg('creation')) },
       ...(mine90.riskEfficiency !== null ? { 'יעילות סיכון יצירתי (פעולות יצירה על כל איבוד באמצע או בהתקפה)': { 'אצלו': round1(mine90.riskEfficiency), 'ממוצע': round1(peerAvg('riskEfficiency')) } } : {}),
-      ...(spread !== null ? { 'עקביות (פיזור הדירוג בין משחקים, נמוך יותר יציב יותר)': round1(spread) } : {}),
+      ...(form.length >= 5 ? { [`עקביות (${form.length} המשחקים האחרונים שלו בעמדה הזו)`]: { 'בדירוג 7 ומעלה': form.filter((x) => x >= 7).length, 'בדירוג מתחת ל-6': form.filter((x) => x < 6).length } } : {}),
     };
 
     /* Personal trends: stats that clearly moved in the last 5 matches against his own average before them (per match). */
@@ -110,7 +127,9 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
     const trends = earlierM.length >= MIN_GAMES ? TREND_STATS.flatMap(([k, he]) => {
       const now = perMatch(recentM, k), before = perMatch(earlierM, k);
       const moved = Math.abs(now - before) >= 0.5 && Math.abs(now - before) >= 0.3 * Math.max(before, 1);
-      return moved ? [`${he}: ${round1(now)} למשחק ב-${recentM.length} האחרונים, מול ${round1(before)} לפני כן (${now > before ? 'עלייה' : 'ירידה'})`] : [];
+      /* Tagged by whether it is good for him, not by direction: fewer losses is an improvement, more failed passes is not. */
+      const better = LOWER_IS_BETTER.includes(k) ? now < before : now > before;
+      return moved ? [`${he}: ${round1(now)} למשחק ב-${recentM.length} האחרונים, מול ${round1(before)} לפני כן (${better ? 'שיפור' : 'נסיגה'})`] : [];
     }) : [];
 
     /* The previous match in this role, computed here, so "last time" in the coach's text can only quote real numbers. */
@@ -153,13 +172,23 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       .filter((t) => t.line && t.ts < before)
       .filter((t) => { const m = known.find((x) => String(x.id) === String(t.id)); const l = m && lineIn(m); return l && HB.roleOf(l) === roleNow; })
       .sort((a, b) => b.ts - a.ts).slice(0, LAST_TALKS)
-      .map((t) => ({
-        'מתי': new Date(t.ts * 1000).toISOString().slice(0, 10),
-        'מה אמרתי': t.line.verdict,
-        'מה ביקשתי ממנו': (t.line.critique || []).slice(-1)[0] || null,
-      }));
+      .map((t) => {
+        /* What was said, without the sentence that quotes a rating: old texts carry ratings of older versions, and a low
+           number read back before every match made the next text harsher. His rating in that match, as it is today, sits beside it. */
+        const m = known.find((x) => String(x.id) === String(t.id));
+        const said = String(t.line.verdict || '').split(/(?<=[.!?])\s+/).filter((x) => !/דירוג/.test(x)).join(' ');
+        const then = rate(HB.performanceIndex(lineIn(m), m, { version: HB.CURRENT_RATING_VERSION }).score);
+        return {
+          'מתי': new Date(t.ts * 1000).toISOString().slice(0, 10),
+          'דירוג הביצוע שלו במשחק ההוא': then,
+          'מה אמרתי': said,
+          /* A request made after a strong match is not a debt he carries into the next one. */
+          'מה ביקשתי ממנו': then >= HIGH_GAME ? null : (t.line.critique || []).slice(-1)[0] || null,
+        };
+      });
 
     return [r.name, {
+      ...(status[r.name] ? { [STANDING_KEY]: status[r.name] } : {}),
       'משחקים שהמאמן מכיר': r.games,
       'עמדות שבהן שיחק (משחקים)': Object.fromEntries(Object.entries(roleCount).map(([k, n]) => [ROLE_HE[k] || k, n])),
       'העמדה שהזיכרון הזה מתאר': `${ROLE_HE[roleNow] || roleNow} (${inRole.length} משחקים בעמדה הזו)${roleNow !== usualRole ? `, לא העמדה הרגילה שלו (${ROLE_HE[usualRole] || usualRole})` : ''}`,
@@ -168,7 +197,7 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       'דירוג ביצוע ממוצע בעמדה הזו': scores.length ? rate(avg(scores)) : null, /* one scale for all matches, so the trend compares like with like */
       [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
       'מגמה': trend,
-      'מקומו בקבוצה (חריגים לעומת השאר)': standing[r.name] || [],
+      'מקומו בקבוצה (חריגים לעומת שחקנים באותה עמדה)': standing[r.name] || [],
       'הזהות שלו בקבוצה': [...AREAS.filter(([k]) => leaderOf[k] === r.name).map(([, he]) => he), ...(safest === r.name ? ['שומר על הכדור (הכי מעט איבודים למשחק)'] : [])],
       'מגמות אישיות (רק מהמשחקים בעמדה הזו)': !mine.length ? [`רק ${inRole.length} משחקים בעמדה הזו: אין מגמה, לא משווים להיסטוריה מעמדה אחרת`] : trends.length ? trends : (earlierM.length >= MIN_GAMES ? ['אין שינוי ברור באף נתון'] : ['עדיין מעט משחקים כדי לזהות מגמה']),
       'מדדי תפקיד (לא נספרים שוב בדירוג)': roleMetrics,

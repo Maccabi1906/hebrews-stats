@@ -11,18 +11,24 @@
  */
 import { z } from 'zod';
 import { LOSSES_CONTEXT } from './position-compare.mjs';
+import { STANDING_KEY, TONE, isLeader } from './player-standing.mjs';
 
 export const STAFF_EVERY = 20;
 export const HIGH_RATING = 7.5;
+export const TOP_RATING = 9; /* from here up there is no criticism, unless losses near our goal really stand out */
+const TOP_LOSSES_NEAR_GOAL = 3; /* losses near our goal in one match that count as standing out */
 
-const ASSISTANT = `אתה יואב זיו, עוזר המאמן של אבי נמני (דמות מקורית: בלי סיפורים או ציטוטים של אדם אמיתי), המאמן של הקבוצה ב-EA SPORTS FC Pro Clubs. התפקיד שלך: לוודא שהמאמן לא מתבלבל בנתונים, שהמסקנות שלו נובעות מהסטטיסטיקה, ושהטון שלו מתאים לדירוג. אתה לא כותב את הסיכום. אתה בודק אותו ומעיר כמו עוזר מאמן טוב: קצר, ענייני, ורק על מה שבאמת חשוב.`;
+const ASSISTANT = `אתה יואב זיו, עוזר המאמן של אבי נמני (דמות מקורית: בלי סיפורים או ציטוטים של אדם אמיתי), המאמן של הקבוצה ב-EA SPORTS FC Pro Clubs. התפקיד שלך: לוודא שהמאמן לא מתבלבל בנתונים, שהמסקנות שלו נובעות מהסטטיסטיקה, ושהטון שלו מתאים לדירוג. אתה לא כותב את הסיכום. אתה בודק אותו ומעיר כמו עוזר מאמן טוב: קצר, ענייני, ורק על מה שבאמת חשוב.
+${TONE}`;
 
 export const REVIEW_SYSTEM = `${ASSISTANT}
 מקבלים את הנתונים שהמאמן קיבל, ואת הטיוטה שלו (JSON). בודקים:
 - מספרים: כל מספר בטיוטה מופיע בנתונים, ושייך לשחקן שעליו נכתב. שום אחוז או סכום לא מחושב מחדש.
 - השוואה הוגנת: כשהטיוטה משווה או בוחרת בין שחקנים, זה בתוך אותה עמדה ולפי מה שמשוקלל למספר המשחקים, ונאמר כמה משחקים יש לכל אחד. שחקן עם מעט משחקים לא נפסל ולא מוכתר. כשיש בנתונים "שיתופי פעולה", המסקנות על ההרכב מתחברות אליהם, ואף טענה לא אומרת שאחד מסר לשני (אין נתון כזה). כל צמד ב"מי משחק טוב ליד מי" הוא משפט פשוט שאפשר להגיד לשחקנים: מה עובד, מה לא ידוע ומה עושים, מספר אחד או שניים במילים, בלי מאזן כמו X-Y-Z ובלי ממוצעים עם נקודה.
 - מסקנות: כל מסקנה נובעת מהמספרים. אין סיבה בלי נתון (מיקום, לחץ, זווית). השערה נאמרת כהשערה.
-- טון מול דירוג: שחקן עם ${HIGH_RATING} ומעלה בדירוג הביצוע מקבל פרגון ברור עם נתון ומשפט שדוחף להמשיך, וביקורת רק על בעיה אמיתית. משחק חלש לא מקבל מחמאות בכוח. הביקורת נגמרת במשימה.
+- טון מול דירוג: שחקן עם ${HIGH_RATING} ומעלה בדירוג הביצוע מקבל פרגון ברור עם נתון ומשפט שדוחף להמשיך, וביקורת רק על בעיה אמיתית. משחק חלש לא מקבל מחמאות בכוח. ביקורת, כשיש, נגמרת במשימה, ואין חובה שתהיה ביקורת.
+- מעמד מול טקסט: כל משפט על שחקן מתאים ל"מעמד השחקן" שלו בנתונים. מעירים כשהישג נלקח בחזרה ("אבל", "בסוף קיבלת רק", דירוג שמושווה לרף), כששחקן מוביל מתואר כ"לא יציב" או מקבל רשימת חולשות, כשמשחק חלש אחד של מוביל מוצג כמגמה, וכשכתוב "זה חוזר" או "ביקשתי ממך" לשחקן שהמשחק או התקופה שלו טובים.
+- יעדים: כל יעד שייך לעמדה שהשחקן באמת משחק בה או ל"משותף", והמספר שלו הוא בדיוק המספר מהרשימה של אותה עמדה.
 - עמדה: כל שחקן נשפט לפי העמדה ששיחק בה, ומושווה רק לשחקנים באותה עמדה.
 - איבודים: לפי רמת היריבה, מי שלט במשחק, ניצול המצבים והמסירות של השחקן. חלוץ או קשר לא מבוקר על איבודים מול יריבה חזקה אם הוא ניסה ויצר.
 ${LOSSES_CONTEXT}
@@ -44,13 +50,58 @@ export const reviewPrompt = (data, draft) => `הנתונים שהמאמן קיב
 /** The assistant's notes as one line each, for the coach's rewrite. */
 export const reviewNotes = (review) => (review?.agree ? [] : (review?.issues || []).map((i) => `עוזר המאמן (${i.where}): ${i.problem} במקום זה: ${i.fix}`));
 
+/* A player's rating in the data the coach was given: one match, or the average of a day or a period. The day read a key that
+   was never in the payload ("דירוג ביצוע ביום"), so the praise rule never ran on a day summary. */
+const ratingOf = (mine) => Number(mine?.['דירוג ביצוע במשחק (מתוך 10)'] ?? mine?.['דירוג ביצוע (מתוך 10, ממוצע)'] ?? NaN);
+
+/* An achievement taken back in the same sentence: the rating set against a bar, or "but" next to it. */
+const UNDERCUT = /(?:אבל|אך |אלא ש|רק ש|למרות)[^.!?]*דירוג|דירוג[^.!?]*(?:מתחת ל|נמוך מ|פחות ממ|לא מספיק)|קיבלת רק|רק \d+(?:·\d+)? בדירוג|(?:הוריד|הורידו|הורידה|מוריד|מורידים)[^.!?]*דירוג|דירוג[^.!?]*(?:ירד|נפל) ל/;
+/* The spark is in his favour only: no "but", no bar, no losses record. */
+const SPARK_TAKES_BACK = /אבל|מתחת ל|נמוך מ|הכי הרבה איבודים/;
+const OLD_ACCOUNT = /זה חוזר|חוזר על עצמו|ביקשתי ממך|כבר אמרתי לך|שוב אותו|שוב אותה|שוב קורה|עדיין חוזר|עדיין מאבד|עדיין לא|עדיין יותר מדי/;
+const UNSTABLE = /לא יציב|חוסר יציבות|לא עקבי|חוסר עקביות|אי[- ]יציבות/;
+const NEAR_OUR_GOAL = /ליד השער שלנו|בחלק ההגנתי/;
+
+/**
+ * Code checks for the owner's tone rules (2026-12-14), next to praiseCheck: with a strong rating the achievement is not taken
+ * back, the criticism is scaled to the rating, a good match is not opened with an old account, and a leader is not called
+ * unstable. Works on a match (verdict, spark, critique), a day (conclusion, critique), a profile (profile, weaknesses) and a plan.
+ * Partial, like every wording check: a word list, not a reading of the text.
+ */
+export function toneChecks(data, body) {
+  const out = [];
+  const squad = body?.['שחקנים'] || [];
+  const flat = (t) => String(t || '').replace(/(\d)\.(\d)/g, '$1·$2'); /* a decimal point is not the end of a sentence */
+  (data.players || []).forEach((p) => {
+    const mine = squad.find((x) => x['שם'] === p.name);
+    if (!mine) return;
+    const rating = ratingOf(mine);
+    const tier = mine[STANDING_KEY]?.['מעמד'];
+    const critique = [p.critique, p.weaknesses].find(Array.isArray) || [];
+    const opening = flat([p.verdict, p.conclusion, p.spark].filter(Boolean).join(' '));
+    const all = flat(Object.entries(p).filter(([k]) => k !== 'name').map(([, v]) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(' ') : typeof v === 'string' ? v : '')).join(' '));
+    if (rating >= HIGH_RATING && (UNDERCUT.test(opening) || SPARK_TAKES_BACK.test(flat(p.spark)))) out.push(`${p.name} קיבל ${rating} בדירוג הביצוע, והפתיחה או הפיקנטריה לוקחות ממנו את ההישג (הדירוג מושווה לרף, או "אבל" לידו). ההישג נאמר כמו שהוא, וביקורת באה בנפרד בשדה הביקורת`);
+    if (rating >= HIGH_RATING && critique.length > 1) out.push(`${p.name} קיבל ${rating} בדירוג הביצוע ויש אצלו יותר מביקורת אחת. בדירוג ${HIGH_RATING} ומעלה לכל היותר אחת, רק על בעיה אמיתית`);
+    if (rating >= TOP_RATING && critique.length) {
+      const nearGoal = mine['נתונים']?.['איבודים ליד השער שלנו'];
+      const allowed = critique.every((c) => NEAR_OUR_GOAL.test(c)) && (nearGoal === undefined || nearGoal >= TOP_LOSSES_NEAR_GOAL);
+      if (!allowed) out.push(`${p.name} קיבל ${rating} בדירוג הביצוע: בדירוג ${TOP_RATING} ומעלה שדה הביקורת ריק, אלא אם האיבודים ליד השער שלנו באמת חריגים`);
+    }
+    /* Only in the criticism and the recommendation: "ביקשתי ממך ... ועשית" in the praise is exactly what the coach should say. */
+    const asks = flat([...critique, p.recommendation || ''].join(' '));
+    if (rating >= HIGH_RATING && OLD_ACCOUNT.test(asks)) out.push(`${p.name} קיבל ${rating} בדירוג הביצוע, ובביקורת או בהמלצה שלו יש "זה חוזר", "ביקשתי ממך" או "עדיין". משחק טוב לא נפתח בחשבון ישן: מחק את המשפט או נסח אותו כמשימה קדימה`);
+    if (isLeader(tier) && UNSTABLE.test(all)) out.push(`${p.name} הוא שחקן מוביל ("${tier}"), ונכתב עליו "לא יציב". כתוב "רמה גבוהה עם עליות וירידות", או אמור את זה בספירה של משחקים`);
+  });
+  return out;
+}
+
 /** Code check for the owner's praise rule: a player with 7.5 and up must get at least one compliment. */
 export function praiseCheck(data, body) {
   const out = [];
   const squad = body?.['שחקנים'] || [];
   (data.players || []).forEach((p) => {
     const mine = squad.find((x) => x['שם'] === p.name);
-    const rating = Number(mine?.['דירוג ביצוע במשחק (מתוך 10)'] ?? mine?.['דירוג ביצוע ביום (מתוך 10)'] ?? NaN);
+    const rating = ratingOf(mine);
     const praise = p.positives ?? p.strengths;
     if (rating >= HIGH_RATING && Array.isArray(praise) && !praise.length) out.push(`${p.name} קיבל ${rating} בדירוג הביצוע ולא קיבל אף מחמאה. שחקן עם ${HIGH_RATING} ומעלה מקבל פרגון עם נתון ומשפט שדוחף להמשיך`);
   });

@@ -400,7 +400,7 @@
       const about = String(p['העמדה שהזיכרון הזה מתאר'] || '');
       if (!about.startsWith(window.HB.posLabel(role))) return []; /* only when the coach's memory is about the same position */
       const k = keyStarting(p, 'מגמות אישיות');
-      return (p[k] || []).filter((x) => /\((עלייה|ירידה)\)$/.test(String(x))).slice(0, 2);
+      return (p[k] || []).filter((x) => /\((עלייה|ירידה|שיפור|נסיגה)\)$/.test(String(x))).slice(0, 2);
     };
 
     const eligible = model.trends.filter((t) => t.eligible);
