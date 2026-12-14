@@ -54,6 +54,7 @@ async function main() {
   const redoLast = Number(arg('--redo-last')) || 0; /* rewrite the summaries of only the N newest matches */
   const blockArg = arg('--block');
   const matchArg = arg('--match');
+  const dayArg = arg('--day'); /* rewrite the coach's summary of this gaming day (YYYY-MM-DD), and nothing else of that day */
 
   const client = dryRun ? null : pickClient();
   if (!dryRun && !client) {
@@ -82,7 +83,8 @@ async function main() {
   const fail = (what, error) => { failures.push(what); console.error(`::error::${what} failed: ${error.message}`); };
 
   /* review: the assistant coach reads the draft before it is published. At the owner's request only for the bigger picture
-     (the all-matches profiles and the 10-match blocks), not for a single match or day. */
+     (the all-matches profiles and the 10-match blocks) and, since 2026-12-15, the day summary (owner: Avi and Yoav analyse the
+     whole day together). Not for a single match. */
   async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT, period = null } = {}) {
     if (!client) {
       console.log(prompt + phraseBlock() + feedbackBlock());
@@ -187,11 +189,11 @@ async function main() {
 
   /* The coach's day summary, once the day is over (day-over.mjs: no match for 3 hours, or past midnight with none for half an hour).
      Written for the newest finished days that have none, or again if a late match joined the day. */
-  const dayTodo = awards.days.slice(0, 3).filter((d) => {
+  const dayTodo = awards.days.filter((d, i) => i < 3 || d.key === dayArg).filter((d) => {
     const games = matches.filter((m) => HB.dayOf(m) === d.key);
     const over = dayOver(d.key, Math.max(...games.map((m) => m.timestamp)), nowS);
     const cur = store.days?.[d.key];
-    return games.length >= 2 && over && (redo || redoDays.has(d.key) || !cur || cur.matches !== games.length);
+    return games.length >= 2 && over && (redo || redoDays.has(d.key) || dayArg === d.key || !cur || cur.matches !== games.length);
   });
 
   /* The coach's player profiles: once every 15 matches (league and playoff), from all of them. */
@@ -325,7 +327,7 @@ async function main() {
     const label = `יום המשחקים ${d.key}`;
     const body = dayPayload(d, label, buildMemory(HB, matches, store, games[0].timestamp, rolesOfDay), dayTeam && { memory: teamShown(dayTeam), learned: learnedFindings() }, games);
     try {
-      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { effort: 'medium' });
+      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { review: true, effort: 'medium' });
       if (result) store.days = { ...(store.days || {}), [d.key]: { ...result, key: d.key, matches: games.length } };
       console.log(`Day ${d.key} (${games.length} matches) done`); save();
     } catch (error) { fail(`Day ${d.key}`, error); }

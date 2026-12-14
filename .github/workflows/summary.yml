@@ -24,6 +24,9 @@ on:
       redo_last:
         description: "Rewrite the summaries of only the N newest matches (empty = off)"
         required: false
+      day:
+        description: "Rewrite the coach's summary of this gaming day (YYYY-MM-DD)"
+        required: false
       ignore_cap:
         description: "Run even if the weekly token cap is used up"
         type: boolean
@@ -79,6 +82,7 @@ jobs:
           IGNORE_CAP: ${{ inputs.ignore_cap }}
           REDO: ${{ inputs.redo }}
           REDO_LAST: ${{ inputs.redo_last }}
+          DAY: ${{ inputs.day }}
           PROFILES: ${{ inputs.profiles }}
           PLAN: ${{ inputs.plan }}
         run: |
@@ -89,6 +93,7 @@ jobs:
           [ "$IGNORE_CAP" = "true" ] && args+=(--ignore-cap)
           [ "$REDO" = "true" ] && args+=(--redo)
           [ -n "$REDO_LAST" ] && args+=(--redo-last "$REDO_LAST")
+          [ -n "$DAY" ] && args+=(--day "$DAY")
           [ "$PROFILES" = "true" ] && args+=(--profiles)
           [ "$PLAN" = "true" ] && args+=(--plan)
           node scripts/summary.mjs "${args[@]}"
