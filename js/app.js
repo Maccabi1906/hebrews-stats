@@ -76,7 +76,7 @@
       HB.renderMatches(matches);
       HB.renderToday(matches);
       HB.renderSquadGrid(squad, seasonRated);
-      HB.setupTable(squad, recent);
+      HB.setupTable(squad, recent, seasonMatches);
       HB.renderLeaders(squad, club, seasonRated);
       HB.setupPlayerPanel(squad);
       HB.renderSingleRecords(seasonMatches);

@@ -155,10 +155,14 @@
   }
 
   /** Per-player totals across the stored matches (our club only), plus a match-by-match log. */
-  function aggregateRecent(matches) {
+  /* role: only the lines a player played in that role (owner, 2026-12-14: the players table by position counts only
+     the matches in that position). Role as in the rating (roleOf in js/performance.js: a "goalkeeper" with no saves is a midfielder). */
+  function aggregateRecent(matches, role = null) {
     const logs = new Map();
+    const roleOf = window.HB && window.HB.roleOf;
     matches.forEach((m) => {
       m.ourPlayers.forEach((p) => {
+        if (role && roleOf && roleOf(p) !== role) return;
         logs.set(p.name, [...(logs.get(p.name) || []), { match: m, line: p }]);
       });
     });

@@ -219,9 +219,13 @@
 
   function renderTable(state) {
     const cols = visibleCols(state.scope === 'career' ? CAREER_COLS : RECENT_COLS, state.group);
-    const source = state.scope === 'career' ? state.squad : state.recent;
+    /* Saved matches by position: each player's numbers only from the matches he played in that position (owner, 2026-12-14).
+       EA career: EA's favourite position, as before. */
+    const byRole = state.scope !== 'career' && state.pos !== 'all';
+    const source = state.scope === 'career' ? state.squad
+      : byRole ? (state.roleCache[state.pos] = state.roleCache[state.pos] || window.HB.aggregateRecent(state.matches, state.pos)) : state.recent;
     const rows = source
-      .filter((p) => state.pos === 'all' || String(p.pos).toLowerCase() === state.pos)
+      .filter((p) => byRole || state.pos === 'all' || String(p.pos).toLowerCase() === state.pos)
       .slice()
       .sort((a, b) => {
         const col = cols.find((c) => c.key === state.sort) || cols[1]; /* sort column hidden by the group: first visible one */
@@ -243,8 +247,8 @@
     $('#stats-table').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="empty">אין שחקנים בסינון הזה.</td></tr>`}</tbody>`;
   }
 
-  function setupTable(squad, recent) {
-    const state = { scope: 'recent', pos: 'all', group: PHONE.matches ? 'general' : 'all', sort: 'games', dir: 'desc', squad, recent };
+  function setupTable(squad, recent, matches = []) {
+    const state = { scope: 'recent', pos: 'all', group: PHONE.matches ? 'general' : 'all', sort: 'games', dir: 'desc', squad, recent, matches, roleCache: {} };
     const groupRoot = $('#table-group');
     const paintGroups = () => {
       const groups = state.scope === 'career' ? GROUPS : RECENT_GROUPS;
@@ -264,10 +268,19 @@
     scopeRoot.innerHTML = `
       <button role="tab" class="tab" aria-selected="true" data-scope="recent">משחקים שמורים</button>
       <button role="tab" class="tab" aria-selected="false" data-scope="career">קריירה במועדון (EA)</button>`;
-    const positions = ['all', ...new Set(squad.map((p) => String(p.pos).toLowerCase()))];
     const posRoot = $('#table-pos');
-    posRoot.innerHTML = positions.map((p) =>
-      `<button class="chip" aria-pressed="${p === 'all'}" data-pos="${esc(p)}">${p === 'all' ? 'כל העמדות' : posLabel(p)}</button>`).join('');
+    const ROLE_ORDER = ['forward', 'midfielder', 'defender', 'goalkeeper'];
+    const paintPositions = () => {
+      const roleOf = window.HB.roleOf;
+      const found = state.scope === 'career' || !roleOf
+        ? new Set(squad.map((p) => String(p.pos).toLowerCase()))
+        : new Set(matches.flatMap((m) => m.ourPlayers.map((l) => roleOf(l))));
+      const positions = ['all', ...ROLE_ORDER.filter((r) => found.has(r)), ...[...found].filter((r) => !ROLE_ORDER.includes(r))];
+      if (!positions.includes(state.pos)) state.pos = 'all';
+      posRoot.innerHTML = positions.map((p) =>
+        `<button class="chip" aria-pressed="${p === state.pos}" data-pos="${esc(p)}">${p === 'all' ? 'כל העמדות' : posLabel(p)}</button>`).join('');
+    };
+    paintPositions();
 
     scopeRoot.addEventListener('click', (e) => {
       const b = e.target.closest('[data-scope]');
@@ -277,6 +290,7 @@
       state.dir = 'desc';
       scopeRoot.querySelectorAll('[data-scope]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
       paintGroups();
+      paintPositions();
       renderTable(state);
     });
     posRoot.addEventListener('click', (e) => {
