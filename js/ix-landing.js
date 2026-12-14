@@ -133,8 +133,9 @@
       <header class="ixl-card__h"><h3 id="ixl-trend-h">${icon(IC.pulse)} מגמת הקבוצה</h3>
         <div class="ixl-seg" role="tablist" aria-label="תקופה">${RANGES.map((r) => `<button type="button" role="tab" data-range="${r.key}" aria-selected="${r.key === range}">${r.label}</button>`).join('')}</div>
       </header>
-      <p class="ixl-trend__legend"><i aria-hidden="true"></i>הדירוג שלנו לקבוצה (ממוצע השחקנים, 1-10) · <span class="is-w">נ</span> <span class="is-d">ת</span> <span class="is-l">ה</span> · לחיצה על נקודה פותחת את המשחק</p>
-      <div class="ixl-trend__chart" id="ixl-trend-chart" role="img" aria-label="גרף הדירוג שלנו לפי משחק"></div>
+      <p class="ixl-trend__legend"><i aria-hidden="true"></i>הדירוג שלנו לקבוצה (ממוצע השחקנים, 1-10) · <span class="is-w">נ</span> <span class="is-d">ת</span> <span class="is-l">ה</span></p>
+      <p class="ixl-trend__how">גררו את האצבע על הגרף כדי לעבור בין המשחקים, ולחצו על החלונית כדי לפתוח משחק.</p>
+      <div class="ixl-trend__wrap"><div class="ixl-trend__chart" id="ixl-trend-chart" role="img" aria-label="גרף הדירוג שלנו לפי משחק"></div><i class="ixl-scrub__line" id="ixl-scrub-line" hidden></i><a class="ixl-scrub" id="ixl-scrub" href="#matches" hidden></a></div>
       <p class="ixl-trend__cap" id="ixl-trend-cap"></p>
     </section>`;
   }
@@ -296,10 +297,7 @@
       grid: { top: 16, right: 12, bottom: 28, left: 34 },
       xAxis: { type: 'category', data: rows.map((r) => r.label), inverse: false, axisLabel: { show: false }, axisTick: { show: false }, axisLine: { lineStyle: { color: cssVar('--ix-line-2') } } },
       yAxis: { type: 'value', min: (v) => Math.max(1, Math.floor(v.min - 0.5)), max: (v) => Math.min(10, Math.ceil(v.max + 0.5)), splitLine: { lineStyle: { color: cssVar('--ix-grid-line') } }, axisLabel: { color: cssVar('--ix-text-3') } },
-      tooltip: {
-        trigger: 'item', backgroundColor: cssVar('--ix-surface-3'), borderColor: cssVar('--ix-line-3'), textStyle: { color: cssVar('--ix-text'), fontFamily: cssVar('--ix-font') },
-        formatter: (p) => { const r = rows[p.dataIndex]; return `<div dir="rtl">${esc(r.resultLabel)} ${r.gf}–${r.ga} מול <bdi>${esc(r.opponent)}</bdi><br>${esc(r.date)}<br>הדירוג שלנו: <b>${r.rating.toFixed(1)}</b></div>`; },
-      },
+      tooltip: { show: false }, /* our own floating card follows the finger (scrub below) */
       series: [{
         type: 'line', smooth: 0.35, data: rows.map((r) => ({ value: r.rating, itemStyle: { color: col[r.result], borderColor: cssVar('--ix-surface'), borderWidth: 2 } })),
         symbol: 'circle', symbolSize: rows.length > 30 ? 7 : 11, lineStyle: { color: cyan, width: 2.5, shadowColor: cssVar('--ix-cyan-glow'), shadowBlur: 10 },
@@ -307,17 +305,78 @@
         markLine: { silent: true, symbol: 'none', label: { color: cssVar('--ix-text-3'), formatter: (p) => `ממוצע ${p.value.toFixed(1)}`, position: 'insideStartTop' }, lineStyle: { color: cssVar('--ix-line-3'), type: 'dashed' }, data: [{ type: 'average' }] },
       }],
     }, true);
+    scrubRows = rows;
+    hideScrub();
     chart.off('click');
-    chart.on('click', (p) => {
-      const r = rows[p.dataIndex];
-      if (!r) return;
-      const a = document.createElement('a');
-      a.href = `#match-${r.id}`; a.dataset.openMatch = r.id; a.hidden = true;
-      root.appendChild(a); a.click(); a.remove();
-    });
+    /* a mouse click on a point opens the match; a finger tap only shows the card (the card opens it) */
+    chart.on('click', (p) => { if (lastPointer === 'mouse' && rows[p.dataIndex]) openMatch(rows[p.dataIndex].id); });
+    bindScrub(el);
     const avg = rows.reduce((s, r) => s + r.rating, 0) / (rows.length || 1);
     const w = rows.filter((r) => r.result === 'W').length;
     document.getElementById('ixl-trend-cap').textContent = `${rows.length} משחקים · ממוצע ${avg.toFixed(1)} · ${w} ניצחונות. הדירוג של כל משחק לפי גרסת הדירוג הנוכחית.`;
+  }
+
+
+  /* ---------- trend scrub (owner, 2026-12-14): drag a finger along the chart, a small card follows it, tap the card to open the match ---------- */
+  let scrubRows = [];
+  let scrubIdx = -1;
+  let lastPointer = 'mouse';
+  let scrubBound = false;
+  function openMatch(id) {
+    const a = document.createElement('a');
+    a.href = `#match-${id}`; a.dataset.openMatch = id; a.hidden = true;
+    root.appendChild(a); a.click(); a.remove();
+  }
+  function hideScrub() {
+    const card = document.getElementById('ixl-scrub'); const line = document.getElementById('ixl-scrub-line');
+    if (card) card.hidden = true; if (line) line.hidden = true;
+    if (chart && scrubIdx >= 0) chart.dispatchAction({ type: 'downplay', seriesIndex: 0, dataIndex: scrubIdx });
+    scrubIdx = -1;
+  }
+  function showScrub(i) {
+    const r = scrubRows[i];
+    const card = document.getElementById('ixl-scrub'); const line = document.getElementById('ixl-scrub-line');
+    if (!r || !card || !chart) return;
+    if (i !== scrubIdx) {
+      if (scrubIdx >= 0) chart.dispatchAction({ type: 'downplay', seriesIndex: 0, dataIndex: scrubIdx });
+      chart.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: i });
+      scrubIdx = i;
+      const R = RESULT[r.result];
+      card.href = `#match-${r.id}`; card.dataset.openMatch = r.id;
+      card.setAttribute('aria-label', `${R.label} ${r.gf}–${r.ga} מול ${r.opponent}, ${r.date}, הדירוג שלנו ${r.rating.toFixed(1)}. לפרטי המשחק`);
+      card.innerHTML = `<span class="ixl-res is-${R.cls}">${R.short}</span><span class="ixl-scrub__t"><b><bdi dir="ltr">${r.gf}–${r.ga}</bdi> <bdi>${esc(r.opponent)}</bdi></b><small>${esc(r.date)} · דירוג <b>${r.rating.toFixed(1)}</b></small></span><span class="ixl-scrub__go" aria-hidden="true">${icon(IC.arrow)}</span>`;
+    }
+    const [x, y] = chart.convertToPixel({ seriesIndex: 0 }, [i, r.rating]);
+    const wrap = card.parentElement;
+    card.hidden = false; line.hidden = false;
+    const w = card.offsetWidth; const h = card.offsetHeight; const W = wrap.clientWidth;
+    const left = Math.max(0, Math.min(W - w, x - w / 2));
+    /* above the point when there is room, else below it, so the finger and the point stay visible */
+    const top = y - h - 18 >= 0 ? y - h - 18 : Math.min(wrap.clientHeight - h, y + 18);
+    card.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    line.style.transform = `translateX(${Math.round(x)}px)`;
+  }
+  function indexAt(el, clientX) {
+    if (!chart || !scrubRows.length) return -1;
+    const box = el.getBoundingClientRect();
+    /* any height inside the plot: only x matters; clamp x into the plot so the ends still pick the first and last match */
+    const x = Math.max(34, Math.min(box.width - 12, clientX - box.left));
+    const v = chart.convertFromPixel({ gridIndex: 0 }, [x, box.height / 2]);
+    if (!v) return -1;
+    const i = Math.round(v[0]);
+    return Math.max(0, Math.min(scrubRows.length - 1, i));
+  }
+  function bindScrub(el) {
+    if (scrubBound) return;
+    scrubBound = true;
+    let dragging = false;
+    el.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; if (e.pointerType !== 'mouse') { dragging = true; showScrub(indexAt(el, e.clientX)); } });
+    el.addEventListener('pointermove', (e) => { lastPointer = e.pointerType; if (e.pointerType === 'mouse' || dragging) showScrub(indexAt(el, e.clientX)); });
+    const stop = () => { dragging = false; };
+    el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideScrub(); });
+    /* a tap anywhere else closes the card */
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.ixl-trend__wrap')) hideScrub(); });
   }
 
   /* ---------- wiring ---------- */

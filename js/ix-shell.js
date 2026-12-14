@@ -30,6 +30,28 @@
 
   const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
+  /* Back to the same place (owner, 2026-12-14): every in-site step that opens something (a view, a match, a player)
+     adds a history entry, and the entry we leave keeps its scroll position. Back, in the browser or with the "חזרה"
+     button, returns to that view at that point. */
+  let depth = (history.state && history.state.ixIdx) || 0;
+  function remember() {
+    history.replaceState({ ...(history.state || {}), ixView: current, ixIdx: depth, ixY: Math.round(window.scrollY) }, '', location.href);
+  }
+  function pushEntry(state, hash, saved = false) {
+    if (!saved) remember();
+    depth += 1;
+    history.pushState({ ...state, ixIdx: depth }, '', hash);
+    paintBack();
+  }
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.className = 'ix-back';
+  backBtn.hidden = true;
+  backBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg><span>חזרה</span>';
+  backBtn.addEventListener('click', () => history.back());
+  document.body.append(backBtn);
+  function paintBack() { backBtn.hidden = depth <= 0; }
+
   /** What a hash means: { view, target } where target is an element to bring into view (an old section anchor). */
   function parse(hash) {
     const h = decodeURIComponent(String(hash || '').replace(/^#/, ''));
@@ -71,6 +93,7 @@
     if (!view) return;
     const prev = current;
     const changed = prev !== name;
+    if (opts.push) remember(); /* before the views switch, while the page still has its height */
     if (changed) {
       views.forEach((v, key) => { v.hidden = key !== name; });
       current = name;
@@ -83,9 +106,13 @@
         view.classList.add('ix-view--enter');
       }
     }
-    if (opts.push) history.pushState({ ixView: name }, '', `#${name}`);
-    else if (opts.replace) history.replaceState({ ixView: name }, '', `#${name}`);
-    if (opts.target) {
+    if (opts.push) pushEntry({ ixView: name }, `#${name}`, true);
+    else if (opts.replace) history.replaceState({ ...(history.state || {}), ixView: name }, '', `#${name}`);
+    if (Number.isFinite(opts.restoreY)) {
+      /* twice: once now, once after lazy parts (charts, images) settle */
+      const y = opts.restoreY;
+      requestAnimationFrame(() => { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); setTimeout(() => window.scrollTo({ top: y, left: 0, behavior: 'instant' }), 120); });
+    } else if (opts.target) {
       const t = opts.target;
       requestAnimationFrame(() => t.scrollIntoView({ block: 'start', behavior: 'instant' }));
     } else if (changed || opts.top) {
@@ -147,11 +174,19 @@
 
   /* Back and forward. */
   window.addEventListener('popstate', () => {
+    const st = history.state || {};
+    depth = st.ixIdx || 0;
+    paintBack();
     const r = parse(location.hash);
     const panel = document.getElementById('player-panel');
     if (panel?.open && !location.hash.startsWith('#player=')) panel.close();
     if (!r) return;
     if (r.keep) return;
+    if (Number.isFinite(st.ixY)) {
+      /* an entry we left: back to its view at the same scroll point */
+      show(r.view, { restoreY: st.ixY });
+      return;
+    }
     const match = location.hash.match(/^#match-(.+)$/);
     if (match) {
       /* A #match-<id> reached in the same page (back/forward, a pasted link): render-matches.js opens matches only on
@@ -255,5 +290,6 @@
     document.dispatchEvent(new CustomEvent('ix:view', { detail: { view: current, prev: null, initial: true } }));
   });
 
-  window.IXShell = { go, current: () => current, views: VIEWS.slice() };
+  paintBack();
+  window.IXShell = { go, current: () => current, views: VIEWS.slice(), pushEntry, depth: () => depth };
 })();

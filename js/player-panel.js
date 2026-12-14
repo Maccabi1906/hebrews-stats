@@ -210,6 +210,7 @@
     const body = $('#player-panel-body');
     let opener = null;
     let currentTag = null;
+    let pushed = false;
     const open = (tag, trigger, scope = '') => {
       const p = squad.find((s) => s.tag === tag);
       if (!p) return;
@@ -218,8 +219,11 @@
       body.innerHTML = scope ? scopedHtml(p, scope) : panelHtml(p);
       if (!dialog.open) dialog.showModal();
       body.scrollTop = 0;
-      /* A link to this player can be shared: #player=<gamertag>. */
-      history.replaceState(null, '', `#player=${encodeURIComponent(tag)}`);
+      /* A link to this player can be shared: #player=<gamertag>. Opened by a tap: a history entry of its own, so the
+         phone's back closes the profile and the page stays where it was (js/ix-shell.js). */
+      const hash = `#player=${encodeURIComponent(tag)}`;
+      if (trigger && !pushed && window.IXShell && window.IXShell.pushEntry) { window.IXShell.pushEntry({ ixView: window.IXShell.current(), ixPanel: true }, hash); pushed = true; }
+      else history.replaceState(history.state, '', hash);
     };
     const fromHash = () => {
       const m = location.hash.match(/^#player=(.+)$/);
@@ -232,7 +236,13 @@
       const full = e.target.closest('[data-full]');
       if (full) { open(full.dataset.full, opener); return; }
       const trigger = e.target.closest('[data-player]');
-      if (trigger) open(trigger.dataset.player, trigger, trigger.dataset.scope || '');
+      if (trigger) { open(trigger.dataset.player, trigger, trigger.dataset.scope || ''); return; }
+      /* plain #player= links (landing avatars, season leader): open here, with a back entry, instead of a bare hash jump */
+      const link = e.target.closest('a[href^="#player="]');
+      if (link && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        open(decodeURIComponent(link.getAttribute('href').slice(8)), link);
+      }
     });
     /* Match pane inside the profile: open a match from the match log, switch its line-up tabs, close it. */
     const openPaneMatch = (row) => {
@@ -268,7 +278,8 @@
       if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
     });
     dialog.addEventListener('close', () => {
-      if (location.hash.startsWith('#player=')) history.replaceState(null, '', location.pathname);
+      if (pushed) { pushed = false; if (location.hash.startsWith('#player=')) history.back(); }
+      else if (location.hash.startsWith('#player=')) history.replaceState(history.state, '', location.pathname);
       opener?.focus();
     });
   }

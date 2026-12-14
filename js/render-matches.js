@@ -269,7 +269,7 @@
       item.scrollIntoView({ block: 'start' });
       item.querySelector('summary').focus({ preventScroll: true });
     });
-    history.replaceState(null, '', `#match-${id}`);
+    history.replaceState(history.state, '', `#match-${id}`); /* keep the shell's back data (js/ix-shell.js) */
   }
 
   /*

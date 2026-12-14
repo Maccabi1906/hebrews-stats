@@ -228,3 +228,14 @@ body.ix-body {
 
 /* Owner: Hebrew only. The English micro-labels (codes like FIX, KEEP, OVERVIEW) are not shown anywhere. */
 [lang="en"][class*="__code"], .ix-pagehead__code { display: none !important; }
+
+/* "חזרה": back to where you were (owner, 2026-12-14; js/ix-shell.js). Shown only after an in-site step. */
+.ix-back { position: fixed; z-index: 60; inset-block-start: calc(var(--ix-top-h) + 10px); inset-inline-end: 14px;
+  display: inline-flex; align-items: center; gap: 4px; min-block-size: 40px; padding: 0 14px 0 10px; border-radius: 999px;
+  border: 1px solid var(--ix-line-3); background: color-mix(in oklab, var(--ix-surface-3) 90%, transparent); backdrop-filter: blur(8px);
+  color: var(--ix-text); font: inherit; font-size: var(--ix-fs-sm); font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+.ix-back[hidden] { display: none; }
+.ix-back svg { inline-size: 16px; block-size: 16px; }
+.ix-back:focus-visible { outline: none; box-shadow: var(--ix-focus); }
+@media (hover: hover) { .ix-back:hover { border-color: var(--ix-cyan); } }
+dialog[open] ~ .ix-back { display: none; }

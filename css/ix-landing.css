@@ -87,7 +87,24 @@
 .ixl-trend__legend .is-w { background: var(--ix-lime); color: #0b1203; }
 .ixl-trend__legend .is-d { background: var(--ix-neutral); color: #0b0d10; }
 .ixl-trend__legend .is-l { background: var(--ix-red); color: #1a0606; }
-.ixl-trend__chart { height: 250px; }
+.ixl-trend__wrap { position: relative; }
+.ixl-trend__how { margin: 0; font-size: var(--ix-fs-xs); color: var(--ix-text-3); }
+.ixl-trend__chart { height: 250px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ixl-trend__chart canvas { touch-action: pan-y; }
+.ixl-scrub { position: absolute; top: 0; left: 0; z-index: 2; display: flex; align-items: center; gap: 8px; max-inline-size: min(260px, 92%); padding: 6px 10px 6px 8px;
+  border-radius: 12px; border: 1px solid var(--ix-line-3); background: color-mix(in oklab, var(--ix-surface-3) 92%, transparent); backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); color: var(--ix-text); text-decoration: none; transition: transform 90ms linear; will-change: transform; }
+.ixl-scrub[hidden], .ixl-scrub__line[hidden] { display: none; }
+.ixl-scrub .ixl-res { flex: none; width: 28px; height: 28px; }
+.ixl-scrub__t { display: flex; flex-direction: column; min-inline-size: 0; line-height: 1.25; }
+.ixl-scrub__t > b { font-size: var(--ix-fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ixl-scrub__t small { font-size: 11px; color: var(--ix-text-2); white-space: nowrap; }
+.ixl-scrub__t small b { color: var(--ix-cyan-2, var(--ix-cyan)); }
+.ixl-scrub__go { flex: none; display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; background: var(--ix-cyan); color: #04141a; }
+.ixl-scrub__go svg { inline-size: 14px; block-size: 14px; }
+.ixl-scrub:focus-visible { outline: none; box-shadow: var(--ix-focus); }
+.ixl-scrub__line { position: absolute; top: 16px; bottom: 28px; left: 0; z-index: 1; inline-size: 1px; background: linear-gradient(to bottom, transparent, var(--ix-cyan), transparent); opacity: 0.7; pointer-events: none; transition: transform 90ms linear; }
+@media (hover: hover) and (pointer: fine) { .ixl-trend__how { display: none; } }
 .ixl-trend__cap { margin: 0; font-size: var(--ix-fs-xs); color: var(--ix-text-3); }
 
 /* coach insights */
@@ -216,6 +233,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ixl-hero__crest, .ixl-dot, .ixl-hero__bg { animation: none; }
+  .ixl-scrub, .ixl-scrub__line { transition: none; }
   .ixl-ring__fg { animation: none; stroke-dasharray: var(--dash) var(--c); }
   .ixl-bar__t i { animation: none; width: var(--w); }
 }
