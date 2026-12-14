@@ -7,8 +7,10 @@
 .ixl-hero { position: relative; overflow: hidden; border-radius: calc(var(--ix-radius) + 4px); border: 1px solid var(--ix-line-2);
   min-height: 220px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 26px;
   background: radial-gradient(120% 140% at 85% 0%, rgba(34, 211, 238, 0.16), transparent 55%), radial-gradient(90% 120% at 0% 100%, rgba(163, 230, 53, 0.10), transparent 60%), var(--ix-surface); }
-.ixl-hero__bg { position: absolute; inset: 0; background: url("../assets/hero-bg.webp") center / cover no-repeat; opacity: 0.18; mix-blend-mode: screen; pointer-events: none;
-  mask-image: linear-gradient(to left, transparent, #000 60%); }
+/* night stadium made in Higgsfield (no people, no logos); dimmed behind the crest side so the text stays clear */
+.ixl-hero__bg { position: absolute; inset: 0; background: url("../assets/landing/stadium.webp") center 35% / cover no-repeat; opacity: 0.9; pointer-events: none;
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.45), #000 55%); animation: ixl-drift 24s ease-in-out infinite alternate; }
+.ixl-hero__bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgba(11, 14, 18, 0.85) 0%, rgba(11, 14, 18, 0.25) 45%, rgba(11, 14, 18, 0.1) 100%), linear-gradient(to top, rgba(11, 14, 18, 0.6), transparent 45%); }
 .ixl-hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 2px; background: linear-gradient(90deg, transparent, var(--ix-cyan), var(--ix-lime), transparent); opacity: 0.7; }
 .ixl-hero__brand { position: relative; display: flex; align-items: center; gap: 20px; z-index: 1; }
 .ixl-hero__crest { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 0 22px var(--ix-cyan-glow)); animation: ixl-float 6s var(--ix-ease-in-out) infinite; }
@@ -103,13 +105,12 @@
 
 /* pitch */
 .ixl-pitch { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); aspect-ratio: 1.45; border-radius: 8px; overflow: hidden; border: 1.5px solid rgba(163, 230, 53, 0.35);
-  background: repeating-linear-gradient(90deg, rgba(163, 230, 53, 0.03) 0 12.5%, rgba(163, 230, 53, 0.06) 12.5% 25%), #0b120c; }
-.ixl-pitch::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 1.5px solid rgba(163, 230, 53, 0.45); border-radius: 50%; pointer-events: none; }
-.ixl-pitch__goal { position: absolute; top: 30%; bottom: 30%; width: 9%; border: 1.5px solid rgba(163, 230, 53, 0.45); left: -1px; border-left: 0; }
-.ixl-pitch__goal.is-ours { left: auto; right: -1px; border-left: 1.5px solid rgba(163, 230, 53, 0.45); border-right: 0; }
-.ixl-pitch__z { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-inline-start: 1.5px solid rgba(163, 230, 53, 0.35);
-  background: rgba(34, 211, 238, calc(var(--a) * 0.55)); transition: background var(--ix-dur) var(--ix-ease-out); }
-.ixl-pitch.is-lost .ixl-pitch__z { background: rgba(242, 119, 122, calc(var(--a) * 0.55)); }
+  /* holographic tactics board made in Higgsfield; the drawn circle and boxes are in the picture */
+  background: url("../assets/landing/pitch.webp") center / 100% 100% no-repeat, #0b1214; border-color: rgba(34, 211, 238, 0.45); }
+.ixl-pitch__goal { display: none; }
+.ixl-pitch__z { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-inline-start: 1.5px dashed rgba(163, 230, 53, 0.45);
+  background: rgba(34, 211, 238, calc(var(--a) * 0.45)); transition: background var(--ix-dur) var(--ix-ease-out); }
+.ixl-pitch.is-lost .ixl-pitch__z { background: rgba(242, 119, 122, calc(var(--a) * 0.45)); }
 .ixl-pitch__z:first-child { border-inline-start: 0; }
 .ixl-pitch__z b { font-size: 1.5rem; font-weight: 800; text-shadow: 0 2px 10px #000; }
 .ixl-pitch__z span { font-size: 11px; color: var(--ix-text); text-align: center; }
@@ -175,6 +176,7 @@
 
 .ixl-full { margin: 8px 0 0; padding-top: 14px; border-top: 1px solid var(--ix-line-2); font-size: var(--ix-fs-lg); color: var(--ix-text-2); font-weight: 700; }
 
+@keyframes ixl-drift { from { transform: scale(1.04) translateX(0); } to { transform: scale(1.08) translateX(-1.5%); } }
 @keyframes ixl-ring { to { stroke-dasharray: var(--dash) var(--c); } }
 @keyframes ixl-grow { to { width: var(--w); } }
 @keyframes ixl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
@@ -209,7 +211,7 @@
   .ixl-ring { width: 110px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ixl-hero__crest, .ixl-dot { animation: none; }
+  .ixl-hero__crest, .ixl-dot, .ixl-hero__bg { animation: none; }
   .ixl-ring__fg { animation: none; stroke-dasharray: var(--dash) var(--c); }
   .ixl-bar__t i { animation: none; width: var(--w); }
 }
