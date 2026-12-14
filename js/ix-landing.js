@@ -155,7 +155,7 @@
       <ul>
         ${row('good', IC.up, 'חוזקה מרכזית', id && id.strengths && id.strengths[0], profSrc, 'strength')}
         ${row('warn', IC.warn, 'נקודת תשומת לב', id && id.weaknesses && id.weaknesses[0], profSrc, 'weakness')}
-        ${row('tip', IC.bulb, 'המלצה', fix, dayKey ? `לתקן · סיכום היום, ${HB().formatDate(Date.parse(`${dayKey}T12:00:00Z`) / 1000).split(',')[0]}` : '')}
+        ${id && id.advice ? row('tip', IC.bulb, 'המלצה', id.advice, profSrc) : row('tip', IC.bulb, 'המלצה', fix, dayKey ? `לתקן · סיכום היום, ${HB().formatDate(Date.parse(`${dayKey}T12:00:00Z`) / 1000).split(',')[0]}` : '')}
       </ul>
       <p class="ixl-byline">${esc(M.coach.byline)}</p>
     </section>`;

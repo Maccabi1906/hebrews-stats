@@ -1,5 +1,5 @@
 /* What the summaries ask Claude for: output schemas, system prompts and the Hebrew data sent for a block or a match. */
-import { FAIR_COMPARE, LOSSES_CONTEXT } from './position-compare.mjs';
+import { FAIR_COMPARE, LOSSES_CONTEXT, DEEP_INSIGHT } from './position-compare.mjs';
 import { PERIOD_GOALS, PLAYER_MEASURE_NAMES, TEAM_MEASURE_NAMES, GOAL_ROLES } from './period-goals.mjs';
 import { STANDING_KEY, TONE } from './player-standing.mjs';
 import fs from 'node:fs';
@@ -123,7 +123,8 @@ export const TEAM = `אתה מכיר גם את הקבוצה, לא רק את הש
 - חוזקה שיציבה לאורך זמן היא חלק מהזהות שלנו ונאמרת ככזו. בעיה שחוזרת היא נושא מרכזי, ולא נעלמת אחרי משחק טוב אחד.
 - המלצה קבוצתית היא קונקרטית: מה לשמר, מה לתקן, האם זה נקודתי או מגמה, האם לשנות משהו בצורת המשחק או בחלוקת האחריות. לא "צריך לשפר את ההגנה".
 - מעט משחקים: התרשמות ראשונית, לא מגמה מוכחת. מפרידים בין עובדה (מהנתונים), מגמה (מהזיכרון) והשערה מקצועית (שלך, נאמרת כהשערה). אין נתון על מהירות מעבר, על לחץ של היריבה או על רמת היריבה: לא קובעים אותם.
-- את ההשוואות עושים מאחורי הקלעים. לא פורשים בטקסט טבלה של ממוצעי ניצחונות והפסדים: אומרים את הדפוס במילים, עם מספר אחד אם הוא מבהיר.`;
+- את ההשוואות עושים מאחורי הקלעים. לא פורשים בטקסט טבלה של ממוצעי ניצחונות והפסדים: אומרים את הדפוס במילים, עם מספר אחד אם הוא מבהיר.
+${DEEP_INSIGHT}`;
 
 /* Lessons from a review of every player's matches: the mistakes the coach made, turned into rules. */
 export const ACCURACY = `דיוק, אחרי בדיקה של כל המשחקים של כל שחקן:
@@ -666,6 +667,7 @@ export const ProfilesSchema = z.object({
     lossesLookLike: z.string().describe('משפט אחד: איך נראים ההפסדים שלנו'),
     dependency: z.string().describe('1-2 משפטים: באיזו מידה אנחנו תלויים בשחקנים מסוימים (ביצירה, בשערים, בהגנה), בשמות ולפי הנתונים, ומה קורה כשהם לא משחקים או לא במשחק טוב. אם אין תלות, אומרים את זה'),
     stability: z.string().describe('1-2 משפטים: כמה אנחנו יציבים: האם התוצאות והיכולת קבועות או קופצות, ומה המגמה של 10 המשחקים האחרונים מול מה שקדם'),
+    advice: z.string().optional().describe('ההמלצה המרכזית לקבוצה, 1-2 משפטים: מה ממשיכים לעשות בבניית ההתקפה, ומה משנים לפי אופי המשחק (משחק צפוף מול משחק שקשה להניע בו את הכדור). הנחיה למגרש, בלי מספרים'),
     pairs: z.array(z.string()).max(3).describe('עד 3 שיתופי פעולה מ"שיתופי פעולה": בשמות שהמאמן קורא להם, משפט פשוט שאפשר להגיד לשניהם: מה קורה כשהם יחד, מה עוד לא ידוע ומה עושים עם זה. מספר אחד או שניים במילים ("X ניצחונות ב-Y משחקים יחד"), בלי מאזן כמו X-Y-Z ובלי ממוצעים עם נקודה'),
   }).describe('הזהות של הקבוצה (Team Identity): פרופיל מקצועי של הקבוצה מכל המשחקים, מזיכרון הקבוצה ומה שלמדת'),
   period: z.object({

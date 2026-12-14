@@ -28,7 +28,7 @@ import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, to
 import { dayOver } from './day-over.mjs';
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
-import { positionCompare, partnerships, pairChecks } from './position-compare.mjs';
+import { positionCompare, partnerships, pairChecks, obviousChecks } from './position-compare.mjs';
 import { goalMenu, goalCheck, goalChecks, measureNow } from './period-goals.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames } from './summary-core.mjs';
 
@@ -101,7 +101,7 @@ async function main() {
       store = addUsage(store, week, usage, MODEL);
       const secs = Math.round((Date.now() - t0) / 1000);
       const tok = (usage?.input_tokens || 0) + (usage?.output_tokens || 0) + (usage?.cache_read_input_tokens || 0) + (usage?.cache_creation_input_tokens || 0);
-      const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames), ...pairChecks(data)];
+      const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames), ...pairChecks(data), ...obviousChecks(data)];
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       /* A period assessment (profile, plan) talks about the period until the next one, never the next match, and its targets are the menu's. */

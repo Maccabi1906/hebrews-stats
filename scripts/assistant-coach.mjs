@@ -10,7 +10,7 @@
  * Everything the assistant sees is computed in code. He gathers nothing and calls no tools.
  */
 import { z } from 'zod';
-import { LOSSES_CONTEXT } from './position-compare.mjs';
+import { LOSSES_CONTEXT, DEEP_INSIGHT } from './position-compare.mjs';
 import { STANDING_KEY, TONE, isLeader } from './player-standing.mjs';
 
 export const STAFF_EVERY = 20;
@@ -32,6 +32,8 @@ export const REVIEW_SYSTEM = `${ASSISTANT}
 - עמדה: כל שחקן נשפט לפי העמדה ששיחק בה, ומושווה רק לשחקנים באותה עמדה.
 - איבודים: לפי רמת היריבה, מי שלט במשחק, ניצול המצבים והמסירות של השחקן. חלוץ או קשר לא מבוקר על איבודים מול יריבה חזקה אם הוא ניסה ויצר.
 ${LOSSES_CONTEXT}
+- מסקנות על הקבוצה: מעירים על חוזקה או מסקנה שהיא מובן מאליו (שערים או בעיטות שנכנסות מול ניצחון), ועל המלצה קבוצתית שלא מתאימה לאופי המשחק.
+${DEEP_INSIGHT}
 - עברית: טבעית, משפטים קצרים, בלי שמות קבוצות יריבות, בלי נקודה-פסיק, בלי תרגום מאנגלית, ובלי ז'רגון של פרשן ("שליש ההגנה", משהו "יקר", "הדפוס ש...", "שווה פחות", "צריך לדייק"). כל משפט הוא משפט מלא שאפשר להגיד לשחקן.
 אם הכל תקין, agree הוא true ואין הערות. אל תחפש הערות בכוח: הערה רק על טעות אמיתית.`;
 

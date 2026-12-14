@@ -276,6 +276,7 @@
       ? `${line('סגנון המשחק', id.style) ? `<div class="cp-build">${line('סגנון המשחק', id.style)}</div>` : ''}
         <div class="ixc-two">${pts('החוזקות שלנו', id.strengths, 'aw-plus')}${pts('חולשות שחוזרות', id.weaknesses, 'aw-minus')}</div>
         <div class="cp-build">${line('כך נראים הניצחונות שלנו', id.winsLookLike)}${line('כך נראים ההפסדים שלנו', id.lossesLookLike)}</div>
+        ${line('ההמלצה שלי לקבוצה', id.advice) ? `<div class="cp-build">${line('ההמלצה שלי לקבוצה', id.advice)}</div>` : ''}
         <div class="cp-build">${line('תלות בשחקנים', id.dependency)}${line('יציבות', id.stability)}</div>`
       : pts('המסקנות שלי', pr.conclusions, 'cp-conc');
     const period = pr.period ? `<div class="cp-pts cp-conc pg-period"><h5>מה אני רוצה לראות עד ההערכה הבאה (אחרי ${nextAt} משחקים)</h5><p>${esc(pr.period.trend || '')}</p>${goalList(pr.period.teamGoals)}</div>` : '';
