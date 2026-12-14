@@ -271,3 +271,208 @@
 .ixme-fold summary::-webkit-details-marker { display: none; }
 .ixme-fold summary::after { content: "פתח"; margin-inline-start: auto; font-size: var(--ix-fs-xs); font-weight: 700; color: var(--ix-cyan); }
 .ixme-fold[open] summary::after { content: "סגור"; }
+
+/* ================= v2: the data room (2026-12-14) =================
+   Look only: panels with corner brackets and a title bar, a ring gauge around the rating, segmented bars, hex medals,
+   a console tab selector. Ideas from Arwes (frames with marked corners), Magic UI (number ticker, shine, beam) and the
+   frontend-design skill (one orchestrated entrance, quiet everywhere else). Plain CSS, no library. */
+.ixme { --me-panel: rgba(9, 13, 18, 0.88); --me-tile: rgba(5, 8, 12, 0.66); --me-num: var(--ix-font); --me-int: var(--ix-font);
+  --me-corners: linear-gradient(#000 0 0) top left, linear-gradient(#000 0 0) top right, linear-gradient(#000 0 0) bottom left, linear-gradient(#000 0 0) bottom right;
+  position: relative; isolation: isolate; }
+.ixme::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--ix-grid-line) 1px, transparent 1px) 0 0 / 100% 28px, linear-gradient(90deg, var(--ix-grid-line) 1px, transparent 1px) 0 0 / 28px 100%;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 900px); mask-image: linear-gradient(180deg, #000, transparent 900px); }
+
+/* --- panels --- */
+.ixme-card { padding: 16px; border-radius: 3px; border: 1px solid var(--ix-line-2); box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.9);
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.05), transparent 140px), var(--me-panel); }
+.ixme-card::before, .ixme-card::after { content: ""; position: absolute; inline-size: 14px; block-size: 14px; pointer-events: none; border: 0 solid var(--ix-cyan); }
+.ixme-card::before { inset-block-start: -1px; inset-inline-start: -1px; border-block-start-width: 2px; border-inline-start-width: 2px; }
+.ixme-card::after { inset-block-end: -1px; inset-inline-end: -1px; border-block-end-width: 2px; border-inline-end-width: 2px; opacity: 0.5; }
+.ixme-card .ixl-card__h { margin: -16px -16px 14px; padding: 10px 16px; border-block-end: 1px solid var(--ix-line-2);
+  background: repeating-linear-gradient(to left, var(--ix-line-3) 0 1px, transparent 1px 7px) bottom right / 57px 4px no-repeat, linear-gradient(to left, rgba(34, 211, 238, 0.10), transparent 70%); }
+.ixme-card .ixl-card__h h3 { font-weight: 800; letter-spacing: 0.01em; }
+.ixme-card .ixl-card__h h3 svg { inline-size: 26px; block-size: 26px; padding: 4px; border: 1px solid rgba(34, 211, 238, 0.4); border-radius: 2px; background: rgba(34, 211, 238, 0.08); }
+.ixme-card .ixl-more svg { inline-size: 14px; block-size: 14px; padding: 0; border: 0; background: none; }
+.ixme-h4 { display: flex; align-items: center; gap: 8px; }
+.ixme-h4::before { content: ""; flex: none; inline-size: 10px; block-size: 2px; background: currentColor; opacity: 0.8; }
+
+/* --- inner data tiles: one look --- */
+.ixme-lm, .ixme-streaks li, .ixme-contrib li, .ixme-best a, .ixme-avgs p, .ixme-bw, .ixme-race li, .ixme-goals li, .ixme-role, .ixme-aw span, .ixme-fold summary, .ixme-facts li {
+  border-radius: 2px; background: var(--me-tile); border: 1px solid var(--ix-line-2); }
+.ixme-streaks li, .ixme-contrib li, .ixme-best a, .ixme-avgs p, .ixme-bw, .ixme-aw span { border-block-start: 2px solid var(--ix-line-3); }
+.ixme-contrib li, .ixme-best a { border-block-start-color: rgba(34, 211, 238, 0.55); }
+.ixme-streaks li.is-on, .ixme-aw span { border-block-start-color: var(--ix-lime); }
+.ixme-lm__r b, .ixme-avgs b, .ixme-bw b, .ixme-contrib b, .ixme-best b, .ixme-streaks b, .ixme-race b, .ixme-ml__r, .ixme-ml__s, .ixme-aw b {
+  font-family: var(--me-num); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.ixme-card__stats b, .ixme-streaks b, .ixme-aw b { font-family: var(--me-int); font-weight: 800; }
+.ixme-contrib b { text-shadow: 0 0 16px var(--ix-cyan-glow); }
+.ixme-best b, .ixme-streaks li.is-on b, .ixme-aw b, .ixme-lm__r b { text-shadow: 0 0 16px var(--ix-lime-glow); }
+.ixme-goals li.is-ok { border-color: rgba(163, 230, 53, 0.45); }
+.ixme-race li.is-me { border-color: var(--ix-cyan); }
+
+/* --- the player console --- */
+.ixme-hero { border-radius: 4px; padding: 18px 16px 16px;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px), radial-gradient(120% 140% at 85% 0%, rgba(34, 211, 238, 0.16), transparent 55%), radial-gradient(90% 120% at 0% 100%, rgba(163, 230, 53, 0.08), transparent 60%), #080b0f; }
+.ixme-hero__bg { opacity: 0.26; }
+.ixme-hero::before { content: ""; position: absolute; inset: 5px; pointer-events: none; border: 1.5px solid var(--ix-cyan); opacity: 0.75;
+  -webkit-mask: var(--me-corners); mask: var(--me-corners); -webkit-mask-size: 16px 16px; mask-size: 16px 16px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.ixme-pc__top { align-items: center; }
+.ixme-gauge { position: relative; flex: none; inline-size: 152px; aspect-ratio: 1; }
+.ixme-gauge svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+.ixme-gauge__t { fill: none; stroke: rgba(148, 163, 184, 0.2); stroke-width: 7; }
+.ixme-gauge__v { fill: none; stroke: url(#ixme-gg); stroke-width: 7; }
+.ixme-gauge__k { fill: none; stroke: rgba(103, 232, 249, 0.45); stroke-width: 3; }
+.ixme-gauge svg g { filter: drop-shadow(0 0 3px rgba(34, 211, 238, 0.7)); }
+.ixme-gauge text { font: 600 8px var(--ix-mono); fill: var(--ix-text-2); }
+.ixme-gauge .ixme-pc__r { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; }
+.ixme-gauge .ixme-pc__r b { font: 800 2.9rem/1 var(--me-num); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #fff;
+  text-shadow: 0 0 20px var(--ix-cyan-glow); }
+.ixme-gauge .ixme-pc__r span { margin-top: 3px; font-size: 11px; }
+.ixme-gauge .ixme-pc__r em { position: absolute; inset-block-end: 0; inset-inline-start: 50%; transform: translateX(50%); margin: 0; padding: 2px 10px; border-radius: 2px; font-size: 12px; white-space: nowrap; }
+.ixme-pc__frame { position: relative; flex: none; display: block; inline-size: 122px; aspect-ratio: 1; filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.35));
+  --me-oct: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  transform: perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.25s var(--ix-ease-out); }
+.ixme-pc__frame .ixme-pc__av { display: block; inline-size: 100%; block-size: 100%; border: 0; border-radius: 0; box-shadow: none; -webkit-clip-path: var(--me-oct); clip-path: var(--me-oct); }
+.ixme-pc__frame::before { content: ""; position: absolute; inset: -6px; pointer-events: none; border: 1.5px solid var(--ix-cyan);
+  -webkit-mask: var(--me-corners); mask: var(--me-corners); -webkit-mask-size: 14px 14px; mask-size: 14px 14px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.ixme-pc__sheen { position: absolute; inset: 0; overflow: hidden; pointer-events: none; -webkit-clip-path: var(--me-oct); clip-path: var(--me-oct);
+  background: repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.10) 0 1px, transparent 1px 3px), linear-gradient(180deg, transparent 60%, rgba(8, 11, 15, 0.55)); }
+.ixme-pc__sheen::after { content: ""; position: absolute; inset: -20% -80%; background: linear-gradient(105deg, transparent 44%, rgba(165, 243, 252, 0.34) 50%, transparent 56%); transform: translateX(-60%); }
+.ixme-hero__k { margin-top: 10px; }
+.ixme-card__stats { gap: 6px; border: 0; border-radius: 0; overflow: visible; background: none; }
+.ixme-card__stats li { border: 1px solid var(--ix-line-2); border-radius: 2px; padding: 10px 6px 8px;
+  background: linear-gradient(to left, var(--ix-cyan) 0 16px, transparent 16px) top right / 100% 2px no-repeat, var(--me-tile); }
+.ixme-card__stats b { font-size: 1.45rem; font-weight: 800; }
+.ixme-pulse { border-radius: 2px; border-inline-start-width: 3px; background: linear-gradient(to left, rgba(163, 230, 53, 0.16), rgba(163, 230, 53, 0.04)); }
+.ixme-pulse.is-flat { background: linear-gradient(to left, rgba(34, 211, 238, 0.12), rgba(8, 12, 18, 0.6)); border-color: rgba(34, 211, 238, 0.45); }
+.ixme-btn { border-radius: 3px; }
+.ixme-btn--main { box-shadow: 0 0 18px -4px var(--ix-cyan-glow); }
+
+/* --- the selector --- */
+.ixme-tabs { gap: 0; padding: 0; border-radius: 3px; background: var(--me-panel); overflow: hidden; }
+.ixme-tabs button { position: relative; min-block-size: 50px; border-radius: 0; border-inline-end: 1px solid var(--ix-line-2); transition: color var(--ix-dur-fast) var(--ix-ease-out), background-color var(--ix-dur-fast) var(--ix-ease-out); }
+.ixme-tabs button:last-child { border-inline-end: 0; }
+.ixme-tabs button::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 2px; background: var(--ix-line-2); }
+.ixme-tabs button[aria-selected="true"] { background: linear-gradient(180deg, rgba(34, 211, 238, 0.04), rgba(34, 211, 238, 0.2)); color: #fff; text-shadow: 0 0 14px var(--ix-cyan-glow); }
+.ixme-tabs button[aria-selected="true"]::after { block-size: 3px; background: var(--ix-cyan); box-shadow: 0 0 12px 1px var(--ix-cyan); }
+.ixme-tabs button[aria-selected="true"]::before { content: ""; position: absolute; inset: 4px 4px 7px; pointer-events: none; border: 1px solid var(--ix-cyan-2);
+  -webkit-mask: var(--me-corners); mask: var(--me-corners); -webkit-mask-size: 7px 7px; mask-size: 7px 7px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.ixme-tabs button:focus-visible { box-shadow: inset 0 0 0 2px var(--ix-cyan); }
+@media (hover: hover) { .ixme-tabs button:not([aria-selected="true"]):hover { color: var(--ix-text); background: rgba(34, 211, 238, 0.06); } }
+.ixme-range .aw-chip { border-radius: 2px; background: var(--me-tile); border-color: var(--ix-line-2); color: var(--ix-text-2); }
+.ixme-range .aw-chip[aria-pressed="true"] { background: rgba(34, 211, 238, 0.16); border-color: var(--ix-cyan); color: #fff; }
+
+/* --- energy bars --- */
+.ixme-bar, .ixme-vs__t { --me-seg: repeating-linear-gradient(to left, #000 0 5px, transparent 5px 7px); height: 9px; border-radius: 0; overflow: visible;
+  background: repeating-linear-gradient(to left, rgba(148, 163, 184, 0.17) 0 5px, transparent 5px 7px); }
+.ixme-bar i, .ixme-vs__t i { border-radius: 0; -webkit-mask: var(--me-seg); mask: var(--me-seg); }
+.ixme-bar i, .ixme-vs li.is-good .ixme-vs__t i { background: linear-gradient(to left, var(--ix-cyan), var(--ix-lime)); }
+.ixme-vs__t em { top: -4px; bottom: -4px; inline-size: 2px; margin-inline-start: -1px; background: #fff; opacity: 1; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); }
+.ixme-vs b { font-family: var(--me-num); }
+
+/* --- last match, coach --- */
+.ixme-lm { padding: 12px; border-inline-start: 3px solid var(--ix-lime); }
+.ixme-lm__r { padding-inline-end: 12px; border-inline-end: 1px dashed var(--ix-line-3); }
+.ixme-facts li { border-radius: 2px; }
+.ixme-facts b { color: var(--ix-cyan-2); }
+.ixme-quote { border-radius: 2px; background: linear-gradient(to left, rgba(34, 211, 238, 0.09), rgba(34, 211, 238, 0.02)); }
+.ixme-task { position: relative; border-radius: 2px; border-color: rgba(163, 230, 53, 0.5); background: repeating-linear-gradient(135deg, rgba(163, 230, 53, 0.05) 0 8px, transparent 8px 16px), rgba(163, 230, 53, 0.07); }
+.ixme-task::before { content: ""; position: absolute; inset: -1px; pointer-events: none; border: 2px solid var(--ix-lime);
+  -webkit-mask: var(--me-corners); mask: var(--me-corners); -webkit-mask-size: 10px 10px; mask-size: 10px 10px; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+
+/* --- the race: the bar behind each row is the rating out of 10 --- */
+.ixme-race li { background: linear-gradient(to left, rgba(148, 163, 184, 0.10) var(--p, 0%), transparent var(--p, 0%)), var(--me-tile); }
+.ixme-race li.is-me { background: linear-gradient(to left, rgba(34, 211, 238, 0.22) var(--p, 0%), transparent var(--p, 0%)), var(--me-tile); }
+.ixme-race li > span { font-family: var(--me-int); }
+
+/* --- form: ten columns, height = rating --- */
+.ixme-strip { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.ixme-strip a { --c: var(--ix-neutral); position: relative; display: flex; align-items: flex-end; justify-content: center; block-size: 104px; padding: 0 0 5px; border: 0; border-radius: 0; overflow: hidden;
+  background: repeating-linear-gradient(0deg, transparent 0 9.4px, rgba(148, 163, 184, 0.10) 9.4px 10.4px), var(--me-tile); font: 800 12px/1 var(--me-num); font-variant-numeric: tabular-nums; }
+.ixme-strip a.is-w { --c: var(--ix-lime); } .ixme-strip a.is-l { --c: var(--ix-red); }
+.ixme-strip a i { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: var(--h, 0%); border-block-start: 2px solid var(--c);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--c) 10%, transparent), color-mix(in srgb, var(--c) 42%, transparent)); box-shadow: 0 -6px 14px -6px var(--c); }
+.ixme-strip a span { position: relative; color: #fff; }
+.ixme-chart { background: linear-gradient(180deg, rgba(34, 211, 238, 0.04), transparent); border: 1px solid var(--ix-line); }
+
+/* --- radar scope --- */
+.ixme-radarbox { position: relative; overflow: hidden; }
+.ixme-sweep { position: absolute; left: 50%; top: 54%; inline-size: var(--sw, 0px); block-size: var(--sw, 0px); margin: calc(var(--sw, 0px) / -2) 0 0 calc(var(--sw, 0px) / -2); border-radius: 50%; pointer-events: none; opacity: 0;
+  background: conic-gradient(from 0deg, transparent 0 290deg, rgba(34, 211, 238, 0.05) 300deg, rgba(34, 211, 238, 0.34) 360deg); }
+
+/* --- medals --- */
+.ixme-badges { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ixme-badges li { justify-items: center; text-align: center; padding: 14px 8px 12px; border-radius: 2px; background: var(--me-tile); }
+.ixme-badges li.is-on { border-color: rgba(163, 230, 53, 0.4); background: radial-gradient(90% 70% at 50% 0%, rgba(163, 230, 53, 0.16), transparent 70%), var(--me-tile); }
+.ixme-badges li.is-off { opacity: 1; border-style: dashed; }
+.ixme-medal { display: block; margin-block-end: 6px; filter: drop-shadow(0 0 10px rgba(163, 230, 53, 0.45)); }
+.ixme-hex { --me-hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); position: relative; display: grid; place-items: center; inline-size: 62px; block-size: 70px; overflow: hidden;
+  -webkit-clip-path: var(--me-hex); clip-path: var(--me-hex); background: linear-gradient(160deg, var(--ix-lime-2), var(--ix-cyan)); }
+.ixme-hex::before { content: ""; position: absolute; inset: 2.5px; -webkit-clip-path: var(--me-hex); clip-path: var(--me-hex); background: radial-gradient(circle at 50% 25%, #23351a, #0a100d 75%); }
+.ixme-hex::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.6) 50%, transparent 62%); transform: translateX(130%); }
+.ixme-badges .ixme-hex b { position: relative; font: 800 1.25rem/1 var(--me-int); color: var(--ix-lime-2); text-shadow: 0 0 12px var(--ix-lime-glow); }
+.ixme-badges li.is-off .ixme-medal { filter: none; }
+.ixme-badges li.is-off .ixme-hex { background: var(--ix-line-3); }
+.ixme-badges li.is-off .ixme-hex::before { background: #0c1015; }
+.ixme-badges li.is-off .ixme-hex::after { display: none; }
+.ixme-badges li.is-off .ixme-hex svg { position: relative; inline-size: 24px; block-size: 24px; color: var(--ix-text-3); }
+.ixme-badges li.is-off > span { color: var(--ix-text-2); }
+.ixme-badges li em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ix-text-3); letter-spacing: 0.04em; }
+
+/* --- lists of matches --- */
+.ixme-ml li + li { border-block-start: 1px solid var(--ix-line); }
+.ixme-ml a { border-radius: 2px; }
+.ixme-ml__r { text-shadow: 0 0 12px var(--ix-cyan-glow); }
+.ixme-guest { border-radius: 3px; }
+
+/* --- motion: one entrance for the card, a short staged reveal per tab, and the avatar sheen --- */
+@keyframes ixme-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes ixme-arc { from { stroke-dasharray: 0 90; } }
+@keyframes ixme-fill { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes ixme-rise { from { transform: translateY(100%); } }
+@keyframes ixme-sheen { 0%, 62% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+@keyframes ixme-shine { from { transform: translateX(130%); } to { transform: translateX(-130%); } }
+@keyframes ixme-sweep { 0% { transform: rotate(0deg); opacity: 1; } 85% { opacity: 1; } 100% { transform: rotate(360deg); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ixme-panel > * { animation: ixme-in 0.34s var(--ix-ease-out) both; }
+  .ixme-panel > :nth-child(2) { animation-delay: 0.06s; } .ixme-panel > :nth-child(3) { animation-delay: 0.12s; } .ixme-panel > :nth-child(4) { animation-delay: 0.18s; }
+  .ixme--boot .ixme-gauge__v { animation: ixme-arc 1.1s var(--ix-ease-out) both; }
+  .ixme-panel .ixme-bar i, .ixme-panel .ixme-vs__t i { animation: ixme-fill 0.7s var(--ix-ease-out) 0.15s both; }
+  .ixme-strip a i { animation: ixme-rise 0.6s var(--ix-ease-out) both; }
+  .ixme-strip li:nth-child(n+2) a i { animation-delay: 0.04s; } .ixme-strip li:nth-child(n+4) a i { animation-delay: 0.08s; } .ixme-strip li:nth-child(n+6) a i { animation-delay: 0.12s; } .ixme-strip li:nth-child(n+8) a i { animation-delay: 0.16s; }
+  .ixme-pc__sheen::after { animation: ixme-sheen 6.5s ease-in-out 1s infinite; }
+  .ixme-badges li.is-on .ixme-hex::after { animation: ixme-shine 0.9s ease-out 0.45s both; }
+  .ixme-badges li.is-on:nth-child(even) .ixme-hex::after { animation-delay: 0.65s; }
+  .ixme-sweep { animation: ixme-sweep 2.2s linear 0.35s 2 both; }
+  .is-asleep .ixme-pc__sheen::after { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) { .ixme-pc__frame { transition: none; transform: none; } .ixme-tabs button { transition: none; } }
+
+@media (min-width: 900px) {
+  .ixme-hero { padding: 26px 30px; }
+  .ixme-gauge { inline-size: 190px; }
+  .ixme-gauge .ixme-pc__r b { font-size: 3.7rem; }
+  .ixme-gauge .ixme-pc__r span { font-size: 12px; }
+  .ixme-pc__frame { inline-size: 176px; }
+  .ixme-hero { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px 16px; }
+  .ixme-pc { grid-column: 1 / -1; grid-row: auto; grid-template-columns: auto minmax(0, 1fr); column-gap: 40px; align-items: center; }
+  .ixme-pc__top { grid-column: 1; grid-row: 1 / span 5; justify-content: flex-start; gap: 30px; }
+  .ixme-pc > :not(.ixme-pc__top) { grid-column: 2; }
+  .ixme-hero__k { margin-top: 0; }
+  .ixme-card__stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ixme-hero__a { flex-wrap: nowrap; }
+  .ixme-tabs { max-inline-size: 720px; }
+  .ixme-strip a { block-size: 130px; font-size: 13px; }
+  .ixme-badges { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .ixme-strip { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+  .ixme-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  .ixme-gauge { inline-size: 138px; }
+  .ixme-gauge .ixme-pc__r b { font-size: 2.6rem; }
+  .ixme-pc__frame { inline-size: 108px; }
+  .ixme-strip a { font-size: 11px; }
+}

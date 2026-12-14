@@ -31,6 +31,7 @@
     swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
     flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>',
     fire: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .2 1.6 1 2.4 1.8 2.6C10.400 9 11 6 12 3z"/>',
+    lock: '<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.500 11V8a3.5 3.5 0 0 1 7 0v3"/>',
     cup: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7"/>',
   };
   const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
@@ -46,6 +47,7 @@
   const TABS = [['now', 'עכשיו'], ['progress', 'ההתקדמות שלי'], ['game', 'המשחק שלי'], ['wins', 'ההישגים שלי']];
   let tab = (() => { try { const t = localStorage.getItem(TAB_KEY); return TABS.some(([k]) => k === t) ? t : 'now'; } catch (e) { return 'now'; } })();
   let current = null;
+  let booted = null;
 
   function chosen() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function choose(tag) { try { localStorage.setItem(KEY, tag); } catch (e) { /* private mode: asked again next time */ } }
@@ -191,9 +193,9 @@
     const scoredIn = mine.filter((x) => (x.p.goals || 0) > 0);
     const contrib = {
       withPct: winPct(mine, (x) => x.m.result === 'W'), withN: mine.length,
-      withoutPct: without.length >= 3 ? winPct(without, (m) => m.result === 'W') : null, withoutN: without.length,
+      withoutPct: without.length >= 15 && mine.length >= 15 ? winPct(without, (m) => m.result === 'W') : null, withoutN: without.length,
       teamGoals, involved, share: teamGoals ? Math.round((100 * involved) / teamGoals) : null,
-      scoredN: scoredIn.length, scoredPct: scoredIn.length >= 3 ? winPct(scoredIn, (x) => x.m.result === 'W') : null,
+      scoredN: scoredIn.length, scoredPct: scoredIn.length >= 5 ? winPct(scoredIn, (x) => x.m.result === 'W') : null,
     };
 
     /* ---- the "now" layer: all counted from his own saved lines, newest first ---- */
@@ -358,9 +360,24 @@
     if (ga >= 3) return { cls: 'up', text: `${ga} משחקים ברצף עם שער או בישול. תמשיך ככה.` };
     if (f !== null && prev !== null && f - prev >= 0.5) return { cls: 'up', text: `אתה בעלייה: ${fmt1(f)} בחמשת המשחקים האחרונים, מול ${fmt1(prev)} לפני כן.` };
     if (D.rank === 1 && D.teamCount > 1) return { cls: 'up', text: 'אתה מוביל את הקבוצה בדירוג שלנו.' };
-    if (f !== null && prev !== null && prev - f >= 0.5) return { cls: 'down', text: `חמשת המשחקים האחרונים מתחת לרמה שלך: ${fmt1(f)} מול ${fmt1(prev)}. המשחק הבא הוא ההזדמנות לחזור.` };
-    if (f !== null) return { cls: 'flat', text: `הדירוג שלך יציב: ${fmt1(f)} בחמשת המשחקים האחרונים.` };
+    const mean = D.me ? D.me.rating : null;
+    const low = mean === null ? 0 : D.last5.filter((v) => v < mean).length;
+    if (f !== null && prev !== null && prev - f >= 0.5 && D.last5.length >= 5 && low >= 3) return { cls: 'flat', text: `${low} מחמשת המשחקים האחרונים שלך מתחת לממוצע שלך (${fmt1(mean)}). אתה יודע לשחק ברמה הזאת, המשחק הבא הוא ההזדמנות.` };
+    if (f !== null && mean !== null) return { cls: 'flat', text: `${fmt1(f)} בממוצע ב-${D.last5.length} המשחקים האחרונים שלך. הממוצע שלך בכל המשחקים: ${fmt1(mean)}.` };
     return null;
+  }
+
+  /* The ring around the rating: nine segments from 1 to 10 (our scale), filled up to the rating. Drawing only. */
+  function gauge(r) {
+    const d = 'M23.23 96.77A52 52 0 1 1 96.77 96.77';
+    const v = r === null || r === undefined ? 0 : Math.max(0, Math.min(90, (r - 1) * 10));
+    return `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="ixme-gg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="var(--ix-cyan)"/><stop offset="1" stop-color="var(--ix-lime)"/></linearGradient>
+        <mask id="ixme-gseg" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120"><path d="${d}" fill="none" stroke="#fff" stroke-width="9" pathLength="90" stroke-dasharray="9.2 0.8"/></mask></defs>
+      <circle class="ixme-gauge__k" cx="60" cy="60" r="43.5" pathLength="120" stroke-dasharray="0.4 2.6"/>
+      <path class="ixme-gauge__t" d="${d}" pathLength="90" stroke-dasharray="9.2 0.8"/>
+      <g mask="url(#ixme-gseg)"><path class="ixme-gauge__v" d="${d}" pathLength="90" style="stroke-dasharray:${v.toFixed(1)} 90"/></g>
+      <text x="17" y="111" text-anchor="middle">1</text><text x="103" y="111" text-anchor="middle">10</text></svg>`;
   }
 
   /* The player card: the rating big, who he is, and six counted numbers. */
@@ -378,8 +395,9 @@
       <div class="ixme-hero__bg" aria-hidden="true"></div>
       <div class="ixme-pc">
         <div class="ixme-pc__top">
-          <p class="ixme-pc__r">${D.me ? `<b>${fmt1(D.me.rating)}</b><span>הדירוג שלי</span>` : '<b>—</b><span>עוד אין דירוג</span>'}${pos ? `<em>${esc(pos)}</em>` : ''}</p>
-          ${D.avatar ? `<img class="ixme-pc__av" src="${D.avatar}" width="256" height="256" alt="">` : '<span class="ixme-pc__av ixme-pc__av--none" aria-hidden="true"></span>'}
+          <div class="ixme-gauge">${gauge(D.me ? D.me.rating : null)}
+            <p class="ixme-pc__r">${D.me ? `<b>${fmt1(D.me.rating)}</b><span>הדירוג שלי</span>` : '<b>—</b><span>עוד אין דירוג</span>'}${pos ? `<em>${esc(pos)}</em>` : ''}</p></div>
+          <span class="ixme-pc__frame">${D.avatar ? `<img class="ixme-pc__av" src="${D.avatar}" width="256" height="256" alt="">` : '<span class="ixme-pc__av ixme-pc__av--none" aria-hidden="true"></span>'}<i class="ixme-pc__sheen" aria-hidden="true"></i></span>
         </div>
         <p class="ixme-hero__k" lang="en">HEBREWS / MY ZONE</p>
         <h2 id="ixme-hello">${esc(D.call || D.name)}</h2>
@@ -431,7 +449,7 @@
       : R.at === 0 ? (R.rows[1] ? `אתה מוביל את השבוע, ${fmt1(me.rating - R.rows[1].rating)} לפני ${R.rows[1].name}.` : 'אתה מוביל את השבוע.')
       : `אתה במקום ${R.at + 1}, ${fmt1(lead.rating - me.rating)} מאחורי ${lead.name}.`;
     return card('race', 'cup', 'המרוץ למצטיין השבוע', `<p class="ixme-lead">${esc(line)}</p>
-      <ol class="ixme-race">${R.rows.map((r, i) => `<li class="${r.tag === D.tag ? 'is-me' : ''}"><span>${i + 1}</span><bdi lang="en">${esc(r.name)}</bdi><small>${r.games} משחקים</small><b>${fmt1(r.rating)}</b></li>`).join('')}</ol>
+      <ol class="ixme-race">${R.rows.map((r, i) => `<li class="${r.tag === D.tag ? 'is-me' : ''}" style="--p:${Math.round(Math.max(0, Math.min(10, r.rating)) * 10)}%"><span>${i + 1}</span><bdi lang="en">${esc(r.name)}</bdi><small>${r.games} משחקים</small><b>${fmt1(r.rating)}</b></li>`).join('')}</ol>
       <p class="ixme-note">השבוע שהתחיל ב-${esc(d(R.key))}, ${R.matches} משחקים עד עכשיו. הדירוג משוקלל לפי מספר המשחקים, כמו בבחירת המצטיין. המצטיין נבחר ביום ראשון ב-02:00.</p>`, '<a class="ixl-more" href="#awards">למצטיינים ' + icon('arrow') + '</a>');
   }
 
@@ -451,7 +469,7 @@
     if (!D.games) return '';
     const got = D.badges.filter((b) => b.n > 0).length;
     return card('badges', 'medal', 'ההישגים שלי', `<p class="ixme-lead">${got} מתוך ${D.badges.length} הישגים נפתחו.</p>
-      <ul class="ixme-badges">${D.badges.map((b) => `<li class="${b.n > 0 ? 'is-on' : 'is-off'}"><b>${b.n > 0 ? (b.once ? '✓' : `×${b.n}`) : 'נעול'}</b><span>${b.name}</span><small>${b.rule}</small></li>`).join('')}</ul>
+      <ul class="ixme-badges">${D.badges.map((b) => `<li class="${b.n > 0 ? 'is-on' : 'is-off'}"><i class="ixme-medal" aria-hidden="${b.n > 0 ? 'false' : 'true'}"><i class="ixme-hex">${b.n > 0 ? `<b>${b.once ? '✓' : `×${b.n}`}</b>` : icon('lock')}</i></i><span>${b.name}</span>${b.n > 0 ? '' : '<em>נעול</em>'}<small>${b.rule}</small></li>`).join('')}</ul>
       <p class="ixme-note">כל הישג נספר מהמשחקים השמורים שלי, ליגה ופלייאוף. המספר הוא כמה פעמים עשיתי את זה.</p>`);
   }
 
@@ -480,7 +498,7 @@
     const p = D.prof;
     const one = (g) => {
       const state = g.now === null ? `עוד אין לי משחקים מאז שהיעד נקבע` : g.done ? `עומד ביעד: ${g.now} ב-${g.n} המשחקים שלי מאז` : `עכשיו ${g.now}, ב-${g.n} המשחקים שלי מאז`;
-      return `<li class="${g.done ? 'is-ok' : ''}"><span>${esc(g.measure)}</span><b>מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-<bdi dir="ltr">${esc(g.target)}</bdi></b>
+      return `<li class="${g.done ? 'is-ok' : ''}"><span>${esc(g.measure)}</span><b>${g.from === null || g.from === undefined || g.from === '' ? 'יעד: ' : `מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-`}<bdi dir="ltr">${esc(g.target)}</bdi></b>
         <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round((g.done ? 1 : g.part) * 100)}%"></i></i><small>${state}${g.down ? ' (פחות זה טוב)' : ''}</small></li>`;
     };
     const now = D.targets.length ? `<h4 class="ixme-h4">היעדים שלי עד ההערכה הבאה</h4><ul class="ixme-goals ixme-goals--live">${D.targets.map(one).join('')}</ul>${p.trend ? `<p class="ixme-trendtxt">${esc(p.trend)}</p>` : ''}` : '';
@@ -524,22 +542,27 @@
     const ten = r.slice(0, 10); const prev = r.slice(10, 20);
     const a5 = avg(ten.slice(0, 5).map((x) => x.p.rating)); const a10 = avg(ten.map((x) => x.p.rating));
     const ap = prev.length >= 5 ? avg(prev.map((x) => x.p.rating)) : null;
-    const sd = (arr) => { const m = avg(arr); return Math.sqrt(avg(arr.map((v) => (v - m) ** 2))); };
-    const s10 = ten.length >= 5 ? sd(ten.map((x) => x.p.rating)) : null;
-    const sp = prev.length >= 5 ? sd(prev.map((x) => x.p.rating)) : null;
     const d = ap !== null ? a10 - ap : null;
-    const steady = s10 === null ? '' : s10 < 0.8 ? 'יציב: הדירוג שלי לא קופץ הרבה ממשחק למשחק' : s10 < 1.4 ? 'יציבות בינונית: יש משחקים טובים וחלשים' : 'לא יציב: הפער בין המשחקים הטובים והחלשים גדול';
-    const steadyCmp = s10 !== null && sp !== null ? (s10 < sp - 0.2 ? ', ויציב יותר מ-10 המשחקים שלפני' : s10 > sp + 0.2 ? ', ופחות יציב מ-10 המשחקים שלפני' : '') : '';
+    /* Level first, then ups and downs (owner, 2026-12-14: a leading player is never "לא יציב"). Counted, not a spread:
+       our rating spreads about 1.7 by design, so a spread threshold called almost everyone unstable. */
+    const N = ten.length; const hi = ten.filter((x) => x.p.rating >= 7).length; const lo = ten.filter((x) => x.p.rating < 6).length;
+    const tail = `${hi} מתוך ${N} המשחקים האחרונים שלי בדירוג 7 ומעלה${lo ? `, ${lo} מתחת ל-6` : ''}`;
+    const steady = N < 5 ? '' : hi >= 0.7 * N && lo <= 1 ? `רמה גבוהה ויציבה: ${tail}`
+      : a10 >= 7 || hi >= 0.6 * N ? `רמה גבוהה עם עליות וירידות: ${tail}`
+        : hi >= 0.4 * N ? `משחקים טובים לצד משחקים חלשים: ${tail}`
+          : lo <= 1 ? `רמה קבועה סביב ${fmt1(a10)}: ${tail}`
+            : `תקופה פחות טובה: ${tail}, ממוצע ${fmt1(a10)}`;
+    const steadyCmp = N >= 5 && prev.length >= 5 ? `. ב-${prev.length} המשחקים שלפני: ${prev.filter((x) => x.p.rating >= 7).length} בדירוג 7 ומעלה` : '';
     const by = ten.slice().sort((x, y) => y.p.rating - x.p.rating);
     const one = (x, t) => `<a class="ixme-bw" href="#match-${x.m.id}" data-open-match="${x.m.id}"><small>${t}</small><b>${fmt1(x.p.rating)}</b><span>${esc(x.m.resultLabel)} ${x.m.gf}–${x.m.ga} מול <bdi lang="en">${esc(x.m.opponent)}</bdi> · ${esc(x.m.short)}</span></a>`;
     return card('form', 'pulse', 'הכושר שלי', `
-      <ol class="ixme-strip" aria-label="הדירוג ב-${ten.length} המשחקים האחרונים, מהחדש לישן">${ten.map((x) => `<li><a href="#match-${x.m.id}" data-open-match="${x.m.id}" class="is-${RESULT[x.m.result].cls}" title="${esc(x.m.resultLabel)} מול ${esc(x.m.opponent)}">${fmt1(x.p.rating)}</a></li>`).join('')}</ol>
-      <p class="ixme-note">מהחדש (מימין) לישן. הצבע הוא תוצאת המשחק.</p>
+      <ol class="ixme-strip" aria-label="הדירוג ב-${ten.length} המשחקים האחרונים, מהחדש לישן">${ten.map((x) => `<li><a href="#match-${x.m.id}" data-open-match="${x.m.id}" class="is-${RESULT[x.m.result].cls}" title="${esc(x.m.resultLabel)} מול ${esc(x.m.opponent)}"><i aria-hidden="true" style="--h:${Math.round(Math.max(0, Math.min(10, x.p.rating)) * 10)}%"></i><span>${fmt1(x.p.rating)}</span></a></li>`).join('')}</ol>
+      <p class="ixme-note">מהחדש (מימין) לישן. גובה העמודה הוא הדירוג, והצבע הוא תוצאת המשחק.</p>
       <div class="ixme-avgs">
         <p><b>${fmt1(a5)}</b><span>ממוצע ${Math.min(5, ten.length)} אחרונים</span></p>
         <p><b>${fmt1(a10)}</b><span>ממוצע ${ten.length} אחרונים</span></p>
         <p><b>${ap === null ? '—' : fmt1(ap)}</b><span>${ap === null ? 'אין עוד 10 משחקים קודמים להשוואה' : `ממוצע ${prev.length} המשחקים שלפני`}</span>
-          ${d === null ? '' : `<em class="${Math.abs(d) < 0.3 ? 'is-flat' : d > 0 ? 'is-up' : 'is-down'}"><bdi dir="ltr">${d > 0 ? '+' : d < 0 ? '−' : ''}${fmt1(Math.abs(d))}</bdi></em>`}</p>
+          ${d === null ? '' : Math.abs(d) < 0.05 ? '<em class="is-flat">ללא שינוי</em>' : `<em class="${Math.abs(d) < 0.5 || (d < 0 && a10 >= 7) ? 'is-flat' : d > 0 ? 'is-up' : 'is-down'}"><bdi dir="ltr">${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}</bdi></em>`}</p>
       </div>
       ${ten.length >= 5 ? `<div class="ixme-bws">${one(by[0], `המשחק הכי טוב מ-${ten.length} האחרונים`)}${one(by[by.length - 1], `המשחק הכי חלש מ-${ten.length} האחרונים`)}</div>` : ''}
       ${steady ? `<p class="ixme-steady">${esc(steady + steadyCmp)}.</p>` : ''}`);
@@ -559,9 +582,9 @@
         <b>${fmt1(a.w90)}</b><small>ממוצע העמדה ${fmt1(a.avg90)}</small></li>`;
     };
     return card('perf', 'target', `המשחק שלי לפי תחומים, כ${esc(roleName(P.role))}`, `
-      <p class="ixme-note ixme-note--top">${P.games} משחקים שלי כ${esc(roleName(P.role))} (${P.minutes.toLocaleString('he-IL')} דקות), מול כל מי ששיחק ${esc(roleName(P.role))} במשחקי הליגה והפלייאוף השמורים.${P.rank ? ` בדירוג שלנו אני במקום ${P.rank} מתוך ${P.peers} ${esc(roleName(P.role))}ים עם 3 משחקים ומעלה בעמדה.` : ''}</p>
+      <p class="ixme-note ixme-note--top">${P.games} משחקים שלי כ${esc(roleName(P.role))} (${P.minutes.toLocaleString('he-IL')} דקות), מול כל מי ששיחק ${esc(roleName(P.role))} במשחקי הליגה והפלייאוף השמורים.${P.rank ? ` בדירוג שלנו אני במקום ${P.rank} מתוך ${P.peers} ששיחקו ${esc(roleName(P.role))} 3 משחקים ומעלה.` : ''}</p>
       <div class="ixme-perf">
-        <div class="ixme-radar" id="ixme-radar" role="img" aria-label="המשחק שלי מול ממוצע העמדה, לפי תחומים"></div>
+        <div class="ixme-radarbox"><div class="ixme-radar" id="ixme-radar" role="img" aria-label="המשחק שלי מול ממוצע העמדה, לפי תחומים"></div><i class="ixme-sweep" aria-hidden="true"></i></div>
         <div class="ixme-groups">${GROUPS.map((g) => `<h4 class="ixme-h4">${g.label}</h4><ul class="ixme-vs">${P.axes.filter((a) => a.group === g.key).map(row).join('')}</ul>`).join('')}</div>
       </div>
       <p class="ixme-note">כל מספר הוא ל-90 דקות. שחקן עם מעט משחקים נמשך לממוצע העמדה במשקל של 5 משחקים, כדי שמשחק אחד לא יקבע. בגרף, הקו המקווקו הוא ממוצע העמדה, ומה שמחוץ לו טוב יותר ממנו.</p>`);
@@ -577,7 +600,7 @@
     const li = (x) => `<li><b>${x.a.label}</b>: ${fmt1(x.now)} למשחק ב-10 האחרונים, מול ${fmt1(x.was)} ב-${C.prevN} שלפני</li>`;
     return card('chg', 'bars', title, `
       ${up.length ? `<h4 class="ixme-h4 is-good">משתפר</h4><ul class="ixme-list">${up.map(li).join('')}</ul>` : ''}
-      ${down.length ? `<h4 class="ixme-h4 is-bad">דורש תשומת לב</h4><ul class="ixme-list">${down.map(li).join('')}</ul>` : ''}
+      ${down.length ? `<h4 class="ixme-h4">ירד ב-10 האחרונים</h4><ul class="ixme-list">${down.map(li).join('')}</ul>` : ''}
       <p class="ixme-note">רק משחקים כ${HB().posLabel(D.mainRole)}, למשחק. מוצג רק שינוי של רבע ומעלה. במה להתמקד: היעדים והחולשות מהמאמן, למעלה.</p>`);
   }
 
@@ -613,15 +636,17 @@
       wins: () => `${badgeCard(D)}<div class="ixme-grid">${bests(D)}${awards(D)}</div>${matches(D)}`,
     };
     if (!D.games) {
-      root.innerHTML = `<div class="ixme wrap">${hero(D)}${card('last', 'cal', 'עוד אין לי משחקים שמורים', empty('אחרי משחק הליגה או הפלייאוף הראשון שלך יופיעו כאן הדירוג, המשימה מהמאמן, היעדים, הרצפים וההישגים שלך.'))}</div>`;
+      root.innerHTML = `<div class="ixme wrap ixme--boot">${hero(D)}${card('last', 'cal', 'עוד אין לי משחקים שמורים', empty('אחרי משחק הליגה או הפלייאוף הראשון שלך יופיעו כאן הדירוג, המשימה מהמאמן, היעדים, הרצפים וההישגים שלך.'))}</div>`;
       current = D; chart = null; radar = null;
       return;
     }
-    root.innerHTML = `<div class="ixme wrap">${hero(D)}
+    const boot = booted !== tag; booted = tag;   /* the card's entrance plays once per player, not on every tab */
+    root.innerHTML = `<div class="ixme wrap${boot ? ' ixme--boot' : ''}">${hero(D)}
       <div class="ixme-tabs" role="tablist" aria-label="האזור האישי">${TABS.map(([k, t]) => `<button type="button" role="tab" id="ixme-tab-${k}" aria-selected="${tab === k}" data-me-tab="${k}">${t}</button>`).join('')}</div>
       <div class="ixme-panel" role="tabpanel" aria-labelledby="ixme-tab-${tab}">${PANELS[tab]()}</div></div>`;
     chart = null; radar = null;
     current = D;
+    if (window.IXMeFx) window.IXMeFx.run(root, boot);
     requestAnimationFrame(() => { drawChart(D); drawRadar(D); });
   }
 
@@ -647,7 +672,7 @@
       },
       series: [{
         type: 'line', smooth: 0.3, data: rows.map((x) => ({ value: x.p.rating, itemStyle: { color: col[x.m.result], borderColor: css('--ix-surface'), borderWidth: 2 } })),
-        symbol: 'circle', symbolSize: rows.length > 30 ? 6 : 9, lineStyle: { color: css('--ix-cyan'), width: 2.2 },
+        symbol: 'circle', symbolSize: rows.length > 30 ? 6 : 9, lineStyle: { color: css('--ix-cyan'), width: 2.2, shadowColor: 'rgba(34,211,238,0.55)', shadowBlur: 10 },
         areaStyle: { color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(34,211,238,0.24)' }, { offset: 1, color: 'rgba(34,211,238,0)' }]) },
         markLine: { silent: true, symbol: 'none', label: { color: css('--ix-text-3'), formatter: (p) => `הממוצע שלי ${p.value.toFixed(1)}`, position: 'insideStartTop' }, lineStyle: { color: css('--ix-line-3'), type: 'dashed' }, data: [{ type: 'average' }] },
       }],
@@ -667,19 +692,21 @@
     radar = window.echarts.init(el, null, { renderer: 'canvas' });
     const ax = D.perf.axes;
     const phone = el.offsetWidth < 420;
+    /* the sweep (css/ix-me.css) is drawn over the same circle as the chart */
+    el.parentNode.style.setProperty('--sw', `${Math.round((phone ? 0.54 : 0.66) * Math.min(el.offsetWidth, el.offsetHeight))}px`);
     radar.setOption({
       animationDuration: 500,
       radar: {
-        radius: phone ? '54%' : '66%', center: ['50%', '54%'], startAngle: 90, splitNumber: 4,
+        radius: phone ? '54%' : '66%', center: ['50%', '54%'], startAngle: 90, splitNumber: 4, shape: 'circle',
         indicator: ax.map((a) => ({ name: a.short || a.label, max: 200, min: 0 })),
         axisName: { color: css('--ix-text-2'), fontFamily: css('--ix-font'), fontSize: phone ? 10 : 12 },
-        splitLine: { lineStyle: { color: css('--ix-grid-line') } }, splitArea: { show: false }, axisLine: { lineStyle: { color: css('--ix-line') } },
+        splitLine: { lineStyle: { color: css('--ix-line-2') } }, splitArea: { show: true, areaStyle: { color: ['rgba(34,211,238,0.05)', 'rgba(34,211,238,0)'] } }, axisLine: { lineStyle: { color: css('--ix-line') } },
       },
       series: [{
         type: 'radar', silent: true,
         data: [
           { value: ax.map(() => 100), name: 'ממוצע העמדה', symbol: 'none', lineStyle: { color: css('--ix-text-3'), type: 'dashed', width: 1.4 }, areaStyle: { opacity: 0 } },
-          { value: ax.map((a) => Math.round(a.idx)), name: 'אני', symbol: 'circle', symbolSize: 5, itemStyle: { color: css('--ix-lime') }, lineStyle: { color: css('--ix-cyan'), width: 2.2 }, areaStyle: { color: 'rgba(34,211,238,0.22)' } },
+          { value: ax.map((a) => Math.round(a.idx)), name: 'אני', symbol: 'circle', symbolSize: 5, itemStyle: { color: css('--ix-lime') }, lineStyle: { color: css('--ix-cyan'), width: 2.2, shadowColor: 'rgba(34,211,238,0.6)', shadowBlur: 12 }, areaStyle: { color: 'rgba(34,211,238,0.22)' } },
         ],
       }],
     });
@@ -711,7 +738,7 @@
       }
       if (e.target.closest('[data-me-all]') && current) {
         showAll = !showAll;
-        const host = root.querySelector('.ixme-matches');
+        const host = root.querySelector('.ixme-s-matches');
         if (host) host.outerHTML = matches(current);
       }
     });
