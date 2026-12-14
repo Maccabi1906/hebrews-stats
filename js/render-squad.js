@@ -159,7 +159,7 @@
     { key: 'assists', label: 'בישולים', group: 'attack' },
     { key: 'ga', label: 'ש+ב', get: (p) => p.goals + p.assists },
     { key: 'gpg', label: 'ש׳ למשחק', get: (p) => p.goals / Math.max(1, p.games), digits: 2, group: 'attack' },
-    { key: 'ratingAve', label: 'ציון', digits: 1, cell: (p) => `<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>` },
+    { key: 'ratingAve', label: 'ציון EA', digits: 1, cell: (p) => `<span class="rating ${ratingClass(p.ratingAve)}">${p.ratingAve.toFixed(1)}</span>` },
     { key: 'motm', label: 'MOTM', group: 'general' },
     { key: 'winRate', label: 'ניצחון %', group: 'general' },
     { key: 'passPct', label: 'מסירות %', group: 'passing' },
@@ -315,7 +315,7 @@
     const topAssists = best((l) => l.assists * 10 + l.rating);
     const topPasses = best((l) => l.passesmade);
     $('#single-records').innerHTML = `<h3 class="sr-h">שיאי משחק בודד</h3><div class="records">
-      ${rec('הציון הגבוה', topRating.rating.toFixed(1), `<bdi>${esc(window.HB.displayName(topRating.name))}</bdi>`, ctx(topRating))}
+      ${rec('ציון EA הגבוה', topRating.rating.toFixed(1), `<bdi>${esc(window.HB.displayName(topRating.name))}</bdi>`, ctx(topRating))}
       ${rec('הכי הרבה שערים', fmt(topGoals.goals), `<bdi>${esc(window.HB.displayName(topGoals.name))}</bdi>`, ctx(topGoals))}
       ${rec('הכי הרבה בישולים', fmt(topAssists.assists), `<bdi>${esc(window.HB.displayName(topAssists.name))}</bdi>`, ctx(topAssists))}
       ${rec('הכי הרבה מסירות', fmt(topPasses.passesmade), `<bdi>${esc(window.HB.displayName(topPasses.name))}</bdi>`, ctx(topPasses))}

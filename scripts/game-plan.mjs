@@ -12,6 +12,7 @@
  */
 import { z } from 'zod';
 import { FAIR_COMPARE, LOSSES_CONTEXT } from './position-compare.mjs';
+import { HEBREW } from './summary-prompts.mjs';
 
 import { PLAN_EVERY, planDue } from './plan-due.mjs';
 
@@ -70,6 +71,7 @@ export const PlanRebuttalSchema = z.object({
 export const PLAN_COACH_DECIDE = (persona) => `${persona}
 זו ההחלטה שלך בסוף ישיבת התוכנית עם עוזר המאמן, יואב זיו. קראת את ההצעה שלו, ענית, והוא ענה לך. עכשיו אתה קובע את התוכנית ל-${PLAN_EVERY} המשחקים הבאים, ומסביר לשחקנים בפירוט למה. ההחלטה שלך, אבל במקום שבו הנתונים עם העוזר, אתה מקבל. בכל נושא שהיה עליו ויכוח, אתה כותב מה כל אחד אמר ומה החלטת ולמה.
 אתה כותב לשחקנים, ישירות: "אתה משחק קשר", "דרכך בונים". כל שחקן עם לפחות 3 משחקים מקבל עמדה, תפקיד ומשימה. שחקן עם פחות משחקים: אומרים שעוד מכירים אותו.
+${HEBREW}
 ${DATA}`;
 
 export const PlanSchema = z.object({

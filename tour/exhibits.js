@@ -135,7 +135,7 @@
         none: award.reason || 'none',
         text: award.reason === 'few-matches'
           ? `שיחקנו ${fmt(award.matches)} משחקי ליגה ופלייאוף. מצטיין היום נבחר רק ביום עם ${fmt(award.minMatches)} משחקים ומעלה.`
-          : `אף שחקן לא שיחק בכל ${fmt(award.matches)} המשחקים, ומצטיין היום חייב לשחק בכולם.`,
+          : `אף שחקן לא שיחק לפחות בחצי מ-${fmt(award.matches)} המשחקים, ומצטיין היום חייב לשחק לפחות בחצי ממשחקי היום.`,
       };
     }
     const w = award.winner;
@@ -154,13 +154,14 @@
       rating,
       ratingText: dec1(rating),
       matches: award.matches,
+      games: w.games,
       wins: w.wins,
       stats: [
         { label: 'שערים ביום', value: fmt(t.goals) },
         { label: 'בישולים ביום', value: fmt(t.assists) },
         { label: 'כדורי עומק ביום', value: fmt(t.throughBalls) },
       ],
-      why: praise || `שיחק בכל ${fmt(award.matches)} משחקי הליגה והפלייאוף של היום, ${fmt(w.wins)} מהם ניצחונות.`,
+      why: praise || `שיחק ב-${fmt(w.games)} מתוך ${fmt(award.matches)} משחקי הליגה והפלייאוף של היום, ${fmt(w.wins)} מהם ניצחונות.`,
       praiseByCoach: !!praise,
     };
   }
@@ -424,7 +425,7 @@
   function renderTrophy(M) {
     const s = M.standout;
     const stage = $('#hall-3 .hall__stage');
-    const lede = M.day ? `${esc(M.day.label)} · נבחר רק ביום עם יותר מ-<b class="mono">5</b> משחקים, ורק מי ששיחק בכולם.` : '';
+    const lede = M.day ? `${esc(M.day.label)} · נבחר רק ביום עם יותר מ-<b class="mono">5</b> משחקים, ורק מבין מי ששיחק לפחות בחצי מהם.` : '';
     if (!s || s.none) {
       stage.innerHTML = `${hallHead(3, 'אולם 3', 'מצטיין היום', lede)}
         <aside class="hall__panel panel" aria-labelledby="standout-none">
@@ -451,7 +452,7 @@
           <p>${esc(cut(s.why, 300))}</p>
           ${s.praiseByCoach ? `<footer>${esc(M.coach.name)} · ${COACH_BYLINE}</footer>` : ''}
         </blockquote>
-        <p class="panel__foot">שיחק בכל <span class="mono">${fmt(s.matches)}</span> משחקי הליגה והפלייאוף של היום, <span class="mono">${fmt(s.wins)}</span> מהם ניצחונות.</p>
+        <p class="panel__foot">שיחק ב-<span class="mono">${fmt(s.games)}</span> מתוך <span class="mono">${fmt(s.matches)}</span> משחקי הליגה והפלייאוף של היום, <span class="mono">${fmt(s.wins)}</span> מהם ניצחונות.</p>
       </aside>
       ${nextHall(3)}`;
   }

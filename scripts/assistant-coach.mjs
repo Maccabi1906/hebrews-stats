@@ -1,6 +1,6 @@
 /*
  * The assistant coach: Avi Nimni's second pair of eyes (at the owner's request).
- *   1. Before every summary is published, he reads the same data and the coach's draft, and lists what is wrong: a number that
+ *   1. Before the bigger summaries are published (the player profiles, and a 10-match block written by hand), he reads the same data and the coach's draft, and lists what is wrong: a number that
  *      is not in the data or belongs to someone else, a conclusion the numbers don't support, a tone that doesn't fit the rating
  *      (no praise for 7.5 and up, harsh words for a good game, a free pass for a weak one), or Hebrew that reads as translated.
  *      The coach rewrites once with those notes, and the code checks run again. One review per item, to keep the cost down.
@@ -23,10 +23,10 @@ export const REVIEW_SYSTEM = `${ASSISTANT}
 - השוואה הוגנת: כשהטיוטה משווה או בוחרת בין שחקנים, זה בתוך אותה עמדה ולפי מה שמשוקלל למספר המשחקים, ונאמר כמה משחקים יש לכל אחד. שחקן עם מעט משחקים לא נפסל ולא מוכתר. כשיש בנתונים "שיתופי פעולה", המסקנות על ההרכב מתחברות אליהם, ואף טענה לא אומרת שאחד מסר לשני (אין נתון כזה). כל צמד ב"מי משחק טוב ליד מי" הוא משפט פשוט שאפשר להגיד לשחקנים: מה עובד, מה לא ידוע ומה עושים, מספר אחד או שניים במילים, בלי מאזן כמו X-Y-Z ובלי ממוצעים עם נקודה.
 - מסקנות: כל מסקנה נובעת מהמספרים. אין סיבה בלי נתון (מיקום, לחץ, זווית). השערה נאמרת כהשערה.
 - טון מול דירוג: שחקן עם ${HIGH_RATING} ומעלה בדירוג הביצוע מקבל פרגון ברור עם נתון ומשפט שדוחף להמשיך, וביקורת רק על בעיה אמיתית. משחק חלש לא מקבל מחמאות בכוח. הביקורת נגמרת במשימה.
-- עמדה: כל שחקן נשפט לפי "עמדה במשחק הזה".
+- עמדה: כל שחקן נשפט לפי העמדה ששיחק בה, ומושווה רק לשחקנים באותה עמדה.
 - איבודים: לפי רמת היריבה, מי שלט במשחק, ניצול המצבים והמסירות של השחקן. חלוץ או קשר לא מבוקר על איבודים מול יריבה חזקה אם הוא ניסה ויצר.
 ${LOSSES_CONTEXT}
-- עברית: טבעית, משפטים קצרים, בלי שמות קבוצות יריבות, בלי נקודה-פסיק, בלי תרגום מאנגלית.
+- עברית: טבעית, משפטים קצרים, בלי שמות קבוצות יריבות, בלי נקודה-פסיק, בלי תרגום מאנגלית, ובלי ז'רגון של פרשן ("שליש ההגנה", משהו "יקר", "הדפוס ש...", "שווה פחות", "צריך לדייק"). כל משפט הוא משפט מלא שאפשר להגיד לשחקן.
 אם הכל תקין, agree הוא true ואין הערות. אל תחפש הערות בכוח: הערה רק על טעות אמיתית.`;
 
 export const ReviewSchema = z.object({
