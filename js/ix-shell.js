@@ -9,7 +9,7 @@
  *               and scrolls to it when it isn't the view's first section. #match-<id> opens the matches view first, then
  *               render-matches.js opens the match. #player=<tag> keeps the current view (home on a fresh load) and
  *               player-panel.js opens the profile over it.
- *   History     each view switch is a pushState, so back/forward move between views.
+ *   History     menu tabs replace the entry; steps into a match, a player or a card's screen push one.
  *   Events      document 'ix:view' {detail: {view, prev}} after a view is shown (also once for the first view, on
  *               DOMContentLoaded, after app.js has rendered), and a window 'resize' so size-measuring renderers redraw.
  *               document 'ix:navigate' {detail: {view}} asks the shell to switch view. window.IXShell = {go, current}.
@@ -30,8 +30,9 @@
 
   const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
-  /* Back to the same place (owner, 2026-12-14): every in-site step that opens something (a view, a match, a player)
-     adds a history entry, and the entry we leave keeps its scroll position. Back, in the browser or with the "חזרה"
+  /* Back to the same place (owner, 2026-12-14): a step into something from a card or link (a match, a player, a card's
+     full screen in another view) adds a history entry, and the entry we leave keeps its scroll position. Switching tabs
+     in the menu adds none (owner, same day: back must not walk through every tab). Back, in the browser or with the "חזרה"
      button, returns to that view at that point. */
   let depth = (history.state && history.state.ixIdx) || 0;
   function remember() {
@@ -129,7 +130,7 @@
     });
   }
 
-  function go(name, { push = true, focus = true } = {}) {
+  function go(name, { push = false, focus = true } = {}) {
     if (!views.has(name)) return;
     closeSheet();
     if (name === current) {
@@ -138,7 +139,13 @@
       if (focus) focusHeading(views.get(name));
       return;
     }
-    show(name, { push, focus });
+    if (push) { show(name, { push: true, focus }); return; }
+    /* A tab (owner, 2026-12-14): switching sections is not a step into something, so it adds no history entry and
+       clears the "חזרה" button. Only opening a match, a player or a card's full screen is a step that back undoes. */
+    show(name, { focus });
+    depth = 0;
+    history.replaceState({ ixView: name, ixIdx: 0 }, '', `#${name}`);
+    paintBack();
   }
 
   /* ---------- links and buttons ---------- */

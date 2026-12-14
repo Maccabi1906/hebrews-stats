@@ -239,3 +239,7 @@ body.ix-body {
 .ix-back:focus-visible { outline: none; box-shadow: var(--ix-focus); }
 @media (hover: hover) { .ix-back:hover { border-color: var(--ix-cyan); } }
 dialog[open] ~ .ix-back { display: none; }
+@media (max-width: 760px) {
+  /* phone: the top bar wraps and scrolls away, so the button floats above the tab bar instead of over the status pill */
+  .ix-back { inset-block: auto calc(72px + env(safe-area-inset-bottom)); inset-inline-end: 12px; }
+}
