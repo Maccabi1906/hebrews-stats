@@ -43,6 +43,9 @@
 .ixl-kpi.is-ea .ixl-kpi__ic { background: var(--ix-neutral-dim); color: var(--ix-neutral); }
 .ixl-kpi__v { margin: 0; font-size: var(--ix-fs-kpi); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .ixl-kpi__v small { font-size: 0.5em; font-weight: 600; color: var(--ix-text-2); margin-inline-start: 2px; }
+.ixl-kpi__s { margin: 4px 0 0; font-size: 11px; line-height: 1.35; color: var(--ix-text-3); }
+.ixl-kpis__scope { display: flex; gap: 6px; align-items: flex-start; margin: 14px 0 8px; font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
+.ixl-kpis__scope svg { flex: none; inline-size: 16px; block-size: 16px; margin-block-start: 2px; color: var(--ix-cyan); }
 .ixl-kpi__l { margin: 4px 0 2px; font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
 .ixl-delta { font-size: var(--ix-fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ixl-delta b { font-size: 0.8em; }

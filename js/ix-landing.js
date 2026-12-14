@@ -106,25 +106,28 @@
 
   function kpis() {
     const k = M.kpi;
-    const tile = (ic, value, unit, label, d, cls = '') => `<div class="ixl-kpi ${cls}">
+    /* every tile says what it counts (owner, 2026-12-14: "by how many matches?") */
+    const P = k.period;
+    const win = `${P.n} משחקים אחרונים${P.prevN ? ` · השינוי מול ${P.prevN} שלפניהם` : ''}`;
+    const tile = (ic, value, unit, label, d, cls = '', scope = win) => `<div class="ixl-kpi ${cls}">
       <span class="ixl-kpi__ic">${icon(ic)}</span>
-      <div><p class="ixl-kpi__v">${value}<small>${unit}</small></p><p class="ixl-kpi__l">${label}</p>${d}</div></div>`;
+      <div><p class="ixl-kpi__v">${value}<small>${unit}</small></p><p class="ixl-kpi__l">${label}</p>${d}<p class="ixl-kpi__s">${esc(scope)}</p></div></div>`;
     const form = k.record.results.map((r, i) => {
       const m = M.matches.filter((x) => x.competitive)[k.record.results.length - 1 - i];
       return `<a class="ixl-form__r is-${RESULT[r].cls}" href="#match-${m ? m.id : ''}" data-open-match="${m ? m.id : ''}" title="${m ? `${RESULT[r].label} ${m.gf}–${m.ga} מול ${esc(m.opponent)}` : ''}">${RESULT[r].short}</a>`;
     }).join('');
-    return `<section class="ixl-kpis" aria-label="מדדים מרכזיים">
+    return `<p class="ixl-kpis__scope">${icon(IC.pulse)} המדדים הם ממוצע למשחק ב-${esc(P.label)}, והניצחונות באחוזים. החץ מראה את השינוי מול ${esc(P.prevLabel)}. דירוג EA הוא הדירוג הנוכחי שלהם, לא ממוצע.</p>
+    <section class="ixl-kpis" aria-label="מדדים מרכזיים">
       ${tile(IC.trophy, k.winRate.value ?? '—', '%', 'ניצחונות', delta(k.winRate.delta, '%'))}
       ${tile(IC.ball, fmt1(k.goals.value), '', 'שערים למשחק', delta(k.goals.delta))}
       ${tile(IC.shield, fmt1(k.conceded.value), '', 'ספיגות למשחק', delta(k.conceded.delta, '', false))}
       ${tile(IC.pulse, fmt1(k.rating.value), '/10', 'הדירוג שלנו', delta(k.rating.delta))}
-      ${tile(IC.bars, k.ea.skillRating || '—', '', 'דירוג EA', k.ea.change !== null ? delta(k.ea.change) : '', 'is-ea')}
+      ${tile(IC.bars, k.ea.skillRating || '—', '', 'דירוג EA', k.ea.change !== null ? delta(k.ea.change) : '', 'is-ea', `הדירוג הנוכחי של EA, לא ממוצע${k.ea.change !== null && k.ea.since ? ` · השינוי מאז ${k.ea.since}` : ''}`)}
       <div class="ixl-kpi ixl-form">
         <p class="ixl-form__h">${icon(IC.star)} ${k.record.n} המשחקים האחרונים</p>
         <div class="ixl-form__row" dir="ltr">${form}</div>
         <p class="ixl-form__sum">${k.record.w} ניצחונות · ${k.record.d} תיקו · ${k.record.l} הפסדים <span>(הישן משמאל)</span></p>
       </div>
-      <p class="ixl-kpis__note">${esc(k.period.label)}, מול ${esc(k.period.prevLabel)}. ליגה ופלייאוף בלבד.</p>
     </section>`;
   }
 
