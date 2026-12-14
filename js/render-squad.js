@@ -57,7 +57,8 @@
     }).join('')}</ul>`;
   }
 
-  const state = { scope: 'career', matches: [] };
+  const state = { scope: 'career', matches: [], pick: null };
+  const PICK_KEY = 'hb-squad-pick';
 
   function card(p, squad, ctx) {
     const recent = p.recent;
@@ -131,7 +132,14 @@
     const shown = state.scope === 'career' ? squad : squad.filter((p) => ctx.rows.has(p.tag));
     const empty = !shown.length ? `<p class="aw-nosum">עוד אין משחקי ${state.scope === 'playoff' ? 'פלייאוף' : 'ליגה'} שמורים. כשיהיו, הם יופיעו כאן.</p>` : '';
     $('#squad-note').textContent = SCOPE_NOTE[state.scope];
-    $('#squad-grid').innerHTML = empty || shown.map((p) => card(p, squad, ctx)).join('');
+    /* One player at a time (owner, 2026-12-14): pick from the row of players, see his card. The choice is kept in the browser. */
+    let pick = state.pick;
+    if (!pick) { try { pick = localStorage.getItem(PICK_KEY); } catch (e) { /* private mode */ } }
+    if (!shown.some((p) => p.tag === pick)) pick = shown[0] && shown[0].tag;
+    state.pick = pick;
+    const picker = `<div class="sq-pick" role="group" aria-label="בחירת שחקן">${shown.map((p) => `<button type="button" class="sq-pick__b" data-sq-pick="${esc(p.tag)}" aria-pressed="${p.tag === pick}">${window.HB.avatarHtml(p.tag, 'sq-pick__av') || '<span class="sq-pick__av sq-pick__av--none" aria-hidden="true"></span>'}<bdi>${esc(p.proName)}</bdi></button>`).join('')}</div>`;
+    const chosen = shown.find((p) => p.tag === pick);
+    $('#squad-grid').innerHTML = empty || `${picker}<div class="sq-one">${chosen ? card(chosen, squad, ctx) : ''}</div>`;
     window.HB.freshen($('#squad-grid'));
   }
 
@@ -144,6 +152,13 @@
       if (!b) return;
       state.scope = b.dataset.scope;
       root.querySelectorAll('[data-scope]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      paintGrid(squad);
+    });
+    $('#squad-grid').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sq-pick]');
+      if (!b) return;
+      state.pick = b.dataset.sqPick;
+      try { localStorage.setItem(PICK_KEY, state.pick); } catch (err) { /* private mode */ }
       paintGrid(squad);
     });
     paintGrid(squad);

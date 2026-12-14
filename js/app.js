@@ -79,7 +79,6 @@
       HB.setupTable(squad, recent, seasonMatches);
       HB.renderLeaders(squad, club, seasonRated);
       HB.setupPlayerPanel(squad);
-      HB.renderSingleRecords(seasonMatches);
       HB.renderAwards(rated, squad);
       HB.setupMatchLinks(matches);
       HB.setupRowPick();

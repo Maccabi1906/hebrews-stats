@@ -2,7 +2,7 @@
  * Hebrews Intelligence app shell: the site is a set of views switched instantly from the rail (desktop) or the bottom
  * tab bar (phone). Navigation never depends on scrolling: every view starts at its top.
  *
- *   Routes      #home (default, also an empty hash), #matches, #awards, #daily, #coach, #squad, #stats (the players table, own view since 2026-12-13), #personal-records
+ *   Routes      #home (default, also an empty hash), #matches, #awards, #daily, #coach, #squad (squad cards and the players table; #stats still lands there), #personal-records ("שיאים", with the leaders tab)
  *               (single-match personal records, js/ix-records.js; in the rail after the squad, in the phone's "עוד" sheet),
  *               #standings.
  *   Old links   any #<id> of an element inside a view opens that view (#table -> stats, #records -> squad, #overview -> standings),
@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  const VIEWS = ['home', 'matches', 'awards', 'daily', 'coach', 'squad', 'stats', 'personal-records', 'standings'];
+  const VIEWS = ['home', 'matches', 'awards', 'daily', 'coach', 'squad', 'personal-records', 'standings'];
   const TITLE = 'The Hebrews';
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   const views = new Map([...document.querySelectorAll('[data-ix-view]')].map((v) => [v.dataset.ixView, v]));
@@ -35,6 +35,8 @@
     const h = decodeURIComponent(String(hash || '').replace(/^#/, ''));
     if (!h || h === 'home' || h === 'top') return { view: 'home' };
     if (VIEWS.includes(h)) return { view: h };
+    /* the players table moved into the squad view (owner, 2026-12-14): old #stats links land on it */
+    if (h === 'stats') return { view: 'squad', target: document.getElementById('table') };
     if (h.startsWith('player=')) return { view: current || 'home', keep: true };
     if (h.startsWith('match-')) return { view: 'matches', target: document.getElementById(h) };
     const el = document.getElementById(h);

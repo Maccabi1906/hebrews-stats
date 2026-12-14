@@ -249,7 +249,8 @@
        here at all (owner, 2026-12-14: only our rating). */
     const recordCards = cats.filter((c) => c.key !== 'ourRating').map((c, i) => recordCard(c, i)).join('');
     /* Three tabs instead of one long page (owner, 2026-12-14: no scrolling to the bottom to find each player's bests). */
-    const TABS = [['records', 'שיאי משחק'], ['players', 'לפי שחקן'], ['team', 'שיאי קבוצה']];
+    /* "מובילים" (category leaders and the goals-and-assists chart) moved here from the squad view (owner, 2026-12-14). */
+    const TABS = [['records', 'שיאי משחק'], ['players', 'לפי שחקן'], ['team', 'שיאי קבוצה'], ['leaders', 'מובילים']];
     let tab = 'records';
     try { tab = TABS.some(([k]) => k === localStorage.getItem(TAB_KEY)) ? localStorage.getItem(TAB_KEY) : 'records'; } catch (e) { /* private mode */ }
     const panel = (k, html) => `<div class="ixr-panel" role="tabpanel" id="ixr-tp-${k}" aria-labelledby="ixr-tab-${k}"${k === tab ? '' : ' hidden'}>${html}</div>`;
@@ -259,7 +260,11 @@
       ${panel('records', `<section class="ixr-block" aria-labelledby="ixr-tab-records"><p class="ixr-block__sub">השיא של משחק אחד בכל נתון, ומי מחזיק בו. לחיצה על משחק פותחת אותו.</p><div class="ixr-grid">${recordCards}</div></section>`)}
       ${panel('players', playerBests(0, cats))}
       ${panel('team', teamRecords(0))}
+      ${panel('leaders', '<div id="ixr-leaders"></div>')}
     </div>`;
+    const src = document.getElementById('records');
+    const slot = root.querySelector('#ixr-leaders');
+    if (src && slot) slot.appendChild(src);
   }
 
   const TAB_KEY = 'ixr-tab';

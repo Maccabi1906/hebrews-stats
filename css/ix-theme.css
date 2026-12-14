@@ -848,3 +848,19 @@ span.rating.r-low { color: var(--ix-red); }
   .stats-table[data-group="shots"] th, .stats-table[data-group="shots"] td { padding-inline: .15rem; font-size: .8rem; }
   .stats-table[data-group="shots"] tbody th[scope="row"] { max-inline-size: 5.2rem; }
 }
+
+/* Squad: pick one player, see his card (owner, 2026-12-14; js/render-squad.js paintGrid). */
+#squad-grid.squad { display: block; }
+.sq-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: var(--ix-gap); }
+.sq-pick__b { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 4px 6px; padding-inline-end: 14px; border-radius: 999px;
+  border: 1px solid var(--ix-line-2); background: var(--ix-surface); color: var(--ix-text-2); font: inherit; font-weight: 700; cursor: pointer;
+  transition: border-color var(--ix-dur) var(--ix-ease-out), background-color var(--ix-dur) var(--ix-ease-out), color var(--ix-dur) var(--ix-ease-out); }
+.sq-pick__b[aria-pressed="true"] { border-color: var(--ix-cyan); background: rgba(34, 211, 238, 0.12); color: var(--ix-text); }
+.sq-pick__b:focus-visible { outline: none; box-shadow: var(--ix-focus); }
+.sq-pick__av { inline-size: 34px; block-size: 34px; border-radius: 50%; object-fit: cover; flex: none; background: var(--ix-surface-3); }
+.sq-one { max-inline-size: 640px; }
+@media (hover: hover) { .sq-pick__b:hover { border-color: var(--ix-line-3); color: var(--ix-text); } }
+@media (max-width: 760px) {
+  .sq-pick { flex-wrap: nowrap; overflow-x: auto; padding-block-end: 4px; scrollbar-width: none; }
+  .sq-pick__b { flex: none; }
+}

@@ -220,7 +220,7 @@
 /* ---------- tabs: records / each player / team (owner, 2026-12-14: no scrolling to the bottom) ---------- */
 .ixr-tabs {
   position: sticky; inset-block-start: calc(var(--ix-top-h, 0px) + 6px); z-index: 3;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
   padding: 4px; margin-block-end: 18px;
   border: 1px solid var(--ix-line-2); border-radius: var(--ix-radius, 14px);
   background: color-mix(in oklab, var(--ix-surface) 88%, transparent);
@@ -251,3 +251,7 @@
 .ixr-av--xs { inline-size: 32px; block-size: 32px; }
 .ixr-pone { max-inline-size: 760px; }
 .ixr-pcard[hidden] { display: none; }
+
+/* "מובילים" tab: the leaders section moved in from the squad view; the tab already names it */
+#ixr-leaders > .section { padding: 0; margin: 0; max-inline-size: none; }
+#ixr-leaders > .section > .section-head h2 { display: none; }
