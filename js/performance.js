@@ -1,7 +1,7 @@
 /*
  * Our own performance index ("מדד ביצוע") and the daily / weekly standouts built from it.
  * EA's match rating is deliberately ignored. Every point comes from a counted action, so the
- * breakdown can be shown and argued with. Runs in the page and in Node (scripts/daily-summary.mjs).
+ * breakdown can be shown and argued with. Runs in the page and in Node (scripts/load-model.mjs, used by scripts/summary.mjs).
  */
 (function () {
   'use strict';
@@ -233,7 +233,7 @@
     { version: 5, from: RATING_V5_FROM, note: 'version 4 with an S-curve from points to the 1-10 rating instead of a straight line cut at 1 and 10' },
     { version: 6, from: RATING_V6_FROM, note: 'version 5 with minutes played, losses softened when outnumbered, forward losses 0.6, balls won in the out-of-position allowance, and opponent strength' },
     { version: 7, from: RATING_V7_FROM, note: 'version 6 with forward and midfielder losses softened against a stronger opponent: 10% per 100 skill-rating points, at most 30%, not stacked with the outnumbered softening' },
-    { version: 8, from: RATING_V8_FROM, note: 'version 7 with a workload allowance on losses (half price within it, replaces the creative-risk allowance; forward losses back to 0.8), a 7.5/8.5 floor for a midfielder or defender with 2/3+ goals and assists (forward 3/4+), out-of-position forgiven for creating and for defending at or above the team average, and the curve centre moved up 2.5 points' },
+    { version: 8, from: RATING_V8_FROM, note: 'version 7 with a workload allowance on losses (half price within it, replaces the creative-risk allowance; forward losses back to 0.8), a 7.5/8.5 floor for a midfielder or defender with 2/3+ goals and assists (forward 3/4+), out-of-position forgiven for creating and for defending at or above the team average, and the curve centre moved up per role (forward 0.3, midfielder and defender 1.8 points)' },
   ];
   /** The version a match is rated with by its date. */
   const ratingVersionOf = (match) => (match.timestamp >= RATING_V8_FROM ? 8 : match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
@@ -373,7 +373,8 @@
 
   /**
    * The standout of a set of matches, by rule:
-   *   day   - only when the day had more than 5 matches, and only among players who played every one of them;
+   *   day   - only when the day had more than 5 matches, among players who played at least half of them, ranked by the same
+   *           weighted index as the week (toward the day's team average);
    *   week  - every match of the week, ranked by a weighted index: (sum of match indexes + 5 x team average)
    *           / (matches played + 5), so a player with few matches is pulled toward the team average;
    *   block - at least half the matches.
@@ -464,7 +465,7 @@
   window.HB = Object.assign(window.HB || {}, {
     BLOCK_SIZE, buildBlocks,
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
-    /* RATING_V2 keeps its name for the callers; ROLES are the current (version 3) weights. */
+    /* RATING_V2 keeps its name for the callers; ROLES are the version 3 weights (the current ones are ROLE_WEIGHTS_BY_VERSION[CURRENT_RATING_VERSION]). */
     RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
     RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 8, roleOf,
     dayOf: (m) => m.day || gamingDay(m.timestamp),

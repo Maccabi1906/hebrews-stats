@@ -57,7 +57,12 @@ jobs:
             echo "No data changes"
           else
             git commit -m "chore: update EA data"
-            git push
+            # Someone else may have pushed while this run was fetching (it failed 1 run in 20 and skipped the deploy):
+            # replay the data commit on top of the newest main and try again. On a clash in a data file, this run's fresh data wins.
+            for try in 1 2 3; do
+              git push && break
+              git pull --rebase -X theirs || { git rebase --abort; echo "::warning::Could not rebase the data commit; it waits for the next run"; break; }
+            done
           fi
 
       - name: Start the summary when a new match or block of 10 is in

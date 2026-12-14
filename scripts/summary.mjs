@@ -134,7 +134,7 @@ async function main() {
           bad.push(...notes);
         } catch (error) { console.log(`::warning::Assistant coach review skipped: ${error.message}`); }
       }
-      console.log(`  call ${attempt}: ${secs}s, ${tok} tokens (out ${usage?.output_tokens || 0}), prompt ${(prompt.length / 1000).toFixed(0)}k chars${bad.length ? `, rejected: ${bad.map((b) => b.slice(0, 80)).join(' | ')}` : ''}`);
+      console.log(`  call ${attempt}: ${secs}s, ${tok} tokens (in ${usage?.input_tokens || 0}, cache write ${usage?.cache_creation_input_tokens || 0}, cache read ${usage?.cache_read_input_tokens || 0}, out ${usage?.output_tokens || 0}), system ${(system.length / 1000).toFixed(0)}k chars, prompt ${(prompt.length / 1000).toFixed(0)}k chars${bad.length ? `, rejected: ${bad.map((b) => b.slice(0, 80)).join(' | ')}` : ''}`);
       /* A second try with the problem named; after that the text is kept (and the warning shows in the log). */
       rejected.push(...bad);
       if (!bad.length || attempt >= 3) {
