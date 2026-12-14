@@ -90,7 +90,6 @@
     return `<div class="ixh__wrap wrap"><div class="ixh__grid">
       ${card('intel', 'תמונת מצב מקצועית', 'PERFORMANCE INTELLIGENCE')}
       ${card('players', 'ביצועי שחקנים', 'PLAYER PERFORMANCE', 'tools')}
-      ${card('alerts', 'חריגים', 'ANOMALIES')}
     </div></div>`;
   }
 
@@ -1084,7 +1083,7 @@
     if (!I || I.empty) { root.textContent = 'אין נתונים להצגה.'; return; }
     root.innerHTML = skeleton();
     watchImages();
-    [renderPlayers, renderAlerts].forEach((fn) => {
+    [renderPlayers].forEach((fn) => {
       try { fn(); } catch (err) { if (window.console) console.warn(`ix-home: ${fn.name} failed`, err); }
     });
     /* the 3D crest lives in the landing hero, which renders right after this script */

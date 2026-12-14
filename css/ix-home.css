@@ -27,7 +27,7 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-areas:
     "intel intel intel intel intel intel intel intel intel intel intel intel"
-    "players players players players players players players alerts alerts alerts alerts alerts";
+    "players players players players players players players players players players players players";
   gap: var(--ix-gap);
   align-content: start;
   min-inline-size: 0;
@@ -46,14 +46,13 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-areas:
       "intel intel intel intel intel intel"
-      "players players players players players players"
-      "alerts alerts alerts alerts alerts alerts";
+      "players players players players players players";
   }
 }
 @container ixh (max-width: 720px) {
   .ixh__grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "intel" "players" "alerts";
+    grid-template-areas: "intel" "players";
   }
 }
 
