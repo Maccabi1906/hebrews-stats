@@ -167,6 +167,33 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       }];
     }));
 
+    /* His numbers by kind of match, in the role this memory is about (owner, 2026-12-15: advice from a period average says
+       nothing without knowing in which matches it happened). A kind is shown only from 3 matches. */
+    const KINDS = [
+      ['כשהיינו שווים בשחקנים (פער של שחקן אחד לכל היותר)', (m) => m.oppPlayers.length - m.ourPlayers.length <= 1],
+      ['כשחסרו לנו שני שחקנים ומעלה', (m) => m.oppPlayers.length - m.ourPlayers.length >= 2],
+      ['מול יריבה חזקה מאיתנו', (m) => m.opponent.strength && m.opponent.strength.gap > 75],
+      ['מול יריבה ברמה שלנו או חלשה מאיתנו', (m) => m.opponent.strength && m.opponent.strength.gap <= 75],
+      ['בניצחונות', (m) => m.result === 'W'],
+      ['בהפסדים', (m) => m.result === 'L'],
+    ];
+    const kindSplit = Object.fromEntries(KINDS.map(([he, test]) => {
+      const ms = inRole.filter(test);
+      if (ms.length < MIN_GAMES) return null;
+      const lines = ms.map((m) => lineIn(m));
+      const sec = lines.reduce((n, p) => n + (p.secondsPlayed || 0), 0) || 1;
+      const p90 = (f) => round1((lines.reduce((n, p) => n + f(p), 0) / sec) * 5400);
+      return [he, {
+        'משחקים': ms.length,
+        'דירוג ביצוע ממוצע': rate(avg(ms.map((m) => HB.performanceIndex(lineIn(m), m, { version: HB.CURRENT_RATING_VERSION }).score))),
+        'שערים ובישולים ל-90 דקות': p90((p) => (p.goals || 0) + (p.assists || 0)),
+        'כדורי עומק ל-90 דקות': p90((p) => p.throughBalls || 0),
+        'איבודים באמצע וליד השער שלהם ל-90 דקות': p90((p) => (p.lostMid || 0) + (p.lostAtt || 0)),
+        'איבודים ליד השער שלנו ל-90 דקות': p90((p) => p.lostDef || 0),
+        'דריבלים מוצלחים על שחקן ל-90 דקות': p90((p) => p.beats || 0),
+      }];
+    }).filter(Boolean));
+
     const talks = Object.entries(store.matches || {})
       .map(([id, s]) => ({ ts: s.timestamp || 0, line: (s.players || []).find((p) => p.name === r.name), id }))
       .filter((t) => t.line && t.ts < before)
@@ -194,6 +221,7 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       'העמדה שהזיכרון הזה מתאר': `${ROLE_HE[roleNow] || roleNow} (${inRole.length} משחקים בעמדה הזו)${roleNow !== usualRole ? `, לא העמדה הרגילה שלו (${ROLE_HE[usualRole] || usualRole})` : ''}`,
       'עמדה רגילה': ROLE_HE[usualRole] || usualRole,
       'לפי עמדה (כל המשחקים)': roleSplit,
+      ...(Object.keys(kindSplit).length ? { 'לפי סוג משחק (בעמדה הזו; לבדוק באילו משחקים הבעיה מופיעה לפני שממליצים)': kindSplit } : {}),
       'דירוג ביצוע ממוצע בעמדה הזו': scores.length ? rate(avg(scores)) : null, /* one scale for all matches, so the trend compares like with like */
       [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
       'מגמה': trend,
