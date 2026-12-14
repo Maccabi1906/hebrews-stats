@@ -141,7 +141,7 @@
     const w = award.winner;
     const p = squad.find((x) => x.tag === w.name);
     const name = p?.proName || HB.displayName(w.name);
-    const rating = HB.toRating(w.index);
+    const rating = HB.toRating(w.weighted ?? w.index);
     const t = w.totals;
     const praise = (SUMS.standouts || {})[`day:${award.key}`]?.praise || '';
     return {

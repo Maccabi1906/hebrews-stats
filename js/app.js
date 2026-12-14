@@ -13,7 +13,7 @@
     $('#main').innerHTML = `<section class="section wrap"><div class="panel error-panel">
       <h2>אין נתונים להצגה</h2>
       <p>${HB.esc(message)}</p>
-      <p>הריצו בטרמינל מתוך התיקייה <code dir="ltr">./fetch-data.sh</code> ואז רעננו את הדף.</p>
+      <p>נסו לרענן את הדף בעוד כמה דקות.</p>
     </div></section>`;
   }
 

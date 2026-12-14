@@ -118,7 +118,7 @@ const TYPE_HE = { league: 'ליגה', playoff: 'פלייאוף', friendly: 'יד
 const round1 = (n) => Math.round(n * 10) / 10;
 const sum = (list, key) => list.reduce((t, m) => t + (m[key] || 0), 0);
 /* Stats checked for an unusual match, [team-totals key, Hebrew label]. Our side only; goals against is checked too. */
-const OUTLIER_KEYS = [['shots', 'בעיטות'], ['throughBalls', 'כדורי עומק'], ['possessionLost', 'איבודים'], ['lostAtt', 'איבודים בשליש ההתקפה'], ['passesmade', 'מסירות מוצלחות'], ['tacklesmade', 'תיקולים מוצלחים']];
+const OUTLIER_KEYS = [['shots', 'בעיטות'], ['throughBalls', 'כדורי עומק'], ['possessionLost', 'איבודים'], ['lostAtt', 'איבודים ליד השער שלהם'], ['passesmade', 'מסירות מוצלחות'], ['tacklesmade', 'תיקולים מוצלחים']];
 const OUTLIER_SIGMA = 1.8; /* how far from the week's average, in standard deviations, counts as unusual */
 const OUTLIER_SHARE = 0.3; /* at most this share of the week's matches is listed as unusual (never fewer than 3 allowed) */
 

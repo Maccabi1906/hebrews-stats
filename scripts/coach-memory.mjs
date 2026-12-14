@@ -102,7 +102,7 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
 
     /* Personal trends: stats that clearly moved in the last 5 matches against his own average before them (per match). */
     const TREND_STATS = [['goals', 'שערים'], ['assists', 'בישולים'], ['secondAssists', 'בישולים שניים'], ['throughBalls', 'כדורי עומק'],
-      ['passesmade', 'מסירות מוצלחות'], ['passFail', 'מסירות שנכשלו'], ['possessionLost', 'איבודים'], ['lostDef', 'איבודים בשליש ההגנה'],
+      ['passesmade', 'מסירות מוצלחות'], ['passFail', 'מסירות שנכשלו'], ['possessionLost', 'איבודים'], ['lostDef', 'איבודים ליד השער שלנו'],
       ['interceptions', 'חטיפות'], ['tacklesWon', 'תיקולים מוצלחים'], ['possessionWon', 'זכיות בכדור'], ['shotsOn', 'בעיטות למסגרת']];
     const lineOf = (m) => m.ourPlayers.find((p) => p.name === r.name);
     const recentM = mine.slice(0, RECENT_GAMES), earlierM = mine.slice(RECENT_GAMES);
@@ -121,7 +121,7 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       'דירוג הביצוע': rate(HB.performanceIndex(prevLine, prev, { version: HB.CURRENT_RATING_VERSION }).score),
       'שערים': prevLine.goals || 0, 'בישולים': prevLine.assists || 0, 'בישולים שניים': prevLine.secondAssists || 0, 'כדורי עומק': prevLine.throughBalls || 0,
       'בעיטות': prevLine.shots || 0, 'בעיטות למסגרת': prevLine.shotsOn || 0, 'מסירות מוצלחות': prevLine.passesmade || 0, 'ניסיונות מסירה': prevLine.passattempts || 0,
-      'איבודים': prevLine.possessionLost || 0, 'איבודים בשליש ההגנה': prevLine.lostDef || 0, 'איבודים באמצע': prevLine.lostMid || 0, 'איבודים בשליש ההתקפה': prevLine.lostAtt || 0,
+      'איבודים': prevLine.possessionLost || 0, 'איבודים ליד השער שלנו': prevLine.lostDef || 0, 'איבודים באמצע': prevLine.lostMid || 0, 'איבודים ליד השער שלהם': prevLine.lostAtt || 0,
       'חטיפות': prevLine.interceptions || 0, 'תיקולים מוצלחים': prevLine.tacklesWon || 0, 'זכיות בכדור': prevLine.possessionWon || 0, 'יציאות מעמדה': prevLine.outOfPosition || 0,
     } : null;
     /* His last recommendations in this role, so the coach does not hand him the same advice again. */

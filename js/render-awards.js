@@ -95,7 +95,7 @@
     const e = w.efficiency;
     const line = summary?.players?.find((p) => p.name === w.name);
     const when = kind === 'day' ? dayLabel(period.key) : weekLabel(period.key);
-    const score = kind === 'week' ? w.weighted : w.index;
+    const score = w.weighted ?? w.index;
     const rule = kind === 'day'
       ? `שיחק ב-${fmt(w.games)} מתוך ${fmt(period.matches)} המשחקים של היום, ${fmt(w.wins)} ניצחונות. מצטיין היום נבחר מבין מי ששיחק לפחות בחצי מהמשחקים, לפי דירוג שמקרב מי ששיחק פחות משחקים לממוצע הקבוצה ביום (${ratingText(period.teamAvg)}), כך שמי ששיחק יותר משחקים מקבל משקל גבוה יותר.`
       : `שיחק ב-${fmt(w.games)} מתוך ${fmt(period.matches)} משחקי השבוע, ${fmt(w.wins)} ניצחונות. הדירוג הממוצע שלו במשחקים ששיחק הוא ${ratingText(w.index)}. הדירוג של השבוע מקרב מי ששיחק פחות משחקים לממוצע הקבוצה (${ratingText(period.teamAvg)}), כדי שמשחק טוב אחד לא יכריע.`;
@@ -106,12 +106,12 @@
       </header>
       <div class="aw-main">
         <div class="aw-name">${window.HB.avatarHtml(w.name, 'aw-avatar')}${playerBtn(squad, w.name, `${kind}:${period.key}`)}</div>
-        <div class="aw-score" data-tip="דירוג הביצוע מ-1 עד 10${kind === 'week' ? ', מותאם לכמות המשחקים' : ''}"><b>${ratingText(score)}</b><span>דירוג מתוך 10</span></div>
+        <div class="aw-score" data-tip="דירוג הביצוע מ-1 עד 10${w.weighted != null ? ', מותאם לכמות המשחקים' : ''}"><b>${ratingText(score)}</b><span>דירוג מתוך 10</span></div>
       </div>
       <dl class="aw-facts">
         ${strengthFacts(w, period.rows).map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
       </dl>
-      ${partsBar(w.parts, kind === 'week' ? w.weighted - w.index : 0, true)}
+      ${partsBar(w.parts, w.weighted != null ? w.weighted - w.index : 0, true)}
       ${line ? `<p class="aw-quote">${esc(line.strength)}</p>` : ''}
       <p class="aw-small">${rule}</p>
     </article>`;
@@ -119,8 +119,12 @@
 
   /* The ranking as a short list: rank, avatar, name, rating. Tapping a player opens what makes up his rating and a few numbers. */
   function rankingTable(period, squad) {
-    const isWeek = period.rule === 'week';
-    const items = period.rows.map((r, i) => {
+    /* A day ranks like its standout is chosen (owner, 2026-12-14): first the players who played at least half of the day's matches, by
+       the games-weighted rating, then the rest by their plain rating. */
+    const eligible = period.rule === 'day' && period.eligible ? period.eligible : null;
+    const rows = eligible ? [...eligible, ...period.rows.filter((r) => !eligible.some((e) => e.name === r.name))] : period.rows;
+    const items = rows.map((r, i) => {
+      const isWeek = r.weighted != null;
       const adjust = isWeek ? inRating(r.weighted - r.index) : 0;
       const chips = [...PERF_GROUPS.map((g) => ({ label: g.label, v: inRating(r.parts[g.key] || 0), info: PART_INFO[g.key] })),
         ...(isWeek && Math.abs(adjust) >= 0.05 ? [{ label: 'התאמה לכמות משחקים', v: adjust, info: 'מי ששיחק פחות משחקים מקבל דירוג קרוב יותר לממוצע הקבוצה.' }] : [])]
@@ -132,7 +136,7 @@
           <summary>
             <span class="aw-rank-n">${fmt(i + 1)}</span>
             ${window.HB.avatarHtml(r.name, 'aw-item-av')}
-            <span class="aw-item-name"><bdi>${esc(nameOf(squad, r.name))}</bdi><small>${fmt(r.games)} משחקים</small></span>
+            <span class="aw-item-name"><bdi>${esc(nameOf(squad, r.name))}</bdi><small>${fmt(r.games)} משחקים${eligible && !isWeek ? ' · פחות מחצי ממשחקי היום' : ''}</small></span>
             <b class="aw-item-rating">${ratingText(isWeek ? r.weighted : r.index)}</b>
           </summary>
           <div class="aw-item-body">
@@ -248,7 +252,7 @@
   const glossary = `<details class="aw-glossary"><summary>מילון קצר: מה כל מונח אומר</summary><dl>${GLOSSARY.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl></details>`;
 
   function hallOfFame(awards, squad) {
-    const item = (p, label) => (p.winner ? `<li><span>${esc(label)}</span>${playerBtn(squad, p.winner.name)}<b>${ratingText(p.rule === 'week' ? p.winner.weighted : p.winner.index)}</b></li>` : '');
+    const item = (p, label) => (p.winner ? `<li><span>${esc(label)}</span>${playerBtn(squad, p.winner.name)}<b>${ratingText(p.winner.weighted ?? p.winner.index)}</b></li>` : '');
     return `<div class="aw-hall">
       <div><h4>מצטייני היום</h4><ol>${awards.days.slice(0, 14).map((d) => item(d, dayLabel(d.key))).join('')}</ol></div>
       <div><h4>מצטייני השבוע</h4><ol>${awards.weeks.filter((w) => w.done).slice(0, 10).map((w) => item(w, weekLabel(w.key))).join('')}</ol></div>

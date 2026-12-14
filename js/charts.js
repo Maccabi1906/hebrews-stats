@@ -23,7 +23,7 @@
    */
   function goalsChart(matches, narrow = false) {
     const list = [...matches].sort((a, b) => a.timestamp - b.timestamp);
-    if (!list.length) return '<p class="empty">אין משחקים שמורים עדיין. הריצו את fetch-data.sh.</p>';
+    if (!list.length) return '<p class="empty">אין משחקים שמורים עדיין.</p>';
     const { crestUrl, RESULT_LABEL } = window.HB;
     const W = narrow ? 420 : 760, padX = narrow ? 24 : 30, top = 26, plot = 210, footer = 118;
     const H = top + plot + footer;

@@ -301,7 +301,7 @@
         const w = award.winner;
         standout = {
           day: award.key, dayLabel: dayLabel(award.key), tag: w.name, name: nameOf(w.name), callName: HB.CALL_NAMES[w.name] || null,
-          pos: HB.posLabel(w.pos), avatar: avatarUrl(w.name), rating: HB.toRating(w.index), matches: award.matches, games: w.games, wins: w.wins,
+          pos: HB.posLabel(w.pos), avatar: avatarUrl(w.name), rating: HB.toRating(w.weighted ?? w.index), matches: award.matches, games: w.games, wins: w.wins,
           stats: [
             { label: 'שערים ביום', value: w.totals.goals },
             { label: 'בישולים ביום', value: w.totals.assists },
