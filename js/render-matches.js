@@ -109,7 +109,7 @@
         ${p.recommendation ? `<p class="ms-rec"><b>המלצה:</b> ${esc(p.recommendation)}</p>` : ''}
         ${p.spark ? `<p class="ms-spark">${esc(p.spark)}</p>` : ''}
       </article>`).join('')}</div></details>` : ''}
-      <p class="ms-note">${window.HB.coachNote(s.model, 'מתוך נתוני המשחק בלבד')}</p>
+      <p class="ms-note">${window.HB.coachNote(s.model, 'מתוך נתוני המשחק בלבד', s.generatedAt)}</p>
     </section>`;
   }
 

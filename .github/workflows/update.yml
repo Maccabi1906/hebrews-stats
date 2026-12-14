@@ -95,6 +95,11 @@ jobs:
             fi
           fi
 
+      # Gate before publishing: broken code, unreadable data or a rating out of range stops the deploy, and the site
+      # stays on the last good version. The run turns red, so it is noticed.
+      - name: Check the site before publishing
+        run: node scripts/site-check.mjs
+
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       # Publish only the site itself, not the scripts, workflows or package files.

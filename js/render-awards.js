@@ -175,7 +175,7 @@
         ${pointList('aw-plus', 'חוזקות', p.strengths ?? [])}
         ${pointList('aw-minus', 'ביקורת', p.critique ?? [])}
       </article>`).join('')}</div>
-      <p class="aw-small">${window.HB.coachNote(summary.model)}</p>
+      <p class="aw-small">${window.HB.coachNote(summary.model, undefined, summary.generatedAt)}</p>
     </div>`;
   }
 

@@ -25,6 +25,7 @@ CURL_OPTS=(--http2 --compressed -s -m 30
   -H 'sec-ch-ua-platform: "macOS"')
 
 FAILED=0
+OK_FILES=""   # the sources that answered in this run (for data/sync.json)
 
 # Node's fetch has a different network fingerprint than curl; Akamai sometimes lets one through and not the other.
 node_fetch() {
@@ -48,6 +49,7 @@ fetch() {
   fi
   if [[ "$code" == "200" ]] && jq -e . "$tmp" >/dev/null 2>&1; then
     mv "$tmp" "$DIR/$out"
+    OK_FILES="$OK_FILES $out"
     printf 'OK   %-28s HTTP %s via %-4s %6s bytes\n' "$out" "$code" "$via" "$(wc -c <"$DIR/$out" | tr -d ' ')"
   else
     rm -f "$tmp"
@@ -71,10 +73,30 @@ fetch division_settings.json   "settings?$P"
 fetch alltime_leaderboard.json "allTimeLeaderboard?$P"
 fetch current_leaderboard.json "currentSeasonLeaderboard?$P"
 
+# When each source last answered (data/sync.json). A source that failed keeps its old time, so a partial pull does not
+# look like a full one: "fetchedAt" is the oldest time among the sources the pages are built on (matches, members, club).
+NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+SYNC="$DIR/sync.json"
+PREV_FETCHED="$(jq -r '.fetchedAt // empty' "$DIR/hebrews.json" 2>/dev/null || true)"
+[[ -f "$SYNC" ]] && jq -e . "$SYNC" >/dev/null 2>&1 || echo '{}' >"$SYNC"
+ALL_FILES="search_results.json current_season.json club_info.json overall_stats.json members_stats.json members_career.json matches_league.json matches_playoff.json matches_friendly.json playoff_achievements.json division_settings.json alltime_leaderboard.json current_leaderboard.json"
+CORE_FILES="matches_league.json matches_playoff.json members_stats.json overall_stats.json"
+jq -n --slurpfile old "$SYNC" --arg now "$NOW" --arg prev "$PREV_FETCHED" --arg ok "$OK_FILES" --arg all "$ALL_FILES" --arg core "$CORE_FILES" '
+  ($ok | split(" ") | map(select(length > 0))) as $okl
+  | ($old[0].sources // {}) as $o
+  | ([$all | split(" ")[] | {key: ., value: (if (. as $f | $okl | index($f)) != null then $now else ($o[.] // (if $prev == "" then null else $prev end)) end)}] | from_entries) as $src
+  | ([$core | split(" ")[] | $src[.]]) as $c
+  | {checkedAt: $now,
+     fetchedAt: (if ($c | any(. == null)) then (if $prev == "" then $now else $prev end) else ($c | min) end),
+     failed: [$all | split(" ")[] | select(. as $f | ($okl | index($f)) == null)],
+     sources: $src}' >"$SYNC.tmp" && mv "$SYNC.tmp" "$SYNC" || { echo "Failed to write sync.json" >&2; exit 1; }
+FETCHED_AT="$(jq -r '.fetchedAt' "$SYNC")"
+
 # Combine (missing files become null / empty arrays)
 rd() { [[ -f "$DIR/$1" ]] && cat "$DIR/$1" || echo "$2"; }
 jq -n \
-  --arg fetchedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  --arg fetchedAt "$FETCHED_AT" \
+  --slurpfile sync "$SYNC" \
   --arg platform "$PLATFORM" --arg clubId "$CLUB_ID" \
   --argjson info     "$(rd club_info.json null)" \
   --argjson overall  "$(rd overall_stats.json null)" \
@@ -89,7 +111,7 @@ jq -n \
   --argjson search   "$(rd search_results.json '[]')" \
   --argjson current  "$(rd current_season.json '[]')" \
   --argjson curlb    "$(rd current_leaderboard.json '[]')" \
-  '{fetchedAt: $fetchedAt, platform: $platform, clubId: $clubId,
+  '{fetchedAt: $fetchedAt, sync: {checkedAt: $sync[0].checkedAt, failed: $sync[0].failed}, platform: $platform, clubId: $clubId,
     info: $info, overall: $overall, members: $members, career: $career,
     matches: {league: $league, playoff: $playoff, friendly: $friendly},
     playoffAchievements: $playoffAch, divisionSettings: $divisions,

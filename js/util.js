@@ -105,7 +105,11 @@
   const ASSISTANT = { name: 'יואב זיו', avatar: 'assets/assistant.webp' };
   const staffByline = () => `<div class="staff-by">${coachByline()}<p class="coach-by"><img src="${ASSISTANT.avatar}" width="96" height="96" alt="" loading="lazy"><span><b>${ASSISTANT.name}</b> עוזר המאמן</span></p></div>`;
   const staffNote = (model, source) => `נכתב על ידי Claude (${esc(model || '')}) בדמות המאמן ${COACH.name} ובדמות עוזר המאמן ${ASSISTANT.name}, ${source}.`;
-  const coachNote = (model, source = 'מתוך הנתונים בלבד') => `נכתב על ידי Claude (${esc(model || '')}) בדמות המאמן ${COACH.name}, ${source}.`;
+  /* Every saved match was re-rated with rating version 8 on 2026-12-14, and the coach's older texts were not rewritten
+     (owner's choice). A text written before that says so, because a rating it mentions can differ from today's. */
+  const RATING_TEXTS_FROM = Date.parse('2026-12-14T00:00:00Z');
+  const oldRatingNote = (generatedAt) => { const t = Date.parse(generatedAt || ''); return Number.isFinite(t) && t < RATING_TEXTS_FROM ? ' הטקסט נכתב לפני עדכון שיטת הדירוג, ולכן דירוג שמוזכר בו יכול להיות שונה מהדירוג שמוצג היום.' : ''; };
+  const coachNote = (model, source = 'מתוך הנתונים בלבד', generatedAt = '') => `נכתב על ידי Claude (${esc(model || '')}) בדמות המאמן ${COACH.name}, ${source}.${oldRatingNote(generatedAt)}`;
 
   /* Animated football-star avatars made from the players' own photos (Higgsfield). Keyed by gamertag. */
   const AVATARS = { MaccabiTLV1906_: 'punisher', Noam_k_: 'radical', GARZEN1312: 'garzen', MaTzLeMa: 'matzlema', shlomiii1500: 'bigcohen', agatzi: 'agatzi', Nana_Classic: 'ssiner' };

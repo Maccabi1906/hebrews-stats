@@ -276,7 +276,11 @@
     /* The data refreshes every 10 minutes; two hours without a pull means the sync is behind. */
     const stale = Date.now() - fetched > 2 * 3600 * 1000;
     status?.classList.toggle('is-stale', stale);
-    if (statusLabel) statusLabel.textContent = stale ? 'העדכון מתעכב' : 'מחובר';
+    /* A pull where some EA sources did not answer is shown as partial, not as a full sync (the old files stay in use). */
+    const failed = window.HEBREWS_DATA?.sync?.failed || [];
+    status?.classList.toggle('is-stale', stale || failed.length > 0);
+    if (statusLabel) statusLabel.textContent = stale ? 'העדכון מתעכב' : failed.length ? 'עדכון חלקי' : 'מחובר';
+    if (failed.length) sync.title = `${sync.title ? `${sync.title}. ` : ''}במשיכה האחרונה ${failed.length} מקורות של EA לא ענו, ולכן חלק מהנתונים ישנים יותר`;
   }
   tickClock();
   paintSync();
