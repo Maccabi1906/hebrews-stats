@@ -1,0 +1,38 @@
+/* "התקנה כאפליקציה": the button in the top bar and in the phone's "עוד" sheet, and the steps dialog (js/ix-install.js). */
+.ix-install {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 34px; padding: 0 12px;
+  border: 1px solid rgba(34, 211, 238, 0.45); border-radius: 999px; background: rgba(34, 211, 238, 0.08);
+  color: var(--ix-cyan-2, var(--ix-cyan)); font: inherit; font-size: var(--ix-fs-sm); font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.ix-install[hidden], [data-ix-install-row][hidden] { display: none !important; }
+.ix-install svg { inline-size: 16px; block-size: 16px; }
+.ix-install:hover { background: rgba(34, 211, 238, 0.16); }
+.ix-install:focus-visible, .ixa__ok:focus-visible { outline: 2px solid var(--ix-cyan); outline-offset: 2px; }
+button.ix-sheet__item { inline-size: 100%; font: inherit; font-weight: 500; cursor: pointer; text-align: start; }
+
+.ixa {
+  inline-size: min(420px, calc(100vw - 24px)); max-block-size: calc(100dvh - 24px); padding: 20px; overflow: auto;
+  border: 1px solid var(--ix-line-2); border-radius: var(--ix-radius, 16px); background: var(--ix-surface, #12151a); color: var(--ix-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.ixa::backdrop { background: var(--ix-scrim, rgba(0, 0, 0, 0.6)); }
+.ixa__head { display: flex; align-items: center; gap: 14px; margin-block-end: 16px; }
+.ixa__head img { border-radius: 12px; border: 1px solid var(--ix-line-2); flex: none; }
+.ixa__head h2 { margin: 0 0 2px; font-size: var(--ix-fs-lg); }
+.ixa__head p { margin: 0; color: var(--ix-text-2); font-size: var(--ix-fs-sm); }
+.ixa__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ixa__steps li {
+  display: grid; grid-template-columns: 24px 40px minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--ix-line); border-radius: var(--ix-radius-sm, 10px); background: var(--ix-surface-2);
+}
+.ixa__n { font-weight: 800; color: var(--ix-lime); font-variant-numeric: tabular-nums; text-align: center; }
+.ixa__ic { display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 10px; background: var(--ix-surface-3); color: var(--ix-cyan); }
+.ixa__ic svg { inline-size: 22px; block-size: 22px; }
+.ixa__ic img { border-radius: 7px; }
+.ixa__steps b { display: block; font-size: var(--ix-fs-md); }
+.ixa__steps small { display: block; color: var(--ix-text-2); font-size: var(--ix-fs-sm); line-height: 1.45; }
+.ixa__note { margin: 12px 0 0; color: var(--ix-text-3); font-size: var(--ix-fs-sm); line-height: 1.5; }
+.ixa__ok {
+  display: block; inline-size: 100%; min-block-size: 46px; margin-block-start: 14px; border: 0; border-radius: var(--ix-radius-sm, 10px);
+  background: var(--ix-lime); color: #0a0c0f; font: inherit; font-weight: 700; cursor: pointer;
+}

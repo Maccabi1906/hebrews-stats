@@ -33,6 +33,13 @@
   <link rel="stylesheet" href="css/ix-records.css">
   <link rel="stylesheet" href="css/ix-coach.css">
   <link rel="stylesheet" href="css/ix-whatsnew.css">
+  <link rel="stylesheet" href="css/ix-install.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/app/icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Hebrews">
   <link rel="icon" href="https://eafc24.content.easports.com/fifa/fltOnlineAssets/24B23FDE-7835-41C2-87A2-F453DFDB2E82/2024/fcweb/crests/256x256/l99090705.png">
 </head>
 <body class="ix-body">
@@ -45,6 +52,7 @@
         <span class="ix-brand__name" lang="en">HEBREWS <span>/</span> INTELLIGENCE</span>
       </a>
       <span class="ix-top__spacer"></span>
+      <button class="ix-install" type="button" data-ix-install hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v6M9.5 11.5l2.5 2.5 2.5-2.5M10.5 18h3"/></svg>התקנה כאפליקציה</button>
       <div class="ix-top__meta">
         <span class="ix-status" id="ix-status">
           <span class="ix-status__dot" aria-hidden="true"></span>
@@ -273,6 +281,7 @@
         <li><a class="ix-sheet__item" href="#daily" data-ix-go="daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/><path d="M7.5 13h5M7.5 16.2h8"/></svg><span>הסיכום היומי</span></a></li>
         <li><a class="ix-sheet__item" href="#personal-records" data-ix-go="personal-records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="9" r="5"/><path d="M12 6.6l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/><path d="M8.6 12.7L7 20l5-2.4 5 2.4-1.6-7.3"/></svg><span>שיאים</span></a></li>
         <li><a class="ix-sheet__item" href="#standings" data-ix-go="standings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15"/></svg><span>מיקום וטבלאות</span></a></li>
+        <li data-ix-install-row hidden><button class="ix-sheet__item" type="button" data-ix-install hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v6M9.5 11.5l2.5 2.5 2.5-2.5M10.5 18h3"/></svg>התקנה כאפליקציה</button></li>
     </ul>
     <button class="ix-sheet__close" type="button" data-ix-sheet-close>סגירה</button>
   </dialog>
@@ -312,5 +321,6 @@
   <script src="js/ix-records.js"></script>
   <script src="js/ix-coach.js"></script>
   <script src="js/ix-whatsnew.js"></script>
+  <script src="js/ix-install.js"></script>
 </body>
 </html>

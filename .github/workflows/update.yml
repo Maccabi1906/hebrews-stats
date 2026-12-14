@@ -101,7 +101,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -R index.html styles.css .nojekyll js css vendor data assets _site/
+          cp -R index.html manifest.webmanifest styles.css .nojekyll js css vendor data assets _site/
           # The staff meeting is internal (owner's rule): the coaches keep it, the published site does not.
           node -e "const f='_site/data/summaries.json',fs=require('fs'),s=JSON.parse(fs.readFileSync(f,'utf8'));delete s.staff;fs.writeFileSync(f,JSON.stringify(s,null,2)+'\\n')"
           # Phones keep files for 10 minutes; a version on every script and style URL makes each deploy load fresh.
