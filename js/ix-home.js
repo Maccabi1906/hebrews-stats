@@ -83,16 +83,14 @@
       </div>
       <div class="ix-widget__body"></div>
     </section>`;
+  /* Under the landing screen (js/ix-landing.js) only what it does not show (owner, 2026-12-14: no repeats).
+     The club strip, team status, trend, coach insight, recent matches and day standout are on the landing,
+     in "משחקים", "הסיכום היומי" and "מצטיינים"; their render functions stay for reference. */
   function skeleton() {
     return `<div class="ixh__wrap wrap"><div class="ixh__grid">
-      <section class="ixh-hero" aria-labelledby="ixh-club"></section>
       ${card('intel', 'תמונת מצב מקצועית', 'PERFORMANCE INTELLIGENCE')}
-      ${card('trend', 'מגמת ביצועים', 'PERFORMANCE TREND', 'tools')}
-      ${card('insight', 'תובנת המאמן', 'AI COACH INSIGHT')}
-      ${card('feed', 'משחקים אחרונים', 'LIVE MATCH FEED')}
       ${card('players', 'ביצועי שחקנים', 'PLAYER PERFORMANCE', 'tools')}
       ${card('alerts', 'חריגים', 'ANOMALIES')}
-      ${card('standout', 'מצטיין היום', 'STANDOUT')}
     </div></div>`;
   }
 
@@ -318,7 +316,8 @@
     const b = body('intel');
     if (!b) return;
     if (!X) { b.innerHTML = '<p class="ixi__empty">לא הצלחנו לבנות את תמונת המצב.</p>'; return; }
-    const cards = X.items.map((it) => {
+    /* strength and weakness are on the landing (coach insights, with these numbers): only the player trend and the tactical trend here */
+    const cards = X.items.filter((it) => it.kind !== 'strength' && it.kind !== 'weakness').map((it) => {
       const meta = INTEL_META[it.kind];
       const inner = it.kind === 'tactical' ? intelTacticalCard(it) : (it.kind === 'improving' || it.kind === 'attention') ? intelPlayerCard(it, it.kind) : intelTeamCard(it);
       return `<article class="ixi ${meta.cls}${it.empty ? ' is-empty' : ''}" data-intel="${esc(it.kind)}">
@@ -328,7 +327,7 @@
     }).join('');
     const behind = X.loaded && X.known !== null && X.known < X.stored ? ` זיכרון הקבוצה מכיר ${X.known} משחקים ושמורים ${X.stored}: הוא מתעדכן בסיכום הבא של המאמן.` : '';
     b.innerHTML = `<div class="ixi-grid">${cards}</div>
-      <p class="ix-widget__foot ixi-foot">החוזקה והחולשה הן המילים של המאמן בפרופיל האחרון שלו, והמספרים שלידן מזיכרון הקבוצה, שמחושב בקוד. השחקנים: הדירוג שלנו בגרסה הנוכחית, רק באותה עמדה ורק לשחקנים ששיחקו ב-10 המשחקים האחרונים, עם 5 משחקים אחרונים ולפחות 3 לפניהם.${X.caution ? ` ${esc(X.caution)}` : ''}${esc(behind)}</p>`;
+      <p class="ix-widget__foot ixi-foot">השחקנים: הדירוג שלנו בגרסה הנוכחית, רק באותה עמדה ורק לשחקנים ששיחקו ב-10 המשחקים האחרונים, עם 5 משחקים אחרונים ולפחות 3 לפניהם.${X.caution ? ` ${esc(X.caution)}` : ''}${esc(behind)}</p>`;
     setMeta('intel', X.loaded ? 'מהנתונים ומהמסקנות של המאמן' : 'זיכרון הקבוצה לא נטען');
   }
   /* ---------------- trend (ECharts) ---------------- */
@@ -1037,7 +1036,7 @@
       if (state === 'idle' && shouldRun()) load();
     }
     function load() {
-      const host = $('.ixh-crest', root);
+      const host = document.querySelector('#ix-landing .ixh-crest') || $('.ixh-crest', root);
       if (!host) return;
       if (!allowed()) { state = 'off'; return; }
       state = 'loading';
@@ -1056,7 +1055,7 @@
         });
     }
     function init() {
-      const host = $('.ixh-crest', root);
+      const host = document.querySelector('#ix-landing .ixh-crest') || $('.ixh-crest', root);
       if (!host) return;
       if ('IntersectionObserver' in window) {
         new IntersectionObserver((entries) => {
@@ -1085,10 +1084,11 @@
     if (!I || I.empty) { root.textContent = 'אין נתונים להצגה.'; return; }
     root.innerHTML = skeleton();
     watchImages();
-    [renderHero, renderTrend, renderFeed, renderInsight, renderPlayers, renderAlerts, renderStandout].forEach((fn) => {
+    [renderPlayers, renderAlerts].forEach((fn) => {
       try { fn(); } catch (err) { if (window.console) console.warn(`ix-home: ${fn.name} failed`, err); }
     });
-    Crest.init();
+    /* the 3D crest lives in the landing hero, which renders right after this script */
+    requestAnimationFrame(() => Crest.init());
     /* The intelligence layer waits for the team and coach memory (data/*.json); without them it shows what it can. */
     const ib = body('intel');
     if (ib) ib.innerHTML = '<p class="ixi__empty">טוען את זיכרון הקבוצה…</p>';

@@ -89,12 +89,13 @@
     return `<section class="ixl-hero" aria-label="The Hebrews">
       <div class="ixl-hero__bg" aria-hidden="true"></div>
       <div class="ixl-hero__brand">
-        <img class="ixl-hero__crest" src="assets/crest.webp" width="120" height="120" alt="סמל המועדון">
+        <div class="ixh-crest ixl-hero__crest3d"><img class="ixh-crest__img" src="assets/crest.webp" width="256" height="256" alt="סמל המועדון" decoding="async"></div>
         <div>
           <p class="ixl-hero__kicker" lang="en">HEBREWS / INTELLIGENCE</p>
           <h2 class="ixl-hero__name" lang="en">The Hebrews</h2>
           <p class="ixl-hero__sub">${esc(M.club.division)} · עונה ${season} · ${M.counts.competitive} משחקי ליגה ופלייאוף שמורים</p>
           <p class="ixl-hero__chips"><span class="ixl-chip"><i class="ixl-dot" aria-hidden="true"></i>מתעדכן אוטומטית</span>${M.fetchedText ? `<span class="ixl-chip">עדכון אחרון ${esc(M.fetchedText)}</span>` : ''}</p>
+          ${Number.isFinite(M.club.games) ? `<p class="ixl-hero__career">בקריירה במועדון (נתוני EA): ${esc(HB().fmt(M.club.wins))} ניצחונות · ${esc(HB().fmt(M.club.ties))} תיקו · ${esc(HB().fmt(M.club.losses))} הפסדים · ${esc(HB().fmt(M.club.games))} משחקים</p>` : ''}
         </div>
       </div>
       <div class="ixl-hero__squad" aria-label="הסגל">
@@ -143,15 +144,15 @@
     const days = (window.HEBREWS_SUMMARIES || {}).days || {};
     const dayKey = Object.keys(days).sort().pop();
     const fix = dayKey ? days[dayKey].fix : '';
-    const row = (cls, ic, title, text, src) => `<li class="ixl-ins is-${cls}">
+    const row = (cls, ic, title, text, src, kind = '') => `<li class="ixl-ins is-${cls}"${kind ? ` data-kind="${kind}"` : ''}>
       <span class="ixl-ins__ic">${icon(ic)}</span>
       <div><p class="ixl-ins__t">${title}</p><p class="ixl-ins__x">${text ? esc(text) : 'אין עדיין קריאה כזו מהמאמן.'}</p>${src ? `<p class="ixl-ins__s">${esc(src)}</p>` : ''}</div></li>`;
     const profSrc = M.profile ? `פרופיל המאמן · אחרי ${M.profile.matches} משחקים` : '';
     return `<section class="ixl-card ixl-insights" aria-labelledby="ixl-ins-h">
       <header class="ixl-card__h"><h3 id="ixl-ins-h">${icon(IC.bulb)} תובנות המאמן</h3><a class="ixl-more" href="#coach">לדברי המאמן ${icon(IC.arrow)}</a></header>
       <ul>
-        ${row('good', IC.up, 'חוזקה מרכזית', id && id.strengths && id.strengths[0], profSrc)}
-        ${row('warn', IC.warn, 'נקודת תשומת לב', id && id.weaknesses && id.weaknesses[0], profSrc)}
+        ${row('good', IC.up, 'חוזקה מרכזית', id && id.strengths && id.strengths[0], profSrc, 'strength')}
+        ${row('warn', IC.warn, 'נקודת תשומת לב', id && id.weaknesses && id.weaknesses[0], profSrc, 'weakness')}
         ${row('tip', IC.bulb, 'המלצה', fix, dayKey ? `לתקן · סיכום היום, ${HB().formatDate(Date.parse(`${dayKey}T12:00:00Z`) / 1000).split(',')[0]}` : '')}
       </ul>
       <p class="ixl-byline">${esc(M.coach.byline)}</p>
@@ -326,7 +327,7 @@
       <div class="ixl-grid ixl-grid--a">${trendCard()}${insights(X)}<section class="ixl-card ixl-pitchcard" aria-labelledby="ixl-pitch-h" id="ixl-pitch">${pitch(X)}</section></div>
       <div class="ixl-grid ixl-grid--b">${standouts(X)}${place(X)}</div>
       <div class="ixl-grid ixl-grid--c">${recent()}${meter(X)}</div>
-      <h2 class="ixl-full">הניתוח המלא</h2>`;
+      <h2 class="ixl-full">ניתוח מעמיק</h2>`;
     root.addEventListener('click', (e) => {
       const r = e.target.closest('[data-range]');
       if (r) { range = r.dataset.range; root.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-selected', String(b === r))); drawTrend(); return; }
@@ -334,6 +335,26 @@
       if (p) { pitchMode = p.dataset.pitch; document.getElementById('ixl-pitch').innerHTML = pitch(X); }
     });
     requestAnimationFrame(drawTrend);
+    evidence();
+  }
+
+  /* The numbers behind the coach's strength and weakness, from the team memory (moved here from the deeper analysis so they are not shown twice). */
+  function evidence() {
+    const D = window.IXHomeData;
+    if (!D.loadMemory || !D.intel) return;
+    D.loadMemory().then((mem) => {
+      const I = D.intel(M, mem);
+      (I && I.items || []).forEach((it) => {
+        const li = root.querySelector(`.ixl-ins[data-kind="${it.kind}"]`);
+        const ev = it.evidence;
+        if (!li || !ev || it.empty) return;
+        const f = (v) => (Math.round(v * 10) / 10).toString();
+        const p = document.createElement('p');
+        p.className = 'ixl-ins__ev';
+        p.textContent = `${ev.label}${ev.perMatch ? ', בממוצע למשחק' : ', בממוצע'}: ${f(ev.wins)}${ev.unit || ''} בניצחונות, ${f(ev.losses)}${ev.unit || ''} בהפסדים.`;
+        li.querySelector('.ixl-ins__x').after(p);
+      });
+    }).catch(() => {});
   }
 
   function init() {

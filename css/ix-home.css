@@ -26,11 +26,8 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-areas:
-    "hero hero hero hero hero hero hero hero hero hero hero hero"
     "intel intel intel intel intel intel intel intel intel intel intel intel"
-    "trend trend trend trend trend trend trend trend insight insight insight insight"
-    "feed feed feed feed feed players players players players players players players"
-    "alerts alerts alerts alerts alerts alerts alerts standout standout standout standout standout";
+    "players players players players players players players alerts alerts alerts alerts alerts";
   gap: var(--ix-gap);
   align-content: start;
   min-inline-size: 0;
@@ -48,18 +45,15 @@
   .ixh__grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-areas:
-      "hero hero hero hero hero hero"
       "intel intel intel intel intel intel"
-      "trend trend trend trend trend trend"
-      "insight insight insight feed feed feed"
       "players players players players players players"
-      "alerts alerts alerts standout standout standout";
+      "alerts alerts alerts alerts alerts alerts";
   }
 }
 @container ixh (max-width: 720px) {
   .ixh__grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "hero" "intel" "insight" "trend" "feed" "players" "standout" "alerts";
+    grid-template-areas: "intel" "players" "alerts";
   }
 }
 
@@ -737,7 +731,7 @@
 
 /* ---------- intelligence layer ("תמונת מצב מקצועית") ---------- */
 .ixh .ix-widget[data-widget="intel"] > .ix-widget__body { padding: 12px; }
-.ixi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; min-inline-size: 0; }
+.ixi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-inline-size: 0; }
 .ixi {
   --ixi-accent: var(--ix-cyan);
   position: relative; min-inline-size: 0; display: flex; flex-direction: column; gap: 10px;
@@ -811,10 +805,6 @@
   .ixi:hover { border-color: var(--ix-line-3); border-block-start-color: var(--ixi-accent); transform: translateY(-1px); }
   .ixi__link:hover span { transform: translateX(-3px); }
   .ixi-who:hover .ixi-who__name { color: var(--ix-cyan-2); }
-}
-@container ixh (max-width: 1300px) {
-  .ixi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .ixi-grid > .ixi, .ixi-grid > .ixi:nth-child(n + 4) { grid-column: span 3; }
 }
 @container ixh (max-width: 820px) {
   .ixi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
