@@ -568,9 +568,13 @@ export function reviewChecks(data, body) {
     if (shots > 0 && on >= shots && /זווית|בעיטה (טובה|נקייה) יותר|תבחר (את ה)?בעיט|בחירת הבעיט/.test((p.critique || []).concat(p.recommendation || []).join(' '))) out.push(`אצל ${p.name} יש ביקורת על בחירת הבעיטה, אבל כל הבעיטות שלו היו למסגרת`);
     const prev = mine['זיכרון המאמן עליו']?.['המשחק הקודם שלו בעמדה הזו (המקור היחיד ל"בפעם שעברה")'];
     const prevNums = new Set(prev ? Object.values(prev).map(String) : []);
+    /* The sentence also names this match ("מ-13 איבודים ל-6 היום"): his own numbers of this match are allowed next to the previous ones.
+       Before, any digit of the current match failed the check, which was the main cause of rewrites. */
+    const { 'זיכרון המאמן עליו': _memory, ...current } = mine;
+    const nowNums = new Set(JSON.stringify(current).match(/\d+(?:\.\d+)?/g) || []);
     text.split(/[.!?]/).filter((t) => /בפעם שעברה|במשחק הקודם|בפעם הקודמת/.test(t)).forEach((t) => {
       const nums = t.match(/\d+(?:\.\d+)?/g) || [];
-      if (!prev || nums.some((n) => !prevNums.has(n))) out.push(`אצל ${p.name} יש השוואה למשחק הקודם עם מספר שלא מופיע ב"המשחק הקודם שלו בעמדה הזו"`);
+      if (!prev || nums.some((n) => !prevNums.has(n) && !nowNums.has(n))) out.push(`אצל ${p.name} יש השוואה למשחק הקודם עם מספר שלא מופיע ב"המשחק הקודם שלו בעמדה הזו"`);
     });
     const recs = mine['זיכרון המאמן עליו']?.['ההמלצות האחרונות שנתתי לו בעמדה הזו (לא לחזור עליהן)'] || [];
     if (p.recommendation && recs.some((r) => overlap(r, p.recommendation) >= 0.6)) out.push(`אצל ${p.name} ההמלצה כמעט זהה להמלצה שכבר נתת לו לאחרונה. תן המלצה אחרת, ספציפית למשחק הזה`);

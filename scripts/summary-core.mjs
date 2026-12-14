@@ -3,6 +3,7 @@
  * calling Claude (subscription CLI or API key), counting tokens against the weekly cap, and the summaries store.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import Anthropic from '@anthropic-ai/sdk';
@@ -30,6 +31,12 @@ function subscriptionEnv() {
   return rest;
 }
 
+/* The CLI adds the CLAUDE.md of the folder it runs in to every call. Inside the repo that was the whole project rule book
+   (about 32,000 tokens, more than half of each call) that the coach has no use for: his rules are in the system prompt.
+   So it runs in an empty folder. */
+let emptyDir = null;
+const cliDir = () => { emptyDir = emptyDir || fs.mkdtempSync(path.join(os.tmpdir(), 'coach-')); return emptyDir; };
+
 /* Claude Code in print mode, signed in with the subscription token. No tools, one turn, schema-checked JSON. */
 function callSubscription({ model, effort, system, schema, prompt }) {
   /* The CLI's validator doesn't know zod's draft 2020-12 meta-schema URL; the schema itself is plain. */
@@ -37,7 +44,7 @@ function callSubscription({ model, effort, system, schema, prompt }) {
   const run = spawnSync('claude', [
     '-p', '--model', model, '--effort', effort, '--output-format', 'json', '--tools', '', '--no-session-persistence',
     '--system-prompt', system, '--json-schema', JSON.stringify(plain),
-  ], { input: prompt, env: subscriptionEnv(), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: 8 * 60 * 1000 });
+  ], { input: prompt, cwd: cliDir(), env: subscriptionEnv(), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: 8 * 60 * 1000 });
   if (run.error) throw new Error(`Could not run the claude CLI: ${run.error.message}`);
   let out;
   try {

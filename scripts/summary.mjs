@@ -172,7 +172,11 @@ async function main() {
   /* The day's and the week's standout each get a warm write-up, rewritten when a match joins the period or the winner changes. */
   const awards = HB.buildAwards(matches);
   /* The week's write-up only for a finished week (owner, 2026-12-14): the running week has a leader, not a standout. */
-  const standoutTodo = [['day', awards.days[0]], ['week', awards.weeks.find((w) => w.done)]]
+  /* The day's write-up is written once, when the day is over (owner, 2026-12-14; it was rewritten with every match of the day,
+     17 calls on a 17-match day), and again only if a late match joins the day or the winner changes. */
+  const nowS = Math.floor(Date.now() / 1000);
+  const dayIsOver = (d) => dayOver(d.key, Math.max(...matches.filter((m) => HB.dayOf(m) === d.key).map((m) => m.timestamp)), nowS);
+  const standoutTodo = [...awards.days.slice(0, 2).filter(dayIsOver).map((d) => ['day', d]), ['week', awards.weeks.find((w) => w.done)]]
     .filter(([, period]) => period?.winner)
     .map(([kind, period]) => ({ kind, period, id: `${kind}:${period.key}` }))
     .filter(({ kind, id, period }) => {
@@ -182,14 +186,13 @@ async function main() {
       const sameWinner = cur && (cur.winner === period.winner.name || cur.winner === withDisplayNames(period.winner.name));
       if (redo || redoLast || !cur || !sameWinner) return true;
       if (cur.matches === period.matches) return false;
-      /* A day is rewritten with every new match (its numbers must match the card). A week is rewritten at most once per gaming day. */
+      /* A finished day is rewritten only when a late match joined it. A week is rewritten at most once per gaming day. */
       const dayOf = (ms) => HB.gamingDay(Math.floor(ms / 1000));
       return kind === 'day' || dayOf(Date.parse(cur.generatedAt)) !== dayOf(Date.now());
     });
 
   /* The coach's day summary, once the day is over (day-over.mjs: no match for 3 hours, or past midnight with none for half an hour).
      Written for the newest finished days that have none, or again if a late match joined the day. */
-  const nowS = Math.floor(Date.now() / 1000);
   const dayTodo = awards.days.slice(0, 3).filter((d) => {
     const games = matches.filter((m) => HB.dayOf(m) === d.key);
     const over = dayOver(d.key, Math.max(...games.map((m) => m.timestamp)), nowS);
