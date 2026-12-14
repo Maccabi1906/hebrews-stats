@@ -30,7 +30,7 @@ import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
 import { positionCompare, partnerships, pairChecks } from './position-compare.mjs';
 import { goalMenu, goalCheck, measureNow } from './period-goals.mjs';
-import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey } from './summary-core.mjs';
+import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
 const EFFORT = 'high'; /* more thinking before writing: better Hebrew and fewer slips, at a few more Haiku tokens */
@@ -177,7 +177,10 @@ async function main() {
     .map(([kind, period]) => ({ kind, period, id: `${kind}:${period.key}` }))
     .filter(({ kind, id, period }) => {
       const cur = store.standouts?.[id];
-      if (redo || redoLast || !cur || cur.winner !== period.winner.name) return true;
+      /* The store keeps the FIFA name (writeStore runs withDisplayNames on every field but `name`), the awards the gamertag:
+         compare both, or every run rewrote the day and week standout texts for nothing. */
+      const sameWinner = cur && (cur.winner === period.winner.name || cur.winner === withDisplayNames(period.winner.name));
+      if (redo || redoLast || !cur || !sameWinner) return true;
       if (cur.matches === period.matches) return false;
       /* A day is rewritten with every new match (its numbers must match the card). A week is rewritten at most once per gaming day. */
       const dayOf = (ms) => HB.gamingDay(Math.floor(ms / 1000));
