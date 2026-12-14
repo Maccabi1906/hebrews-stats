@@ -216,3 +216,38 @@
 .ixr-trow > .ixr-match--line, .ixr-trow__match, .ixr-trow__shared { grid-column: 1 / -1; font-size: .76rem; color: var(--ix-text-3); display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; }
 .ixr-trow__shared { color: var(--ix-cyan-2); }
 .ixr-trow__k small { display: block; font-size: .72rem; font-weight: 400; color: var(--ix-text-3); }
+
+/* ---------- tabs: records / each player / team (owner, 2026-12-14: no scrolling to the bottom) ---------- */
+.ixr-tabs {
+  position: sticky; inset-block-start: calc(var(--ix-top-h, 0px) + 6px); z-index: 3;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; margin-block-end: 18px;
+  border: 1px solid var(--ix-line-2); border-radius: var(--ix-radius, 14px);
+  background: color-mix(in oklab, var(--ix-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.ixr-tab {
+  font: inherit; font-size: var(--ix-fs-sm); font-weight: 600; line-height: 1.25;
+  min-block-size: 44px; padding: 6px 8px; border: 0; border-radius: calc(var(--ix-radius, 14px) - 4px);
+  background: transparent; color: var(--ix-text-2); cursor: pointer;
+}
+.ixr-tab:hover { color: var(--ix-text); }
+.ixr-tab[aria-selected="true"] {
+  background: color-mix(in oklab, var(--ix-cyan) 16%, transparent); color: var(--ix-text);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ix-cyan) 55%, transparent);
+}
+.ixr-panel[hidden] { display: none; }
+
+/* ---------- player picker: one player's card at a time ---------- */
+.ixr-pchips { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 14px; }
+.ixr-pchip {
+  font: inherit; font-size: var(--ix-fs-sm); display: inline-flex; align-items: center; gap: 8px;
+  min-block-size: 44px; padding: 4px 12px 4px 6px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--ix-line-2); background: var(--ix-surface, transparent); color: var(--ix-text-2);
+}
+.ixr-pchip > span { display: flex; flex-direction: column; line-height: 1.15; text-align: start; }
+.ixr-pchip__n { font-size: 11px; color: var(--ix-lime, #a3e635); }
+.ixr-pchip[aria-pressed="true"] { color: var(--ix-text); border-color: var(--ix-cyan); box-shadow: 0 0 0 1px var(--ix-cyan); }
+.ixr-av--xs { inline-size: 32px; block-size: 32px; }
+.ixr-pone { max-inline-size: 760px; }
+.ixr-pcard[hidden] { display: none; }

@@ -46,7 +46,6 @@
     { key: 'beats', title: 'דריבל מוצלח על שחקן', code: 'PLAYERS BEATEN', unit: (n) => plural(n, 'דריבל מוצלח על שחקן', 'דריבלים מוצלחים על שחקן') },
     { key: 'dribbles', title: 'דריבלים מוצלחים', code: 'DRIBBLES', unit: (n) => plural(n, 'דריבל', 'דריבלים') },
     { key: 'ourRating', title: 'הדירוג שלנו', code: 'OUR RATING', unit: () => 'מתוך 10', comp: true, decimal: true, note: 'הדירוג שלנו מ-1 עד 10, רק במשחקי ליגה ופלייאוף. משחקי ידידות לא מדורגים.' },
-    { key: 'eaRating', title: 'ציון EA', code: 'EA MATCH RATING', unit: () => 'מתוך 10 (EA)', decimal: true, note: 'הציון ש-EA נותנת בסוף המשחק. הוא של EA ולא נכנס לדירוג שלנו.' },
   ];
 
   /* ---------- data ---------- */
@@ -63,9 +62,8 @@
       return {
         tag: p.name, match: m,
         values: {
-          ...Object.fromEntries(CATS.filter((c) => !c.comp && c.key !== 'eaRating').map((c) => [c.key, p[c.key] || 0])),
+          ...Object.fromEntries(CATS.filter((c) => !c.comp).map((c) => [c.key, p[c.key] || 0])),
           ourRating: rated ? HB.toRating(HB.performanceIndex(p, m).score) : null,
-          eaRating: p.rating || null,
         },
       };
     }));
@@ -181,7 +179,7 @@
     const runRows = streaks.map(([title, r, unit]) => ({ title, value: fmt(r.n), unit, extra: span(r) }));
     if (comp.length) runRows.push({ title: 'משחקים בלי ספיגה', value: fmt(clean), unit: `מתוך ${fmt(comp.length)} משחקים`, extra: '' });
     return `<section class="ixr-block" aria-labelledby="ixr-team-h">
-        <h2 class="ixr-block__title" id="ixr-team-h">שיאי הקבוצה</h2>
+        <h2 class="ixr-sr" id="ixr-team-h">שיאי הקבוצה</h2>
         <article class="ixr-card ixr-teamcard" style="--i:${start}">
           <h3 class="ixr-teamcard__h">במשחק אחד <small>סך הקבוצה, מכל המשחקים השמורים</small></h3>
           <ul class="ixr-trows">${rows.map(row).join('')}</ul>
@@ -191,7 +189,7 @@
   }
 
   /* ---------- each player's own bests ---------- */
-  const SHORT = { goals: 'שערים', assists: 'בישולים', secondAssists: 'בישולים שניים', throughBalls: 'כדורי עומק', interceptions: 'חטיפות', tacklesmade: 'תיקולים', possessionWon: 'זכיות בכדור', shotsOn: 'בעיטות למסגרת', passesmade: 'מסירות מוצלחות', beats: 'דריבל מוצלח על שחקן', dribbles: 'דריבלים', ourRating: 'הדירוג שלנו (שיא במשחק)', eaRating: 'ציון EA (של EA, לא בדירוג שלנו)' };
+  const SHORT = { goals: 'שערים', assists: 'בישולים', secondAssists: 'בישולים שניים', throughBalls: 'כדורי עומק', interceptions: 'חטיפות', tacklesmade: 'תיקולים', possessionWon: 'זכיות בכדור', shotsOn: 'בעיטות למסגרת', passesmade: 'מסירות מוצלחות', beats: 'דריבל מוצלח על שחקן', dribbles: 'דריבלים', ourRating: 'הדירוג שלנו (שיא במשחק)' };
   function playerBests(start, cats) {
     const records = Object.fromEntries(cats.map((c) => [c.key, ranked(c)[0]?.value ?? null]));
     // the same number as the squad card: our rating over the player's league and playoff games
@@ -199,6 +197,7 @@
     const byTag = new Map();
     rows.forEach((r) => byTag.set(r.tag, [...(byTag.get(r.tag) || []), r]));
     const players = [...byTag.entries()].sort((a, b) => b[1].length - a[1].length || name(a[0]).localeCompare(name(b[0])));
+    const chips = [];
     const cardsHtml = players.map(([tag, list], idx) => {
       const held = [];
       const cells = cats.map((c) => {
@@ -207,20 +206,21 @@
         const label = `<span class="ixr-cell__k">${esc(SHORT[c.key])}</span>`;
         if (!own) {
           const none = c.comp && !list.some((r) => r.values.ourRating !== null) ? 'לא שיחק ליגה או פלייאוף' : 'אין עדיין';
-          return `<li class="ixr-cell is-empty${c.key === 'eaRating' ? ' ixr-cell--wide' : ''}">${label}<span class="ixr-cell__v">0</span><span class="ixr-sr">${esc(none)}</span></li>`;
+          return `<li class="ixr-cell is-empty${c.key === 'ourRating' ? ' ixr-cell--wide' : ''}">${label}<span class="ixr-cell__v">0</span><span class="ixr-sr">${esc(none)}</span></li>`;
         }
         const v = own.values[c.key];
         const isRecord = v === records[c.key];
         if (isRecord) held.push(c.title);
         const m = own.match;
-        return `<li class="ixr-cell${isRecord ? ' is-record' : ''}${c.key === 'eaRating' ? ' ixr-cell--wide' : ''}"><a href="#match-${esc(m.id)}" data-open-match="${esc(m.id)}" aria-label="${esc(`${c.title}: ${valueText(c, v)} ${c.unit(v)}, מול ${m.opponent.name}, ${dateText(m.timestamp)}${isRecord ? ', שיא הקבוצה' : ''}`)}" title="${esc(`מול ${m.opponent.name} · ${dateText(m.timestamp)}`)}">${label}<span class="ixr-cell__v ixr-num">${esc(valueText(c, v))}</span></a></li>`;
+        return `<li class="ixr-cell${isRecord ? ' is-record' : ''}${c.key === 'ourRating' ? ' ixr-cell--wide' : ''}"><a href="#match-${esc(m.id)}" data-open-match="${esc(m.id)}" aria-label="${esc(`${c.title}: ${valueText(c, v)} ${c.unit(v)}, מול ${m.opponent.name}, ${dateText(m.timestamp)}${isRecord ? ', שיא הקבוצה' : ''}`)}" title="${esc(`מול ${m.opponent.name} · ${dateText(m.timestamp)}`)}">${label}<span class="ixr-cell__v ixr-num">${esc(valueText(c, v))}</span></a></li>`;
       }).join('');
       const games = list.length;
       const ratedRows = list.filter((r) => r.values.ourRating !== null);
       const rated = ratedRows.length;
       const ours = ourByTag.get(tag);
       const avg = ours ? HB.toRating(ours.index) : null;
-      return `<article class="ixr-pcard" style="--i:${start + idx}" aria-labelledby="ixr-p-${idx}">
+      chips.push(`<button type="button" class="ixr-pchip" data-ixr-player="${idx}" aria-pressed="${idx === 0}">${avatar(tag, 'ixr-av ixr-av--xs')}<span><bdi>${esc(name(tag))}</bdi>${held.length ? `<small class="ixr-pchip__n">${fmt(held.length)} ${plural(held.length, 'שיא', 'שיאים')}</small>` : ''}</span></button>`);
+      return `<article class="ixr-pcard" data-ixr-pcard="${idx}" aria-labelledby="ixr-p-${idx}"${idx === 0 ? '' : ' hidden'}>
         <header class="ixr-pcard__head">
           ${avatar(tag, 'ixr-av ixr-av--sm')}
           <div class="ixr-pcard__who">
@@ -234,9 +234,10 @@
       </article>`;
     }).join('');
     return `<section class="ixr-block" aria-labelledby="ixr-players-h">
-      <h2 class="ixr-block__title" id="ixr-players-h">השיא של כל שחקן</h2>
-      <p class="ixr-block__sub">המשחק הכי טוב של כל שחקן בכל נתון. המספר הוא כמות במשחק אחד (בדירוג ובציון EA: מתוך 10). מסומן בירוק: שיא הקבוצה. לחיצה על מספר פותחת את המשחק.</p>
-      <div class="ixr-grid ixr-grid--players">${cardsHtml}</div>
+      <h2 class="ixr-sr" id="ixr-players-h">השיא של כל שחקן</h2>
+      <p class="ixr-block__sub">המשחק הכי טוב של כל שחקן בכל נתון. המספר הוא כמות במשחק אחד (בדירוג: מתוך 10). מסומן בירוק: שיא הקבוצה. לחיצה על מספר פותחת את המשחק.</p>
+      <div class="ixr-pchips" role="group" aria-label="בחירת שחקן">${chips.join('')}</div>
+      <div class="ixr-pone">${cardsHtml}</div>
     </section>`;
   }
 
@@ -244,18 +245,53 @@
   function render() {
     const cats = CATS.filter((c) => ranked(c).length);
     const typeParts = (HB.MATCH_TYPES || []).filter((t) => counts[t.key]).map((t) => `${fmt(counts[t.key])} ${t.label}`).join(', ');
-    /* no rating tiles among the records (owner, 2026-12-13): ours and EA's stay in each player's card */
-    const recordCards = cats.filter((c) => c.key !== 'ourRating' && c.key !== 'eaRating').map((c, i) => recordCard(c, i)).join('');
+    /* no rating tiles among the records (owner, 2026-12-13): our rating stays in each player's card. EA's match score is not shown
+       here at all (owner, 2026-12-14: only our rating). */
+    const recordCards = cats.filter((c) => c.key !== 'ourRating').map((c, i) => recordCard(c, i)).join('');
+    /* Three tabs instead of one long page (owner, 2026-12-14: no scrolling to the bottom to find each player's bests). */
+    const TABS = [['records', 'שיאי משחק'], ['players', 'לפי שחקן'], ['team', 'שיאי קבוצה']];
+    let tab = 'records';
+    try { tab = TABS.some(([k]) => k === localStorage.getItem(TAB_KEY)) ? localStorage.getItem(TAB_KEY) : 'records'; } catch (e) { /* private mode */ }
+    const panel = (k, html) => `<div class="ixr-panel" role="tabpanel" id="ixr-tp-${k}" aria-labelledby="ixr-tab-${k}"${k === tab ? '' : ' hidden'}>${html}</div>`;
     root.innerHTML = `<div class="ixr wrap">
-      <p class="ixr-intro">השיא של משחק אחד בכל נתון, מכל ${fmt(matches.length)} המשחקים השמורים (${esc(typeParts)}). שחקן שלא שיחק במשחק לא נספר. כל שיא מראה באיזה משחק נקבע ומאיזה סוג. הדירוג שלנו נספר רק בליגה ובפלייאוף.</p>
-      <section class="ixr-block" aria-labelledby="ixr-records-h">
-        <h2 class="ixr-block__title" id="ixr-records-h">שיאי משחק בודד</h2>
-        <div class="ixr-grid">${recordCards}</div>
-      </section>
-      ${teamRecords(cats.length)}
-      ${playerBests(cats.length + 2, cats)}
+      <p class="ixr-intro">מכל ${fmt(matches.length)} המשחקים השמורים (${esc(typeParts)}). שחקן שלא שיחק במשחק לא נספר. הדירוג שלנו נספר רק בליגה ובפלייאוף.</p>
+      <div class="ixr-tabs" role="tablist" aria-label="איזה שיאים">${TABS.map(([k, label]) => `<button type="button" role="tab" class="ixr-tab" id="ixr-tab-${k}" data-ixr-tab="${k}" aria-controls="ixr-tp-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${label}</button>`).join('')}</div>
+      ${panel('records', `<section class="ixr-block" aria-labelledby="ixr-tab-records"><p class="ixr-block__sub">השיא של משחק אחד בכל נתון, ומי מחזיק בו. לחיצה על משחק פותחת אותו.</p><div class="ixr-grid">${recordCards}</div></section>`)}
+      ${panel('players', playerBests(0, cats))}
+      ${panel('team', teamRecords(0))}
     </div>`;
   }
+
+  const TAB_KEY = 'ixr-tab';
+  function showTab(k, focus) {
+    root.querySelectorAll('[data-ixr-tab]').forEach((b) => {
+      const on = b.dataset.ixrTab === k;
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    root.querySelectorAll('.ixr-panel').forEach((p) => { p.hidden = p.id !== `ixr-tp-${k}`; });
+    try { localStorage.setItem(TAB_KEY, k); } catch (e) { /* private mode */ }
+    enter();
+  }
+  root.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-ixr-tab]');
+    if (t) { showTab(t.dataset.ixrTab); return; }
+    const c = e.target.closest('[data-ixr-player]');
+    if (c) {
+      root.querySelectorAll('[data-ixr-player]').forEach((b) => b.setAttribute('aria-pressed', b === c));
+      root.querySelectorAll('[data-ixr-pcard]').forEach((a) => { a.hidden = a.dataset.ixrPcard !== c.dataset.ixrPlayer; });
+    }
+  });
+  root.addEventListener('keydown', (e) => {
+    const t = e.target.closest('[data-ixr-tab]');
+    if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const all = [...root.querySelectorAll('[data-ixr-tab]')];
+    const i = all.indexOf(t);
+    /* right-to-left: ArrowLeft moves to the next tab */
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowLeft' ? 1 : -1) + all.length) % all.length;
+    e.preventDefault();
+    showTab(all[next].dataset.ixrTab, true);
+  });
 
   /* ---------- motion: a short staggered rise each time the view opens ---------- */
   function enter() {
