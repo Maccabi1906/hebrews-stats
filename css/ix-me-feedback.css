@@ -49,8 +49,11 @@
 .ixfb__gtop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--ix-fs-sm); }
 .ixfb__gtop b { font-size: var(--ix-fs-md); }
 .ixfb__gtop span { color: var(--ix-text-2); }
-.ixfb__gtop a { margin-inline-start: auto; color: var(--ix-cyan); }
 .ixfb__nums { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
 .ixfb__nums span { padding: 4px 10px; border-radius: 8px; background: var(--ix-surface-2); }
 .ixfb__nums b { color: var(--ix-text); font-variant-numeric: tabular-nums; }
 .ea-score { font-variant-numeric: tabular-nums; }
+.ixfb__more { border: 1px solid var(--ix-line); border-radius: var(--ix-radius-sm, 10px); background: var(--ix-surface-2); }
+.ixfb__more > summary { padding: 10px 12px; min-block-size: 44px; box-sizing: border-box; display: flex; align-items: center; cursor: pointer; color: var(--ix-cyan); font-size: var(--ix-fs-sm); font-weight: 600; }
+.ixfb__more[open] > summary { border-block-end: 1px solid var(--ix-line); }
+.ixfb__box { padding: 10px; display: grid; gap: 12px; overflow-x: auto; }

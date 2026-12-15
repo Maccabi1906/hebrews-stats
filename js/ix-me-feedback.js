@@ -44,7 +44,7 @@
       .filter((x) => x.l && (x.l.secondsPlayed || 0) > 0)
       .sort((x, y) => y.m.timestamp - x.m.timestamp).slice(0, 10)
       .map(({ m, l }) => ({
-        id: String(m.id), date: H.formatDate(m.timestamp).split(',')[0], score: `${m.gf}-${m.ga}`, opp: m.opponent.name,
+        m, id: String(m.id), date: H.formatDate(m.timestamp).split(',')[0], score: `${m.gf}-${m.ga}`, opp: m.opponent.name,
         res: m.gf > m.ga ? 'ניצחון' : m.gf < m.ga ? 'הפסד' : 'תיקו',
         pos: H.posLabel(H.roleOf(l)), ours: H.toRating(H.performanceIndex(l, m).score), ea: Number(l.rating) || null,
         goals: l.goals || 0, assists: l.assists || 0,
@@ -85,13 +85,15 @@
       dialog.addEventListener('input', save);
       dialog.addEventListener('change', save);
       dialog.addEventListener('click', onClick);
+      dialog.addEventListener('toggle', onToggle, true);
     }
     const d = draft();
     games = lastMatches(get('hb-me') || '');
     const gamesHtml = !games.length ? '' : `<fieldset class="ixfb__part"><legend>10 המשחקים האחרונים שלך</legend>
       <p class="ixfb__hint">סמן רק משחקים שבהם לדעתך יש בעיה, ואפשר לכתוב במילים מה לא נכון. משחק בלי סימון נחשב בסדר.</p>
       ${games.map((g) => `<div class="ixfb__game"><div class="ixfb__gtop"><b>${g.res} <bdi dir="ltr">${g.score}</bdi></b><span>מול <bdi lang="en">${esc(g.opp)}</bdi> · ${esc(g.date)} · ${esc(g.pos)}${g.goals || g.assists ? ` · ${g.goals} שערים, ${g.assists} בישולים` : ''}</span>
-          <a href="#match-${esc(g.id)}" data-open-match="${esc(g.id)}" data-fb-match>לפתיחת המשחק</a></div>
+        </div>
+        <details class="ixfb__more" data-fb-more="${esc(g.id)}"><summary>פרטי המשחק והסיכום של אבי</summary><div class="ixfb__box box"></div></details>
         <div class="ixfb__nums"><span>הדירוג שלנו <b>${f1(g.ours)}</b></span><span>ציון EA <b>${f1(g.ea)}</b></span></div>
         <div class="ixfb__opts" role="group" aria-label="מה הבעיה במשחק הזה">${MARKS.map((o) => `<label class="ixfb__opt"><input type="checkbox" name="g:m:${esc(g.id)}" value="${esc(o)}"${(d[`g:m:${g.id}`] || '').split(', ').includes(o) ? ' checked' : ''}><span>${o}</span></label>`).join('')}</div>
         <textarea name="g:t:${esc(g.id)}" rows="2" maxlength="600" aria-label="מה לא נכון במשחק הזה" placeholder="מה לא נכון במשחק הזה?">${esc(d[`g:t:${g.id}`] || '')}</textarea></div>`).join('')}
@@ -130,6 +132,18 @@
     });
     return d;
   }
+  /* Match details open inside the form, on the same spot, so closing them returns him to the same question. */
+  function onToggle(e) {
+    const d = e.target.closest ? e.target.closest('[data-fb-more]') : null;
+    if (!d) return;
+    if (!d.open) { d.closest('.ixfb__game').scrollIntoView({ block: 'nearest' }); return; }
+    const box = d.querySelector('.ixfb__box');
+    if (box.dataset.ready) return;
+    const g = games.find((x) => x.id === d.dataset.fbMore);
+    if (!g || !window.HB.matchBoxHtml) return;
+    /* A button inside a dialog form submits it and closes the dialog, so every button of the match box becomes type="button". */
+    box.innerHTML = window.HB.matchBoxHtml(g.m).replace(/<button(?![^>]*\btype=)/g, '<button type="button"'); box.dataset.ready = '1';
+  }
   function save() { set(DRAFT, JSON.stringify(read())); }
   const say = (t) => { const el = dialog.querySelector('.ixfb__state'); if (el) el.textContent = t; };
 
@@ -153,7 +167,16 @@
   }
 
   async function onClick(e) {
-    if (e.target === dialog || e.target.closest('[data-fb-close]') || e.target.closest('[data-fb-match]')) { save(); dialog.close(); refresh(); return; }
+    const tab = e.target.closest('.ixfb__box [data-group]');
+    if (tab) {
+      const g = games.find((x) => x.id === tab.dataset.match); const box = tab.closest('.ixfb__box');
+      if (g && box) {
+        box.querySelectorAll('[data-group]').forEach((b) => b.setAttribute('aria-selected', String(b === tab)));
+        box.querySelector('[data-lineups]').innerHTML = window.HB.lineupsHtml(g.m, tab.dataset.group);
+      }
+      return;
+    }
+    if (e.target === dialog || e.target.closest('[data-fb-close]')) { save(); dialog.close(); refresh(); return; }
     const send = e.target.closest('[data-fb-send]'); const cp = e.target.closest('[data-fb-copy]');
     if (!send && !cp) return;
     const d = read(); save();
