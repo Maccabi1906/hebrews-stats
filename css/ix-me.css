@@ -550,3 +550,40 @@
 .ixme-tier.lv-3 { border-color: rgba(250, 204, 21, 0.65) !important; background: radial-gradient(90% 70% at 50% 0%, rgba(250, 204, 21, 0.14), transparent 70%), var(--me-tile) !important; } .ixme-tier.lv-3 .ixme-hex { background: linear-gradient(160deg, #fde68a, #b7791f); } .ixme-tier.lv-3 .ixme-hex b { color: #fde68a; text-shadow: 0 0 12px rgba(250, 204, 21, 0.5); } .ixme-tier.lv-3 em { color: #facc15; } .ixme-tier.lv-3 .ixme-medal { filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.5)); }
 .ixme-grace li .ixme-way { grid-column: 1 / -1; grid-row: 3; inline-size: 100%; }
 .ixme-lead--sub { font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
+
+/* ---- goals centre ("היעדים שלי", owner 2026-12-15): its own look inside the personal area, violet and magenta over the data room ---- */
+.ixme-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 640px) { .ixme-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ixme-tabs button:nth-child(3) { border-inline-end: 0; } .ixme-tabs button:nth-child(-n+3) { border-block-end: 1px solid var(--ix-line-2); } }
+.ixq { --q-vio: #a78bfa; --q-mag: #e879f9; --q-line: rgba(167, 139, 250, 0.34); --q-panel: rgba(14, 10, 28, 0.9); display: grid; gap: 12px; }
+.ixq-head { position: relative; overflow: hidden; min-block-size: 190px; display: grid; align-items: end; border: 1px solid var(--q-line); border-radius: 4px;
+  -webkit-clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+.ixq-head__bg { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 6, 20, 0.15), rgba(8, 6, 20, 0.92) 78%), url("../assets/me/goals-bg.webp") center 30% / cover no-repeat; }
+.ixq-head__in { position: relative; padding: 16px 16px 14px; display: grid; gap: 8px; }
+.ixq-kicker { margin: 0; font-size: 12px; font-weight: 800; color: var(--q-mag); text-shadow: 0 0 14px rgba(232, 121, 249, 0.6); }
+.ixq-head h3 { margin: 0; font-size: 1.35rem; font-weight: 900; line-height: 1.2; color: #fff; }
+.ixq-count { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ixq-count li { display: grid; gap: 2px; padding: 8px 6px; text-align: center; background: rgba(10, 8, 24, 0.72); border: 1px solid var(--q-line); border-block-start: 2px solid var(--q-vio); backdrop-filter: blur(6px); }
+.ixq-count b { font: 800 1.5rem/1 var(--me-num); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 16px rgba(167, 139, 250, 0.7); direction: ltr; }
+.ixq-count b small { font-size: 0.8rem; font-weight: 700; color: var(--q-vio); }
+.ixq-count span { font-size: 11px; font-weight: 700; color: var(--ix-text-2); line-height: 1.25; }
+.ixq-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ixq-tabs button { min-block-size: 46px; padding: 4px 6px; border: 1px solid var(--q-line); background: var(--q-panel); color: var(--ix-text-2); font: inherit; font-size: var(--ix-fs-sm); font-weight: 800; cursor: pointer;
+  -webkit-clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.ixq-tabs button[aria-selected="true"] { color: #12061f; background: linear-gradient(135deg, var(--q-vio), var(--q-mag)); border-color: transparent; }
+.ixq-tabs button:focus-visible { outline: 2px solid var(--q-mag); outline-offset: 2px; }
+.ixq-body { display: grid; gap: 12px; }
+.ixq .ixme-card { border-color: var(--q-line); background: linear-gradient(180deg, rgba(167, 139, 250, 0.09), transparent 150px), var(--q-panel); }
+.ixq .ixme-card::before { background: var(--q-vio); }
+.ixq .ixl-card__h svg { color: var(--q-mag); }
+.ixq .ixme-bar i { background: linear-gradient(to left, var(--q-vio), var(--q-mag)); }
+.ixq .ixme-goals li.is-ok .ixme-bar i, .ixq .ixme-tier.lv-3 .ixme-bar i { background: var(--ix-lime); }
+.ixq .ixme-h4 { color: var(--q-vio); }
+.ixq .ixme-lead { margin: 0 0 8px; font-weight: 800; }
+.ixq-teaser { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; inline-size: 100%; padding: 12px 14px; text-align: start; cursor: pointer; font: inherit; color: var(--ix-text);
+  border: 1px solid rgba(167, 139, 250, 0.45); background: linear-gradient(to left, rgba(167, 139, 250, 0.2), rgba(232, 121, 249, 0.08)), var(--me-panel); border-radius: 3px; }
+.ixq-teaser svg { inline-size: 26px; block-size: 26px; color: #e879f9; }
+.ixq-teaser span { display: grid; gap: 2px; } .ixq-teaser b { font-weight: 800; } .ixq-teaser small { font-size: 12px; color: var(--ix-text-2); }
+.ixq-teaser i { font-style: normal; font-size: 1.4rem; color: #a78bfa; }
+.ixq-teaser:focus-visible { outline: 2px solid #e879f9; outline-offset: 2px; }
+@media (max-width: 420px) { .ixq-count b { font-size: 1.2rem; } .ixq-count span { font-size: 10px; } .ixq-tabs button { font-size: 12.5px; } .ixq-head h3 { font-size: 1.15rem; } }
+@media (min-width: 900px) { .ixq-head { min-block-size: 240px; } .ixq-head__in { max-inline-size: 640px; padding: 22px; } .ixq-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .ixq-body > :only-child { grid-column: 1 / -1; } }
