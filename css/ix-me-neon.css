@@ -1,0 +1,118 @@
+/* DEMO (owner, 2026-12-15): a neon magenta skin for the personal area, after a reference image he sent
+   (dark dashboard in glowing magenta and pink: donut gauges, a glowing player figure over a line chart, panels in a grid).
+   Only the look changes. Everything is scoped to the personal area view, and the rest of the site keeps its palette. */
+
+#ix-view-me {
+  --ix-bg: #07020b;
+  --ix-bg-2: #0b0311;
+  --ix-surface: #110518;
+  --ix-surface-2: #170720;
+  --ix-surface-3: #200a2c;
+  --ix-line: rgba(255, 60, 214, 0.14);
+  --ix-line-2: rgba(255, 60, 214, 0.24);
+  --ix-line-3: rgba(255, 60, 214, 0.40);
+  --ix-grid-line: rgba(255, 60, 214, 0.09);
+  --ix-text: #fdeafb;
+  --ix-text-2: #d9a9d6;
+  --ix-text-3: #a87aa9;
+  /* the main accent, and the "good / above" accent, both in the pink family; "below" stays a warm red so it still reads */
+  --ix-cyan: #ff2fd2;
+  --ix-cyan-2: #ff7ae6;
+  --ix-cyan-dim: rgba(255, 47, 210, 0.16);
+  --ix-cyan-glow: rgba(255, 47, 210, 0.45);
+  --ix-lime: #ffa3f0;
+  --ix-lime-2: #ffd0f8;
+  --ix-lime-dim: rgba(255, 163, 240, 0.14);
+  --ix-lime-glow: rgba(255, 163, 240, 0.36);
+  --ix-red: #ff7b6b;
+  --ix-red-dim: rgba(255, 123, 107, 0.14);
+  --ix-neutral: #b08ab4;
+  --ix-focus: 0 0 0 2px var(--ix-bg), 0 0 0 4px var(--ix-cyan);
+  --q-vio: #c44dff;
+  --q-mag: #ff2fd2;
+  --q-line: rgba(255, 60, 214, 0.26);
+  --me-chart-rgb: 255, 47, 210;
+  color: var(--ix-text);
+  background:
+    radial-gradient(900px 420px at 85% -8%, rgba(255, 47, 210, 0.16), transparent 65%),
+    radial-gradient(700px 380px at 5% 30%, rgba(160, 50, 255, 0.10), transparent 70%),
+    var(--ix-bg);
+  border-radius: 14px;
+  padding: 10px;
+  margin: 0;
+}
+
+/* panels: deep purple glass with a thin glowing edge */
+#ix-view-me .ixme-card,
+#ix-view-me .ixme-hero,
+#ix-view-me .ixq {
+  background: linear-gradient(160deg, rgba(40, 10, 54, 0.92), rgba(14, 4, 20, 0.96));
+  border: 1px solid var(--ix-line-2);
+  box-shadow: 0 0 0 1px rgba(255, 47, 210, 0.05), 0 0 28px -8px rgba(255, 47, 210, 0.35), inset 0 0 40px -22px rgba(255, 47, 210, 0.5);
+}
+#ix-view-me .ixme-card > header,
+#ix-view-me .ixl-card__h { border-color: var(--ix-line-2); }
+#ix-view-me .ixl-card__h h3 { color: var(--ix-text); text-shadow: 0 0 14px rgba(255, 47, 210, 0.55); }
+#ix-view-me .ixl-card__h h3 svg { color: var(--ix-cyan); filter: drop-shadow(0 0 6px rgba(255, 47, 210, 0.9)); }
+
+/* the player card: the rating ring becomes a glowing donut */
+#ix-view-me .ixme-hero__bg { background: radial-gradient(600px 260px at 80% 0, rgba(255, 47, 210, 0.28), transparent 70%), radial-gradient(420px 240px at 10% 100%, rgba(170, 60, 255, 0.2), transparent 70%); opacity: 1; }
+#ix-view-me .ixme-gauge__v { stroke: var(--ix-cyan); filter: drop-shadow(0 0 7px rgba(255, 47, 210, 0.95)); }
+#ix-view-me .ixme-gauge__t { stroke: rgba(255, 47, 210, 0.16); }
+#ix-view-me .ixme-pc__r b { color: #fff; text-shadow: 0 0 18px rgba(255, 47, 210, 0.9), 0 0 42px rgba(255, 47, 210, 0.5); }
+#ix-view-me .ixme-pc__av { filter: drop-shadow(0 0 10px rgba(255, 47, 210, 0.75)) drop-shadow(0 0 26px rgba(255, 47, 210, 0.4)); }
+#ix-view-me .ixme-pc__frame { border-color: var(--ix-line-3); box-shadow: 0 0 26px -4px rgba(255, 47, 210, 0.6), inset 0 0 30px -10px rgba(255, 47, 210, 0.55); }
+#ix-view-me .ixme-card__stats b,
+#ix-view-me .ixme-kpi__v { color: #fff; text-shadow: 0 0 12px rgba(255, 47, 210, 0.7); }
+
+/* tabs: pill of solid magenta for the open one, like the reference's selector */
+#ix-view-me .ixme-tabs button { border-color: var(--ix-line-2); background: rgba(255, 47, 210, 0.05); color: var(--ix-text-2); }
+#ix-view-me .ixme-tabs button[aria-selected="true"],
+#ix-view-me .ixme-tabs button.is-on {
+  background: linear-gradient(90deg, #ff2fd2, #ff66e0); color: #1a0320; border-color: transparent; font-weight: 700;
+  box-shadow: 0 0 18px rgba(255, 47, 210, 0.7);
+}
+
+/* bars and progress: solid neon with a soft bloom */
+#ix-view-me .ixme-bar > i,
+#ix-view-me .ixme-bar i,
+#ix-view-me .ixme-vs__v i { box-shadow: 0 0 10px rgba(255, 47, 210, 0.7); }
+
+/* the rating chart: the player's own figure glows behind the line */
+#ix-view-me .ixme-chartbox { position: relative; isolation: isolate; }
+#ix-view-me .ixme-chart { position: relative; z-index: 1; height: 260px; background: linear-gradient(180deg, rgba(255, 47, 210, 0.07), transparent); border: 1px solid var(--ix-line); }
+#ix-view-me .ixme-ghost {
+  position: absolute; z-index: 0; inset-block: 6px 14px; inset-inline-start: 50%; transform: translateX(50%);
+  height: calc(100% - 20px); width: auto; pointer-events: none; opacity: 0.5;
+  /* the picture turns into a flat magenta figure with a bloom: only its outline is kept */
+  filter: brightness(0) invert(1) sepia(1) saturate(30) hue-rotate(265deg) drop-shadow(0 0 6px #ff2fd2) drop-shadow(0 0 22px rgba(255, 47, 210, 0.9));
+  mix-blend-mode: screen;
+}
+html[dir="ltr"] #ix-view-me .ixme-ghost { transform: translateX(-50%); }
+.ixme-ghost { display: none; }
+#ix-view-me .ixme-ghost { display: block; }
+
+/* radar */
+#ix-view-me .ixme-radarbox { filter: drop-shadow(0 0 14px rgba(255, 47, 210, 0.35)); }
+
+/* medals, tiers, hexes pick up the bloom */
+#ix-view-me .ixme-medal, #ix-view-me .ixme-hex, #ix-view-me .ixme-tier { filter: drop-shadow(0 0 8px rgba(255, 47, 210, 0.45)); }
+
+/* buttons and chips */
+#ix-view-me .ixme-btn--main { background: linear-gradient(90deg, #ff2fd2, #ff66e0); color: #1a0320; border-color: transparent; box-shadow: 0 0 16px rgba(255, 47, 210, 0.6); }
+#ix-view-me .ixme-range button[aria-pressed="true"], #ix-view-me .ixme-range button.is-on { background: var(--ix-cyan); color: #1a0320; border-color: transparent; box-shadow: 0 0 12px rgba(255, 47, 210, 0.7); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #ix-view-me .ixme-gauge__v { animation: ixme-neon-breathe 3.6s ease-in-out infinite; }
+  @keyframes ixme-neon-breathe { 50% { filter: drop-shadow(0 0 13px rgba(255, 47, 210, 1)); } }
+}
+@media (max-width: 720px) {
+  #ix-view-me { padding: 6px; margin: 0; border-radius: 10px; }
+  #ix-view-me .ixme-chart { height: 220px; }
+}
+
+/* the status line and the radar sweep carried the old cyan and lime */
+#ix-view-me .ixme-pulse,
+#ix-view-me .ixme-pulse.is-flat { border-color: rgba(255, 47, 210, 0.5); background: linear-gradient(to left, rgba(255, 47, 210, 0.2), rgba(255, 47, 210, 0.04)); box-shadow: 0 0 18px -6px rgba(255, 47, 210, 0.7); }
+#ix-view-me .ixme-pulse svg { color: var(--ix-cyan); }
+#ix-view-me .ixme-sweep { filter: hue-rotate(120deg) saturate(1.6); }
