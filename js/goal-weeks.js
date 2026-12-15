@@ -100,19 +100,27 @@
 
   function goalWeeks(all, S) {
     const H = window.HB;
-    const key = Object.keys((S && S.profiles) || {}).sort((a, b) => Number(a) - Number(b)).pop();
-    const profile = key ? S.profiles[key] : null;
-    const withGoals = ((profile && profile.players) || []).map((p) => ({ ...p, goals: fullGoals(all, profile, p) })).filter((p) => p.goals.length);
-    if (!withGoals.length) return [];
-    const { READ } = readers(H);
+    /* every week is read against the coach profile that was in force in that week (the latest profile written in
+       that week or before it), so a finished week and its champion never change when a new profile is written */
     const weekOf = (m) => H.weekStart(m.day || H.gamingDay(m.timestamp));
-    const from = profile.generatedAt ? H.weekStart(H.gamingDay(Math.floor(Date.parse(profile.generatedAt) / 1000))) : '';
+    const profs = Object.keys((S && S.profiles) || {}).sort((a, b) => Number(a) - Number(b)).map((k) => S.profiles[k])
+      .filter((p) => p && p.generatedAt)
+      .map((p) => ({ profile: p, from: H.weekStart(H.gamingDay(Math.floor(Date.parse(p.generatedAt) / 1000))) }));
+    if (!profs.length) return [];
+    const forWeek = (wk) => { let hit = null; profs.forEach((x) => { if (x.from <= wk) hit = x; }); return hit; };
+    const goalsOf = new Map();
+    const playersOf = (profile) => {
+      if (!goalsOf.has(profile)) goalsOf.set(profile, (profile.players || []).map((p) => ({ ...p, goals: fullGoals(all, profile, p) })).filter((p) => p.goals.length));
+      return goalsOf.get(profile);
+    };
+    const { READ } = readers(H);
     const aw = H.buildAwards(all);
     const done = Object.fromEntries(aw.weeks.map((w) => [w.key, !!w.done]));
-    const keys = [...new Set(all.map(weekOf))].filter((k) => k >= from).sort().reverse();
+    const keys = [...new Set(all.map(weekOf))].filter((k) => forWeek(k) && playersOf(forWeek(k).profile).length).sort().reverse();
     const TEAM = teamReaders();
-    const tGoals = (profile.period && profile.period.teamGoals) || [];
     return keys.map((wk) => {
+      const profile = forWeek(wk).profile; const withGoals = playersOf(profile);
+      const tGoals = (profile.period && profile.period.teamGoals) || [];
       const games = all.filter((m) => weekOf(m) === wk);
       const team = tGoals.map((g) => {
         const T = TEAM[g.measure]; const v = T && games.length >= 3 ? T.read(games) : null;
