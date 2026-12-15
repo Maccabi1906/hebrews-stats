@@ -61,9 +61,16 @@
     const ratings = new Map(players.map((p) => [p, m ? ourRatingOf(p, m) : null]));
     const rated = [...ratings.values()].filter((v) => v != null);
     const teamRating = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
-    const cellOf = (p, key, isPct) => (key === 'ourRating' ? ratingCell(p === totals ? teamRating : ratings.get(p)) : cell(p, key, isPct));
+    const eaOf = (p) => { const v = Number(p.rating); return Number.isFinite(v) && v > 0 && (p.secondsPlayed || 0) > 0 ? v : null; };
+    const eaAll = players.map(eaOf).filter((v) => v != null);
+    const eaCell = (v) => (v == null ? '<span class="muted">–</span>' : `<span class="ea-score">${v.toFixed(1)}</span>`);
+    const cellOf = (p, key, isPct) => (key === 'ourRating' ? ratingCell(p === totals ? teamRating : ratings.get(p))
+      : key === 'eaScore' ? eaCell(p === totals ? (eaAll.length ? eaAll.reduce((x, y) => x + y, 0) / eaAll.length : null) : eaOf(p)) : cell(p, key, isPct));
     if (!players.length) return '';
-    const group = STAT_GROUPS.find((g) => g.key === groupKey) || STAT_GROUPS[0];
+    const base = STAT_GROUPS.find((g) => g.key === groupKey) || STAT_GROUPS[0];
+    /* EA's own match score next to our rating, in the full statistics only (owner, 2026-12-15: the gap between the two is one of
+       the players' claims, so both are shown side by side). It is EA's number, it never enters our rating. */
+    const group = base.key !== 'general' ? base : { ...base, stats: base.stats.flatMap((st) => (st[0] === 'ourRating' ? [st, ['eaScore', 'ציון EA']] : [st])) };
     const head = group.stats.map(([, label, isPct]) => `<th scope="col">${label}${isPct ? ' %' : ''}</th>`).join('');
     const rows = players.map((p) => `<tr data-name="${esc(p.name)}">
       <th scope="row"><bdi>${esc(window.HB.displayName(p.name))}</bdi>${p.mom ? ' <span class="motm" title="שחקן המשחק">★</span>' : ''}<small>${posLabel(p.pos)}</small></th>

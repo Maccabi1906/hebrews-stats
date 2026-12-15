@@ -1,0 +1,56 @@
+/* Player feedback form in "המקום שלי" (js/ix-me-feedback.js): the invitation card and the form dialog. */
+.ixfb-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin-block: 14px; padding: 14px 16px; border: 1px solid rgba(163, 230, 53, 0.4); border-radius: var(--ix-radius, 16px);
+  background: linear-gradient(120deg, rgba(163, 230, 53, 0.1), rgba(34, 211, 238, 0.06));
+}
+.ixfb-card > div { flex: 1 1 220px; min-inline-size: 0; }
+.ixfb-card h3 { margin: 0 0 2px; font-size: var(--ix-fs-md); }
+.ixfb-card p { margin: 0; color: var(--ix-text-2); font-size: var(--ix-fs-sm); line-height: 1.5; }
+.ixfb-card__btn, .ixfb__send {
+  min-block-size: 44px; padding: 0 20px; border: 0; border-radius: var(--ix-radius-sm, 10px);
+  background: var(--ix-lime); color: #0a0c0f; font: inherit; font-weight: 700; cursor: pointer;
+}
+.ixfb {
+  inline-size: min(560px, calc(100vw - 16px)); max-block-size: calc(100dvh - 16px); padding: 0; overflow: auto;
+  border: 1px solid var(--ix-line-2); border-radius: var(--ix-radius, 16px); background: var(--ix-surface, #12151a); color: var(--ix-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.ixfb::backdrop { background: var(--ix-scrim, rgba(0, 0, 0, 0.6)); }
+.ixfb__form { padding: 20px; display: grid; gap: 14px; }
+.ixfb__head h2 { margin: 0 0 4px; font-size: var(--ix-fs-lg); }
+.ixfb__head p, .ixfb__note { margin: 0; color: var(--ix-text-2); font-size: var(--ix-fs-sm); line-height: 1.55; }
+.ixfb__note { color: var(--ix-text-3); }
+.ixfb__part { margin: 0; padding: 12px; min-inline-size: 0; border: 1px solid var(--ix-line); border-radius: var(--ix-radius-sm, 10px); display: grid; gap: 14px; }
+.ixfb__part legend { padding: 0 6px; color: var(--ix-cyan); font-weight: 700; font-size: var(--ix-fs-sm); }
+.ixfb__q { display: grid; gap: 8px; }
+.ixfb__q > label { font-weight: 600; font-size: var(--ix-fs-md); line-height: 1.45; }
+.ixfb__opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ixfb__opt { position: relative; cursor: pointer; }
+.ixfb__opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.ixfb__opt span {
+  display: inline-flex; align-items: center; min-block-size: 40px; padding: 0 14px; border: 1px solid var(--ix-line-2);
+  border-radius: 999px; background: var(--ix-surface-2); font-size: var(--ix-fs-sm);
+}
+.ixfb__opt input:checked + span { border-color: var(--ix-lime); background: rgba(163, 230, 53, 0.14); color: var(--ix-lime); font-weight: 700; }
+.ixfb__opt input:focus-visible + span, .ixfb textarea:focus-visible, .ixfb button:focus-visible, .ixfb-card__btn:focus-visible { outline: 2px solid var(--ix-cyan); outline-offset: 2px; }
+.ixfb textarea {
+  inline-size: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--ix-line-2); border-radius: var(--ix-radius-sm, 10px);
+  background: var(--ix-surface-2); color: var(--ix-text); font: inherit; font-size: 16px; line-height: 1.5; resize: vertical;
+}
+.ixfb__state { margin: 0; min-block-size: 1.4em; color: var(--ix-lime); font-size: var(--ix-fs-sm); }
+.ixfb__actions { display: grid; gap: 8px; }
+.ixfb__alt {
+  min-block-size: 42px; border: 1px solid var(--ix-line-2); border-radius: var(--ix-radius-sm, 10px); background: transparent;
+  color: var(--ix-text-2); font: inherit; cursor: pointer;
+}
+.ixfb__hint { margin: 0; color: var(--ix-text-2); font-size: var(--ix-fs-sm); line-height: 1.5; }
+.ixfb__game { display: grid; gap: 8px; padding-block-start: 12px; border-block-start: 1px solid var(--ix-line); }
+.ixfb__gtop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--ix-fs-sm); }
+.ixfb__gtop b { font-size: var(--ix-fs-md); }
+.ixfb__gtop span { color: var(--ix-text-2); }
+.ixfb__gtop a { margin-inline-start: auto; color: var(--ix-cyan); }
+.ixfb__nums { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--ix-fs-sm); color: var(--ix-text-2); }
+.ixfb__nums span { padding: 4px 10px; border-radius: 8px; background: var(--ix-surface-2); }
+.ixfb__nums b { color: var(--ix-text); font-variant-numeric: tabular-nums; }
+.ea-score { font-variant-numeric: tabular-nums; }

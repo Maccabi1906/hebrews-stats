@@ -55,7 +55,7 @@
   /* Display groups shared by the match box score and the player panel. [key, label, isPercent] */
   const STAT_GROUPS = [
     { key: 'general', label: 'כללי', stats: [
-      ['ourRating', 'הדירוג שלנו'], ['goals', 'שערים'], /* our own rating only; EA's score is not shown here (owner) */ ['assists', 'בישולים'], ['shots', 'בעיטות'],
+      ['ourRating', 'הדירוג שלנו'], ['goals', 'שערים'], /* EA's score is added next to it in the match's full statistics only (lineupTable in js/render-matches.js) */ ['assists', 'בישולים'], ['shots', 'בעיטות'],
       ['passesmade', 'מסירות מוצלחות'], ['passPct', 'דיוק מסירות', true], ['tacklesmade', 'תיקולים מוצלחים'],
       ['possessionLost', 'איבודים'], ['minutes', 'דקות'],
     ] },
