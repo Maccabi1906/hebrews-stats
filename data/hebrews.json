@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-15T00:05:53Z",
+  "fetchedAt": "2026-12-15T00:09:58Z",
   "sync": {
-    "checkedAt": "2026-12-15T00:05:53Z",
+    "checkedAt": "2026-12-15T00:09:58Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -5451,13 +5451,13 @@
         "rank": 5,
         "clubId": "2351958",
         "clubName": "we767",
-        "skillRating": "1665",
+        "skillRating": "1590",
         "wins": "908",
         "ties": "3",
-        "losses": "918",
-        "gamesPlayed": "1829",
+        "losses": "920",
+        "gamesPlayed": "1831",
         "goals": "2724",
-        "goalsAgainst": "2754",
+        "goalsAgainst": "2760",
         "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160624"
@@ -5811,13 +5811,13 @@
         "rank": 29,
         "clubId": "1732517",
         "clubName": "abc111",
-        "skillRating": "1520",
-        "wins": "381",
+        "skillRating": "1513",
+        "wins": "382",
         "ties": "6",
-        "losses": "393",
-        "gamesPlayed": "780",
-        "goals": "1143",
-        "goalsAgainst": "1179",
+        "losses": "395",
+        "gamesPlayed": "783",
+        "goals": "1146",
+        "goalsAgainst": "1185",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160411"
@@ -6336,13 +6336,13 @@
         "rank": 64,
         "clubId": "2616843",
         "clubName": "Gangzi",
-        "skillRating": "1584",
-        "wins": "275",
+        "skillRating": "1589",
+        "wins": "277",
         "ties": "1",
-        "losses": "256",
-        "gamesPlayed": "532",
-        "goals": "825",
-        "goalsAgainst": "766",
+        "losses": "257",
+        "gamesPlayed": "535",
+        "goals": "831",
+        "goalsAgainst": "769",
         "currentDivision": "2",
         "regionId": 4281153,
         "crest": "99160518"
@@ -6516,12 +6516,12 @@
         "rank": 76,
         "clubId": "34937",
         "clubName": "Supernova Club",
-        "skillRating": "1406",
-        "wins": "243",
+        "skillRating": "1483",
+        "wins": "245",
         "ties": "12",
         "losses": "218",
-        "gamesPlayed": "473",
-        "goals": "747",
+        "gamesPlayed": "475",
+        "goals": "753",
         "goalsAgainst": "684",
         "currentDivision": "6",
         "regionId": 4281153,
@@ -8121,6 +8121,21 @@
       },
       {
         "rank": 83,
+        "clubId": "1146034",
+        "clubName": "GW Ball",
+        "skillRating": "2459",
+        "wins": "150",
+        "ties": "14",
+        "losses": "34",
+        "gamesPlayed": "198",
+        "goals": "595",
+        "goalsAgainst": "227",
+        "currentDivision": "5",
+        "regionId": 4344147,
+        "crest": "99160108"
+      },
+      {
+        "rank": 84,
         "clubId": "11091",
         "clubName": "M 7 A I L",
         "skillRating": "2458",
@@ -8135,7 +8150,7 @@
         "crest": "99160906"
       },
       {
-        "rank": 84,
+        "rank": 85,
         "clubId": "299716",
         "clubName": "TROPA MACIA",
         "skillRating": "2457",
@@ -8150,7 +8165,7 @@
         "crest": "99160118"
       },
       {
-        "rank": 85,
+        "rank": 86,
         "clubId": "562839",
         "clubName": "FCE ACADEMY",
         "skillRating": "2456",
@@ -8165,7 +8180,7 @@
         "crest": "99120213"
       },
       {
-        "rank": 86,
+        "rank": 87,
         "clubId": "349302",
         "clubName": "shwwy",
         "skillRating": "2455",
@@ -8180,7 +8195,7 @@
         "crest": "99160411"
       },
       {
-        "rank": 87,
+        "rank": 88,
         "clubId": "2181632",
         "clubName": "RAMPAGE ESPORTS",
         "skillRating": "2454",
@@ -8195,7 +8210,7 @@
         "crest": "99150109"
       },
       {
-        "rank": 88,
+        "rank": 89,
         "clubId": "1575873",
         "clubName": "I 795 I",
         "skillRating": "2454",
@@ -8210,7 +8225,7 @@
         "crest": "99050104"
       },
       {
-        "rank": 89,
+        "rank": 90,
         "clubId": "1615238",
         "clubName": "G3R M4FI4 ST4RZ",
         "skillRating": "2453",
@@ -8225,7 +8240,7 @@
         "crest": "99160122"
       },
       {
-        "rank": 90,
+        "rank": 91,
         "clubId": "201745",
         "clubName": "aurora cf",
         "skillRating": "2452",
@@ -8240,7 +8255,7 @@
         "crest": "99160724"
       },
       {
-        "rank": 91,
+        "rank": 92,
         "clubId": "2484",
         "clubName": "Phoenix Fire XI",
         "skillRating": "2452",
@@ -8255,7 +8270,7 @@
         "crest": "99160802"
       },
       {
-        "rank": 92,
+        "rank": 93,
         "clubId": "2228615",
         "clubName": "AvengerSSZ",
         "skillRating": "2451",
@@ -8270,7 +8285,7 @@
         "crest": "99161204"
       },
       {
-        "rank": 93,
+        "rank": 94,
         "clubId": "50598",
         "clubName": "Goytre United",
         "skillRating": "2451",
@@ -8285,7 +8300,7 @@
         "crest": "99160708"
       },
       {
-        "rank": 94,
+        "rank": 95,
         "clubId": "1060199",
         "clubName": "CLAWS",
         "skillRating": "2449",
@@ -8300,7 +8315,7 @@
         "crest": "99160622"
       },
       {
-        "rank": 95,
+        "rank": 96,
         "clubId": "423902",
         "clubName": "EIite",
         "skillRating": "2449",
@@ -8315,7 +8330,7 @@
         "crest": "99161024"
       },
       {
-        "rank": 96,
+        "rank": 97,
         "clubId": "49484",
         "clubName": "I CAPITANI",
         "skillRating": "2449",
@@ -8330,7 +8345,7 @@
         "crest": "99161124"
       },
       {
-        "rank": 97,
+        "rank": 98,
         "clubId": "1939678",
         "clubName": "D R 3 3",
         "skillRating": "2448",
@@ -8345,7 +8360,7 @@
         "crest": "99160802"
       },
       {
-        "rank": 98,
+        "rank": 99,
         "clubId": "216126",
         "clubName": "MTekz",
         "skillRating": "2448",
@@ -8360,7 +8375,7 @@
         "crest": "99160919"
       },
       {
-        "rank": 99,
+        "rank": 100,
         "clubId": "36254",
         "clubName": "HATER x HATER",
         "skillRating": "2448",
@@ -8373,21 +8388,6 @@
         "currentDivision": "2",
         "regionId": 5456205,
         "crest": "99160314"
-      },
-      {
-        "rank": 100,
-        "clubId": "839627",
-        "clubName": "Pro Noobs",
-        "skillRating": "2447",
-        "wins": "72",
-        "ties": "0",
-        "losses": "2",
-        "gamesPlayed": "74",
-        "goals": "320",
-        "goalsAgainst": "32",
-        "currentDivision": "4",
-        "regionId": 4344147,
-        "crest": "99160626"
       }
     ]
   },
