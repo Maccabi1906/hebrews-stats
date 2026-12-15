@@ -24,6 +24,8 @@ const FIXED = [
   [/(^|[\s"(])(ו?)מה?חלוצה/g, '$1$2מעמדת החלוץ'],
   [/(^|[\s"(])(ו?)החלוצה/g, '$1$2עמדת החלוץ'],
   [/(^|[\s"(])(ו?)חלוצה(?=[\s.,:!?")]|$)/g, '$1$2עמדת החלוץ'],
+  /* "בחלוץ" for a position is not Hebrew (owner, 2026-12-15): he plays "כחלוץ". */
+  [/(^|[\s"(])(ו?)בחלוץ(?=[\s.,:!?")]|$)/g, '$1$2כחלוץ'],
 ];
 
 /** The draft with the one-answer slips fixed. Names (key "name") are never touched. */
