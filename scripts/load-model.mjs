@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SCRIPTS = ['js/util.js', 'js/events.js', 'js/model.js', 'js/performance.js'];
+const SCRIPTS = ['js/util.js', 'js/events.js', 'js/model.js', 'js/performance.js', 'js/goal-weeks.js'];
 
 export function loadModel() {
   /* Opponent strength is read by model.js from window.HEBREWS_OPPONENTS, as on the page. */

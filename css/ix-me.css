@@ -588,3 +588,11 @@
 @media (max-width: 420px) { .ixq-count b { font-size: 1.2rem; } .ixq-count span { font-size: 10px; } .ixq-tabs button { font-size: 12.5px; } .ixq-head h3 { font-size: 1.15rem; } }
 @media (min-width: 900px) { .ixq-head { min-block-size: 240px; } .ixq-head__in { max-inline-size: 640px; padding: 22px; } .ixq-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .ixq-body > :only-child { grid-column: 1 / -1; } }
 .ixq-focus { margin: 0 0 6px; padding: 10px 12px; line-height: 1.55; border-inline-start: 3px solid var(--q-mag); background: rgba(232, 121, 249, 0.08); }
+
+/* The goals champion card in the awards view (owner, 2026-12-15), in the goals centre colours. */
+.aw-goalchamp h3 { margin: 0; color: #e879f9; }
+.aw-goalchamp .aw-champ { margin: 0; font-size: 1.3rem; }
+.aw-goalrace { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.aw-goalrace li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid rgba(167, 139, 250, 0.34); background: rgba(14, 10, 28, 0.6); }
+.aw-goalrace b { font-variant-numeric: tabular-nums; white-space: nowrap; color: #a78bfa; }
+.ixme-gauto { color: #a78bfa; border-color: rgba(167, 139, 250, 0.5); }

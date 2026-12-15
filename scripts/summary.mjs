@@ -30,7 +30,7 @@ import { dayOver } from './day-over.mjs';
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
 import { positionCompare, partnerships, pairChecks, obviousChecks } from './position-compare.mjs';
-import { goalMenu, goalCheck, goalChecks, measureNow } from './period-goals.mjs';
+import { goalMenu, goalCheck, goalChecks, measureNow, weeklyMissions } from './period-goals.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
@@ -289,8 +289,9 @@ async function main() {
     const prevProfile = Object.values(store.profiles || {}).filter((p) => (p.matches || 0) < matches.length && String(p.key) !== String(profileKey)).sort((a, b) => b.matches - a.matches)[0];
     const menu = goalMenu(HB, matches, PROFILE_EVERY);
     const check = goalCheck(HB, matches, prevProfile);
+    const missions = weeklyMissions(HB, matches, prevProfile);
     const body = { ...profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), ...fairCompare(matches),
-      [`יעדים אפשריים להערכה הבאה (אחרי עוד ${PROFILE_EVERY} משחקים)`]: menu, ...(check ? { 'היעדים מההערכה הקודמת': check } : {}) };
+      [`יעדים אפשריים להערכה הבאה (אחרי עוד ${PROFILE_EVERY} משחקים)`]: menu, ...(check ? { 'היעדים מההערכה הקודמת': check } : {}), ...(missions ? { 'המשימות השבועיות (צעד שבועי אל כל יעד, מאז ההערכה הקודמת)': missions } : {}) };
     try {
       const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body, { review: true, period: menu });
       if (result) {

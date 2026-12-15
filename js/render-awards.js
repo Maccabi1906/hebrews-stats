@@ -340,6 +340,28 @@
     }).join('')}</div>`;
   }
 
+  /* The goals champion (owner, 2026-12-15): every gaming week, who met the most of the coach's weekly missions.
+     Named only when the week is over; the running week shows who leads so far. Same count as the personal area. */
+  function goalsChampionCard(matches, store, squad) {
+    const G = window.HB.goals;
+    const weeks = G ? G.goalWeeks(matches, store) : [];
+    if (!weeks.length) return '';
+    const names = (rows) => rows.map((r) => playerBtn(squad, r.tag)).join(' ו-');
+    const done = weeks.find((w) => w.done && w.top.length);
+    const run = weeks[0] && !weeks[0].done ? weeks[0] : null;
+    const board = (w) => `<ol class="aw-goalrace">${w.rows.map((r) => `<li><span>${playerBtn(squad, r.tag)}</span><b>${r.met} מתוך ${r.total}</b></li>`).join('')}</ol>`;
+    const lead = run
+      ? (run.top.length
+        ? `<p class="aw-small aw-leader">בשבוע הנוכחי (${esc(weekLabel(run.key))}) ${run.top.length > 1 ? 'מובילים' : 'מוביל'} כרגע ${names(run.top)}, עם ${run.top[0].met} מתוך ${run.top[0].total} משימות. האלוף מוכרז רק כשהשבוע נגמר.</p>${board(run)}`
+        : `<p class="aw-small aw-leader">בשבוע הנוכחי (${esc(weekLabel(run.key))}) עוד אף אחד לא עמד במשימה שבועית.</p>${board(run)}`)
+      : '';
+    const head = done
+      ? `<p class="aw-champ"><b>${names(done.top)}</b></p><p class="aw-small">שבוע ${esc(weekLabel(done.key))}: ${done.top[0].met} מתוך ${done.top[0].total} משימות שבועיות הושגו.</p>${board(done)}`
+      : '<p>אלוף היעדים מוכרז כשהשבוע נגמר.</p>';
+    return `<article class="aw-card aw-goalchamp"><h3>אלוף היעדים של השבוע</h3>${head}${lead}
+      <p class="aw-small">משימה שבועית היא צעד אל היעד שהמאמן קבע לכל שחקן: רבע מהדרך מהמקום שבו עמד. כל שחקן נמדד מול המשימות שלו, במשחקי השבוע בלבד. בשוויון מכריע מי שהתקרב יותר לשאר המשימות.</p></article>`;
+  }
+
   function renderAwards(matches, squad) {
     renderTeam(squad);
     renderPlan(squad);
@@ -356,7 +378,7 @@
     const weekCard = week
       ? winnerCard('week', week, squad).replace(/<\/article>\s*$/, `${leader}</article>`)
       : `<article class="aw-card aw-empty"><h3>מצטיין השבוע</h3><p>מצטיין השבוע נבחר כשהשבוע נגמר.</p>${leader}</article>`;
-    $('#awards-cards').innerHTML = winnerCard('day', day, squad) + weekCard;
+    $('#awards-cards').innerHTML = winnerCard('day', day, squad) + weekCard + goalsChampionCard(matches, store, squad);
 
     const periods = [
       ...awards.days.map((d) => ({ id: `d:${d.key}`, group: 'd', label: `יום ${dayLabel(d.key)}`, period: d, summary: (store.days || {})[d.key], note: 'סיכום היום של המאמן נכתב כשיום המשחקים נגמר: שלוש שעות בלי משחק, או אחרי חצות כשעברה חצי שעה בלי משחק.' })),

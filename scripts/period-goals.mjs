@@ -14,6 +14,7 @@
 const MIN_ROLE_GAMES = 5; /* saved matches in a position before it gets its own goals (also the length of a "best run") */
 export const SHARED_ROLE = 'משותף';
 export const MAX_MAIN_GOALS = 2, MAX_SECOND_GOALS = 1, MAX_SHARED_GOALS = 2;
+export const GOALS_PER_PLAYER = 4; /* owner, 2026-12-15: every player gets the same number of goals; only the content is personal */
 const RUN = 5; /* matches in the "best run" a target is taken from */
 const round1 = (n) => Math.round(n * 10) / 10;
 const ROLE_HE = { forward: 'חלוץ', midfielder: 'קשר', defender: 'מגן', goalkeeper: 'שוער' };
@@ -87,10 +88,10 @@ export function goalMenu(HB, matches, window) {
       return { 'עמדה': ROLE_HE[r] || r, 'משחקים שנמדדו בעמדה': rows.length,
         'יעדים אפשריים': optionsOf(rows, Object.entries(PLAYER_MEASURES).filter(([, s]) => !s.sharedOnly && (!s.roles || s.roles.includes(r)))) };
     };
-    /* A second position only when he really plays there; shared goals only for a player with two such positions. */
+    /* A second position only when he really plays there. Shared goals for every player (owner, 2026-12-15: the same number of goals for everyone). */
     const two = second && counts[second] >= MIN_ROLE_GAMES && counts[role] >= MIN_ROLE_GAMES;
     return { 'שם': name, ...roleMenu(role),
-      ...(two ? { [SECOND_KEY]: roleMenu(second), [SHARED_KEY]: optionsOf(mine.slice(-window), SHARED_MEASURES.map((k) => [k, PLAYER_MEASURES[k]])) } : {}) };
+      ...(two ? { [SECOND_KEY]: roleMenu(second) } : {}), [SHARED_KEY]: optionsOf(mine.slice(-window), SHARED_MEASURES.map((k) => [k, PLAYER_MEASURES[k]])) };
   }).filter(Boolean);
   const recent = all.slice(-window);
   const teamRuns = (read) => recent.slice(0, Math.max(0, recent.length - RUN + 1)).map((_, i) => read(recent.slice(i, i + RUN)));
@@ -131,6 +132,10 @@ export function goalChecks(data, menu) {
     if (!main && pl['יעדים אפשריים'].length) out.push(`אצל ${p.name} חסר יעד לעמדה העיקרית שלו (${pl['עמדה']})`);
     if (count((g) => g.role && g.role !== pl['עמדה'] && g.role !== SHARED_ROLE) > MAX_SECOND_GOALS) out.push(`אצל ${p.name} יש יותר מיעד אחד לעמדה השנייה שלו`);
     if (count((g) => g.role === SHARED_ROLE) > MAX_SHARED_GOALS) out.push(`אצל ${p.name} יש יותר משני יעדים משותפים`);
+    /* The same number of goals for every player, as far as his menus allow. */
+    const room = Math.min(MAX_MAIN_GOALS, pl['יעדים אפשריים'].length) + Math.min(MAX_SECOND_GOALS, pl[SECOND_KEY]?.['יעדים אפשריים']?.length || 0) + Math.min(MAX_SHARED_GOALS, (pl[SHARED_KEY] || []).length);
+    const want = Math.min(GOALS_PER_PLAYER, room);
+    if (goals.length !== want) out.push(`אצל ${p.name} צריכים להיות בדיוק ${want} יעדים, כמו לכל שחקן (יש ${goals.length}). השלם מהרשימות שלו: העמדה העיקרית, העמדה השנייה אם יש, והיעדים המשותפים`);
   }
   for (const g of data.period?.teamGoals || []) {
     const opt = menu['קבוצה'].find((o) => o['מדד'] === g.measure);
@@ -170,5 +175,33 @@ export const PERIOD_GOALS = `הערכה של תקופה, לא של משחק (כ�
 - זו הערכה של מקבץ משחקים. אין כאן "במשחק הבא" או "במשחק הקרוב". לכל שחקן ולקבוצה כותבים איזו מגמה אתה רוצה לראות עד ההערכה הבאה, ומה היעדים שלה.
 - יעד הוא מספר שאפשר למדוד: בוחרים מתוך "יעדים אפשריים" (מדד, איפה הוא עכשיו, הרצף הכי טוב של 5 משחקים, ויעד אפשרי באמצע). היעד הוא בדיוק "יעד אפשרי להערכה הבאה" מהנתונים, לא מספר אחר. בוחרים את המדד שהכי חשוב לתפקיד שלו ולקבוצה, לא את הקל ביותר.
 - יעדים לפי העמדות שהשחקן באמת משחק בהן (כלל של בעל הפרויקט): לכל שחקן 1-2 יעדים לעמדה העיקרית שלו, מתוך "יעדים אפשריים" שלו. לשחקן שיש לו "עמדה שנייה" בנתונים (מספיק משחקים שמורים גם בה) אפשר להוסיף יעד אחד לעמדה השנייה, מתוך הרשימה שלה. לשחקן כזה יש גם "יעדים משותפים": יעדים שנמדדים בכל העמדות שלו יחד. הם לא נספרים במכסת היעדים, ואפשר לבחור עד שניים מהם. לכל יעד כותבים את העמדה שלו ("חלוץ", "קשר", "מגן", "שוער") או "משותף", והמדד והמספר חייבים לבוא מהרשימה של אותה עמדה.
+- אותו מספר יעדים לכל שחקן (כלל של בעל הפרויקט): לכל שחקן אותה כמות יעדים בסך הכל, ורק התוכן אישי. משלימים אותה מהרשימות שלו: עד שניים לעמדה העיקרית, עד אחד לעמדה השנייה אם יש, והשאר מה"יעדים המשותפים", שיש עכשיו לכל שחקן. הכמות המדויקת נבדקת בקוד, ואם חסר או עודף תקבל הערה.
 - יעד הוא מה שדוחף את השחקן קדימה: מנסחים אותו בשדה המגמה כמשהו שהוא יכול להשיג, ואומרים שהוא כבר עשה את זה ברצף של משחקים.
+- יעדים ריאליים (כלל של בעל הפרויקט): "המשימות השבועיות" (אם יש) מראות, לכל שחקן ולכל יעד שקבעת לו, בכמה שבועות הוא עמד בצעד השבועי אל היעד (רבע מהדרך), מתוך השבועות שנמדדו. שחקן שלא עמד בצעד השבועי של יעד באף שבוע: היעד היה רחוק מדי או שהמדד לא מתאים לו. לא מעלים לו את הרף באותו מדד, אלא ממשיכים עם היעד האפשרי מהתפריט או בוחרים מדד אחר שמתאים לעמדה שלו, ואומרים לו את זה בפשטות. שחקן שעמד בצעד ברוב השבועות מקבל פרגון, והיעד הבא שלו יכול להמשיך באותו מדד. יעד שאף אחד בקבוצה לא התקרב אליו לא חוזר כמו שהוא.
 - "היעדים מההערכה הקודמת" (אם יש): מה קבעת בפעם שעברה ומה קרה בפועל. מתייחסים לזה בהערכה: מי עמד ביעד ומגיע לו פרגון, מי לא ולמה זה חשוב, ואם כדאי להמשיך עם אותו יעד או להחליף.`;
+
+
+/** The weekly missions since the previous assessment, for the coach and the assistant (owner, 2026-12-15: the goals system
+ *  feeds the coaches, so the next goals are realistic). Counted by js/goal-weeks.js, the same code the site shows. */
+export function weeklyMissions(HB, matches, prev) {
+  if (!prev || !HB.goals) return null;
+  const weeks = HB.goals.goalWeeks(matches, { profiles: { [prev.key ?? prev.matches]: prev } });
+  if (!weeks.length) return null;
+  const players = {};
+  weeks.forEach((w) => w.rows.forEach((r) => {
+    const p = (players[r.tag] ||= { 'שם': r.tag, 'שבועות ששיחק': 0, 'יעדים': {} });
+    p['שבועות ששיחק'] += 1;
+    r.list.forEach((g) => {
+      const k = `${g.measure}${g.role ? ` (${g.role})` : ''}`;
+      const e = (p['יעדים'][k] ||= { 'יעד התקופה': g.target, 'צעד שבועי': g.wt, 'שבועות שנמדדו': 0, 'שבועות שעמד בצעד': 0, 'שבועות שעמד ביעד המלא': 0 });
+      if (g.met !== null) { e['שבועות שנמדדו'] += 1; if (g.met) e['שבועות שעמד בצעד'] += 1; if (g.full) e['שבועות שעמד ביעד המלא'] += 1; }
+    });
+  }));
+  const team = {};
+  weeks.forEach((w) => w.team.forEach((g) => {
+    const e = (team[g.measure] ||= { 'יעד התקופה': g.target, 'צעד שבועי': g.wt, 'שבועות שנמדדו': 0, 'שבועות שעמדנו בצעד': 0 });
+    if (g.met !== null) { e['שבועות שנמדדו'] += 1; if (g.met) e['שבועות שעמדנו בצעד'] += 1; }
+  }));
+  const champs = weeks.filter((w) => w.done && w.top.length).map((w) => ({ 'שבוע': w.key, 'אלוף היעדים': w.top.map((t) => t.tag) }));
+  return { 'שבועות': weeks.length, 'שחקנים': Object.values(players), 'קבוצה': team, ...(champs.length ? { 'אלופי היעדים': champs } : {}) };
+}
