@@ -9,6 +9,7 @@ import path from 'node:path';
 import { periodOutliers, TOTALS_HE } from './summary-prompts.mjs';
 import { root } from './load-model.mjs';
 import { playerStanding, STANDING_KEY, HIGH_GAME } from './player-standing.mjs';
+import { lossContext, lossHabits } from './loss-context.mjs';
 
 const RECENT_GAMES = 5;
 const ROLE_HE = { forward: 'חלוץ', midfielder: 'קשר', defender: 'מגן', goalkeeper: 'שוער' }; /* the "lately" window */
@@ -27,6 +28,7 @@ const TYPE_HE = Object.fromEntries(TOTALS_HE);
 /** @returns {Record<string, object>} gamertag -> what the coach knows about him; players the coach doesn't know yet are left out. */
 /* rolesNow: gamertag -> role in the match being written about, so his memory is the memory of that role. Without it, his usual role. */
 export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}) {
+  const habits = lossHabits(lossContext(HB, matches), before);
   const known = matches.filter((m) => m.timestamp < before);
   if (!known.length) return {};
   const rows = HB.playerPeriod(known);
@@ -225,6 +227,7 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       'דירוג ביצוע ממוצע בעמדה הזו': scores.length ? rate(avg(scores)) : null, /* one scale for all matches, so the trend compares like with like */
       [`דירוג ב-${RECENT_GAMES} המשחקים האחרונים`]: rate(recent),
       'מגמה': trend,
+      ...((roleNow === 'forward' || !rolesNow[r.name]) && habits[r.name] ? { 'איבודים כחלוץ לאורך זמן (מול החברים ואופי המשחק, לא מספר קבוע)': habits[r.name] } : {}),
       'מקומו בקבוצה (חריגים לעומת שחקנים באותה עמדה)': standing[r.name] || [],
       'הזהות שלו בקבוצה': [...AREAS.filter(([k]) => leaderOf[k] === r.name).map(([, he]) => he), ...(safest === r.name ? ['שומר על הכדור (הכי מעט איבודים למשחק)'] : [])],
       'מגמות אישיות (רק מהמשחקים בעמדה הזו)': !mine.length ? [`רק ${inRole.length} משחקים בעמדה הזו: אין מגמה, לא משווים להיסטוריה מעמדה אחרת`] : trends.length ? trends : (earlierM.length >= MIN_GAMES ? ['אין שינוי ברור באף נתון'] : ['עדיין מעט משחקים כדי לזהות מגמה']),

@@ -408,7 +408,7 @@ const opponentText = (st) => ({
   ...(st.division ? { 'הליגה שלהם': HB.divisionLabel(st.division) } : {}),
 });
 
-export function matchPayload(m, performanceIndex, mainPos, memory = {}, team = null) {
+export function matchPayload(m, performanceIndex, mainPos, memory = {}, team = null, losses = {}) {
   const load = Object.fromEntries(m.ourPlayers.map((p) => [p.name, lossLoad(p)]));
   const unusual = outliers(m.ourPlayers.map((p) => ({ name: p.name, role: HB.roleOf(p), withinLoad: load[p.name].over === 0, perMatch: p })), 2);
   return {
@@ -433,6 +433,7 @@ export function matchPayload(m, performanceIndex, mainPos, memory = {}, team = n
       ...known(memory[p.name]),
       'נתונים': sideStats(p),
       'איבודים מול העומס שלו': { 'איבודים באמצע ובהתקפה': load[p.name].midAtt, 'כמה מהם העומס שלו מצדיק': Math.min(load[p.name].allowed, load[p.name].midAtt), 'מעל המכסה': load[p.name].over, 'ליד השער שלנו': load[p.name].nearOurGoal },
+      ...(losses[p.name] ? { 'האיבודים שלו כחלוץ מול החברים והמשחק (השיקול העיקרי לביקורת על איבודים)': losses[p.name] } : {}),
       'מספרים חריגים לעומת שאר השחקנים במשחק': unusual[p.name] || [],
     })),
   };
@@ -651,14 +652,15 @@ ${ACCURACY}
 ${GLOSSARY}`;
 
 /** A day's data: the period payload (players over the day, with memory and the team memory) and the day's matches. */
-export function dayPayload(period, label, memory, team, games) {
+export function dayPayload(period, label, memory, team, games, losses = {}) {
   /* The team's own numbers in every match of the day (owner, 2026-12-15: the day summary reads the whole day's data), so the coach
      can see what was different in the day's wins and losses and not only the day's totals. */
   const side = (t) => ({ 'כדורי עומק': t.throughBalls || 0, 'מסירות מוצלחות': t.passesmade || 0, 'מסירות שנכשלו': Math.max(0, (t.passattempts || 0) - (t.passesmade || 0)),
     'בעיטות': t.shots || 0, 'בעיטות למסגרת': t.shotsOn || 0, 'איבודים ליד השער שלנו': t.lostDef || 0, 'איבודים באמצע': t.lostMid || 0, 'איבודים ליד השער שלהם': t.lostAtt || 0,
     'זכיות בכדור': t.possessionWon || 0, 'תיקולים וחטיפות': (t.tacklesmade || 0) + (t.interceptions || 0) });
   return { ...payload(period, label, memory, team), 'משחקי היום': matchList(games).map((m, i) => ({ ...m, ...(games[i].opponent.strength ? { 'חוזק היריבה': opponentText(games[i].opponent.strength) } : {}),
-    'אנחנו במשחק הזה': side(games[i].ourTotals || {}), 'היריבה במשחק הזה': side(games[i].oppTotals || {}) })) };
+    'אנחנו במשחק הזה': side(games[i].ourTotals || {}), 'היריבה במשחק הזה': side(games[i].oppTotals || {}),
+    ...(losses[games[i].id] ? { 'איבודים של החלוצים שלנו מול החברים והמשחק': losses[games[i].id] } : {}) })) };
 }
 
 /* ---------- the coach's player profiles: how he sees each player, from every match so far, rewritten every 15 matches ---------- */

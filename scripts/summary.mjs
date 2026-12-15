@@ -21,6 +21,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
+import { lossContext } from './loss-context.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
 import { PERSONA, DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
 import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
@@ -260,7 +261,7 @@ async function main() {
   for (const m of matchTodo) {
     if (late()) break;
     const teamBefore = buildTeamMemory(HB, matches, m.timestamp);
-    const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp, Object.fromEntries(m.ourPlayers.map((p) => [p.name, HB.roleOf(p)]))), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) });
+    const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp, Object.fromEntries(m.ourPlayers.map((p) => [p.name, HB.roleOf(p)]))), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) }, lossContext(HB, matches).byMatch[m.id] || {});
     try {
       /* Medium thinking for a single match and a day (owner's choice, for speed); the bigger summaries keep EFFORT. */
       const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body, { effort: 'medium' });
@@ -341,7 +342,7 @@ async function main() {
     }));
     const dayTeam = buildTeamMemory(HB, matches, games[0].timestamp);
     const label = `יום המשחקים ${d.key}`;
-    const body = dayPayload(d, label, buildMemory(HB, matches, store, games[0].timestamp, rolesOfDay), dayTeam && { memory: teamShown(dayTeam), learned: learnedFindings() }, games);
+    const body = dayPayload(d, label, buildMemory(HB, matches, store, games[0].timestamp, rolesOfDay), dayTeam && { memory: teamShown(dayTeam), learned: learnedFindings() }, games, lossContext(HB, matches).byMatch);
     try {
       const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { review: true, effort: 'medium', day: true });
       if (result) store.days = { ...(store.days || {}), [d.key]: { ...result, key: d.key, matches: games.length } };
