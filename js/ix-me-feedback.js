@@ -1,8 +1,8 @@
 /*
  * Player feedback form (owner, 2026-12-15): whoever chose Shlomi in "המקום שלי" gets a short form about our rating
  * and about Avi Nimni's summaries, so we hear the player's side. The site is static and holds no keys, so nothing is
- * sent to a server: the answers (and his marks on his last ten matches, each shown with our rating and EA's score) are kept as a draft in this browser, and "שליחה לנדב" hands the finished text to the
- * phone's share sheet (WhatsApp and so on) or copies it. Nothing is published on the site.
+ * sent to a server of ours: the answers (and his marks on his last ten matches, each shown with our rating and EA's score) are kept as a draft in this browser, and "שליחה לנדב" posts the finished text to the owner's Google Form (no key needed, the form is public to
+ * write only). "העתקת התשובות" is the backup. Nothing is published on the site.
  */
 (function () {
   'use strict';
@@ -111,7 +111,7 @@
         <button type="button" class="ixfb__alt" data-fb-copy>העתקת התשובות</button>
         <button type="button" class="ixfb__alt" data-fb-close>סגירה, אמשיך אחר כך</button>
       </div>
-      <p class="ixfb__note">"שליחה לנדב" פותחת את השיתוף של הטלפון עם התשובות שלך. בוחרים בוואטסאפ את נדב ושולחים. שום דבר לא מתפרסם באתר.</p>
+      <p class="ixfb__note">"שליחה לנדב" שולחת את התשובות לנדב בלבד. שום דבר לא מתפרסם באתר.</p>
     </form>`;
     if (!dialog.open) dialog.showModal();
   }
@@ -133,6 +133,17 @@
   function save() { set(DRAFT, JSON.stringify(read())); }
   const say = (t) => { const el = dialog.querySelector('.ixfb__state'); if (el) el.textContent = t; };
 
+  /* The answers go to the owner's Google Form (one long-answer question). A browser cannot read the reply of another
+     site, so the post is "no-cors": it is sent, but a success cannot be confirmed from here. The owner sees the rows in the form. */
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScMmZOZmwSVu6b1MtQAPA-uLS10A7za7a9KWD2nDN05PskFjA/formResponse';
+  const FIELD = 'entry.84408237';
+  async function post(t) {
+    try {
+      await fetch(FORM, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ [FIELD]: t }).toString() });
+      return true;
+    } catch (e) { return false; }
+  }
+
   async function copy(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {
       const ta = document.createElement('textarea'); ta.value = t; dialog.appendChild(ta); ta.select();
@@ -149,13 +160,10 @@
     if (!answered(d)) { say('עוד לא ענית על אף שאלה.'); return; }
     const t = text(d);
     if (cp) { say(await copy(t) ? 'התשובות הועתקו. אפשר להדביק אותן בהודעה לנדב.' : 'ההעתקה לא הצליחה בדפדפן הזה.'); return; }
-    if (navigator.share) {
-      try { await navigator.share({ text: t }); } catch (err) { if (err && err.name === 'AbortError') { say('השליחה בוטלה. התשובות שמורות.'); return; } window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, '_blank', 'noopener'); }
-    } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, '_blank', 'noopener');
-    }
+    say('שולח...');
+    if (!(await post(t))) { say('השליחה לא הצליחה. בדוק חיבור לאינטרנט ונסה שוב, או העתק את התשובות. הן שמורות.'); return; }
     set(SENT, new Date().toISOString());
-    say('תודה. אם ההודעה לא נשלחה, אפשר ללחוץ שוב. התשובות נשארות שמורות כאן.');
+    say('תודה, התשובות נשלחו לנדב. אפשר להוסיף ולשלוח שוב.');
     refresh();
   }
 
