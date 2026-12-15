@@ -570,7 +570,7 @@
     const chips = [['10', '10 אחרונים'], ['20', '20 אחרונים'], ['all', 'הכל']].map(([k, t]) => `<button type="button" class="aw-chip" data-me-range="${k}" aria-pressed="${range === k}">${t}</button>`).join('')
       + (D.seasons.length > 1 ? D.seasons.map((n) => `<button type="button" class="aw-chip" data-me-range="s${n}" aria-pressed="${range === `s${n}`}">עונה ${n}</button>`).join('') : '');
     return card('trend', 'pulse', 'הדירוג שלי לאורך זמן', `<div class="aw-chips ixme-range" role="group" aria-label="איזה משחקים להציג">${chips}</div>
-      <div class="ixme-chartbox">${D.avatar ? `<img class="ixme-ghost" src="${D.avatar}" alt="" aria-hidden="true">` : ''}<div class="ixme-chart" id="ixme-chart" role="img" aria-label="הדירוג שלי לפי משחק"></div></div>
+      <div class="ixme-chart" id="ixme-chart" role="img" aria-label="הדירוג שלי לפי משחק"></div>
       <p class="ixme-note">כל נקודה היא משחק ליגה או פלייאוף שלי, מהישן לחדש, בדירוג שלנו. לחיצה על נקודה פותחת את המשחק.</p>`);
   }
 
@@ -960,8 +960,7 @@
     if (range === '10' || range === '20') pool = pool.slice(0, Number(range));
     else if (range.startsWith('s')) pool = pool.filter((x) => x.season === Number(range.slice(1)));
     const rows = pool.slice().reverse();
-    const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
-    const glow = css('--me-chart-rgb') || '34,211,238';
+    const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
     const col = { W: css('--ix-lime'), D: css('--ix-neutral'), L: css('--ix-red') };
     if (chart) chart.dispose();
     chart = window.echarts.init(el, null, { renderer: 'canvas' });
@@ -976,8 +975,8 @@
       },
       series: [{
         type: 'line', smooth: 0.3, data: rows.map((x) => ({ value: x.p.rating, itemStyle: { color: col[x.m.result], borderColor: css('--ix-surface'), borderWidth: 2 } })),
-        symbol: 'circle', symbolSize: rows.length > 30 ? 6 : 9, lineStyle: { color: css('--ix-cyan'), width: 2.2, shadowColor: `rgba(${glow},0.55)`, shadowBlur: 10 },
-        areaStyle: { color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: `rgba(${glow},0.24)` }, { offset: 1, color: `rgba(${glow},0)` }]) },
+        symbol: 'circle', symbolSize: rows.length > 30 ? 6 : 9, lineStyle: { color: css('--ix-cyan'), width: 2.2, shadowColor: 'rgba(34,211,238,0.55)', shadowBlur: 10 },
+        areaStyle: { color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(34,211,238,0.24)' }, { offset: 1, color: 'rgba(34,211,238,0)' }]) },
         markLine: { silent: true, symbol: 'none', label: { color: css('--ix-text-3'), formatter: (p) => `הממוצע שלי ${p.value.toFixed(1)}`, position: 'insideStartTop' }, lineStyle: { color: css('--ix-line-3'), type: 'dashed' }, data: [{ type: 'average' }] },
       }],
     });
@@ -991,8 +990,7 @@
   function drawRadar(D) {
     const el = document.getElementById('ixme-radar');
     if (!el || !window.echarts || !el.offsetWidth || !D.perf) return;
-    const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
-    const glow = css('--me-chart-rgb') || '34,211,238';
+    const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
     if (radar) radar.dispose();
     radar = window.echarts.init(el, null, { renderer: 'canvas' });
     const ax = D.perf.axes;
@@ -1005,13 +1003,13 @@
         radius: phone ? '54%' : '66%', center: ['50%', '54%'], startAngle: 90, splitNumber: 4, shape: 'circle',
         indicator: ax.map((a) => ({ name: a.short || a.label, max: 200, min: 0 })),
         axisName: { color: css('--ix-text-2'), fontFamily: css('--ix-font'), fontSize: phone ? 10 : 12 },
-        splitLine: { lineStyle: { color: css('--ix-line-2') } }, splitArea: { show: true, areaStyle: { color: [`rgba(${glow},0.05)`, `rgba(${glow},0)`] } }, axisLine: { lineStyle: { color: css('--ix-line') } },
+        splitLine: { lineStyle: { color: css('--ix-line-2') } }, splitArea: { show: true, areaStyle: { color: ['rgba(34,211,238,0.05)', 'rgba(34,211,238,0)'] } }, axisLine: { lineStyle: { color: css('--ix-line') } },
       },
       series: [{
         type: 'radar', silent: true,
         data: [
           { value: ax.map(() => 100), name: 'ממוצע העמדה', symbol: 'none', lineStyle: { color: css('--ix-text-3'), type: 'dashed', width: 1.4 }, areaStyle: { opacity: 0 } },
-          { value: ax.map((a) => Math.round(a.idx)), name: 'אני', symbol: 'circle', symbolSize: 5, itemStyle: { color: css('--ix-lime') }, lineStyle: { color: css('--ix-cyan'), width: 2.2, shadowColor: `rgba(${glow},0.6)`, shadowBlur: 12 }, areaStyle: { color: `rgba(${glow},0.22)` } },
+          { value: ax.map((a) => Math.round(a.idx)), name: 'אני', symbol: 'circle', symbolSize: 5, itemStyle: { color: css('--ix-lime') }, lineStyle: { color: css('--ix-cyan'), width: 2.2, shadowColor: 'rgba(34,211,238,0.6)', shadowBlur: 12 }, areaStyle: { color: 'rgba(34,211,238,0.22)' } },
         ],
       }],
     });
