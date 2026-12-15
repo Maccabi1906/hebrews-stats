@@ -587,3 +587,4 @@
 .ixq-teaser:focus-visible { outline: 2px solid #e879f9; outline-offset: 2px; }
 @media (max-width: 420px) { .ixq-count b { font-size: 1.2rem; } .ixq-count span { font-size: 10px; } .ixq-tabs button { font-size: 12.5px; } .ixq-head h3 { font-size: 1.15rem; } }
 @media (min-width: 900px) { .ixq-head { min-block-size: 240px; } .ixq-head__in { max-inline-size: 640px; padding: 22px; } .ixq-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .ixq-body > :only-child { grid-column: 1 / -1; } }
+.ixq-focus { margin: 0 0 6px; padding: 10px 12px; line-height: 1.55; border-inline-start: 3px solid var(--q-mag); background: rgba(232, 121, 249, 0.08); }

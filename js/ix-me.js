@@ -447,7 +447,7 @@
       tier('תארים', 'מצטיין השבוע', 'שבועות שנגמרו שבהם נבחרתי למצטיין', weeksWon.length, [1, 2, 4]),
     ];
 
-    return { talk, streaks, stones, reached, myRole, race, badges, tiers, gNow, gLast, myWeek, teamAims, teamStones, targets, rawN, tot,
+    return { talk, streaks, stones, reached, myRole, race, badges, tiers, gNow, gLast, myWeek, teamAims, teamStones, dayFix: (() => { const k = Object.keys(S.days || {}).sort().pop(); const d = k && S.days[k]; return d && d.fix ? { key: k, text: d.fix } : null; })(), targets, rawN, tot,
       tag, name, call: H.CALL_NAMES[tag] || null, avatar: avatarUrl(tag), me, rank, mine, ratings, last5, before, wins,
       prof, role, profile, goalCheck, daysWon, weeksWon, bests, myRow, teamCount: (M.players || []).length,
       seasons, minutes, mainRole, perf, changes, contrib, games: raw.length };
@@ -702,12 +702,13 @@
     const w = D.gNow;
     const per = (g) => `<li class="${g.done ? 'is-ok' : ''}"><span>${esc(g.measure)}</span><b>מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-<bdi dir="ltr">${esc(g.target)}</bdi></b>
       <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round(g.part * 100)}%"></i></i><small>${g.now === null ? 'עוד אין משחקים מאז שהיעד נקבע' : `${g.done ? 'עומדים ביעד' : 'עכשיו'}: <bdi dir="ltr">${esc(g.now)}</bdi> ב-${g.n} המשחקים מאז`}${g.down ? ' (פחות זה טוב)' : ''}</small>
-      ${g.after !== null && g.after !== undefined ? `<p class="ixme-wk">היעד שאחריו כבר מוכן: <bdi dir="ltr">${esc(g.after)}</bdi></p>` : ''}</li>`;
+      ${g.done && g.after !== null && g.after !== undefined ? `<p class="ixme-wk is-ok">הושג. היעד הבא כבר מוכן: <bdi dir="ltr">${esc(g.after)}</bdi></p>` : ''}</li>`;
     const wk = (g) => `<li class="${g.met ? 'is-ok' : ''}"><span>${esc(g.measure)}</span><b>${stepTxt(g, g.wt)}</b>
       <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round(g.part * 100)}%"></i></i><small>${g.met === null ? 'נמדד מ-3 משחקים בשבוע' : `${g.met ? 'הושגה' : 'עכשיו'}: <bdi dir="ltr">${esc(g.now)}</bdi> ב-${g.n} משחקים השבוע`}${g.down ? ' (פחות זה טוב)' : ''}</small></li>`;
     const stones = D.teamStones.map((x) => `<li><span>עוד ${x.left} ל-${x.to} ${esc(x.label)}</span><small>יש לנו ${x.v}</small><i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round(x.part * 100)}%"></i></i></li>`).join('');
     if (!D.teamAims.length) return card('team', 'users', 'היעדים של הקבוצה', empty('המאמן קובע יעדים לקבוצה בפרופיל, כל 15 משחקים.'));
-    return card('team', 'users', 'היעדים של הקבוצה', `${w && w.team.length ? `<h4 class="ixme-h4">המשימות של כולנו השבוע</h4><ul class="ixme-goals ixme-goals--live">${w.team.map(wk).join('')}</ul>` : ''}
+    const focus = D.dayFix ? `<h4 class="ixme-h4">הדגש של אבי לקבוצה</h4><p class="ixq-focus">${esc(D.dayFix.text)}</p><p class="ixme-note">מסיכום יום המשחקים האחרון (${esc(D.dayFix.key.split('-').reverse().join('.'))}). המלצה של המאמן, לא משימה שנמדדת.</p>` : '';
+    return card('team', 'users', 'היעדים של הקבוצה', `${focus}${w && w.team.length ? `<h4 class="ixme-h4">המשימות של כולנו השבוע</h4><ul class="ixme-goals ixme-goals--live">${w.team.map(wk).join('')}</ul>` : ''}
       <h4 class="ixme-h4">יעדי הקבוצה עד ההערכה הבאה</h4><ul class="ixme-goals ixme-goals--live">${D.teamAims.map(per).join('')}</ul>
       <h4 class="ixme-h4">המספר העגול הבא של הקבוצה</h4><ul class="ixme-stones">${stones}</ul>
       <p class="ixme-note">יעדי הקבוצה נקבעים על ידי המאמן ונמדדים במשחקי הליגה והפלייאוף של כולנו. המשימה השבועית היא רבע מהדרך אל היעד.</p>`);
