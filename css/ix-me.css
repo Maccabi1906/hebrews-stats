@@ -525,3 +525,28 @@
 .ixme-h2h li.is-even .ixme-h2h__t, .ixme-h2h li.is-plain .ixme-h2h__t { background: var(--ix-surface-3); }
 .ixme-h2h li.is-even .ixme-h2h__t i, .ixme-h2h li.is-plain .ixme-h2h__t i { background: var(--ix-text-3); }
 @media (max-width: 420px) { .ixme-tabs button { font-size: 11.5px; padding-inline: 2px; } }
+
+/* ---- achievements in three levels, weekly missions and the weekly goals race (owner, 2026-12-15) ---- */
+.ixme-wk { margin: 4px 0 0; font-size: 12px; color: var(--ix-text-3); }
+.ixme-wk.is-ok { color: var(--ix-lime); font-weight: 700; }
+.ixme-goals--live li { flex-wrap: wrap; } .ixme-goals--live .ixme-wk { flex-basis: 100%; }
+.ixme-grace li { grid-template-columns: 22px minmax(0, 1fr) auto; row-gap: 2px; }
+.ixme-grace li small { grid-column: 2; grid-row: 2; }
+.ixme-grace li .ixme-pips { grid-column: 3; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 4px; }
+.ixme-pips i { inline-size: 10px; block-size: 10px; border-radius: 2px; border: 1px solid var(--ix-line-2); background: transparent; }
+.ixme-pips i.is-ok { background: var(--ix-lime); border-color: var(--ix-lime); box-shadow: 0 0 8px var(--ix-lime-glow); }
+.ixme-pips i.is-na { border-style: dashed; opacity: 0.6; }
+.ixme-pips em { font-style: normal; font-weight: 800; margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
+.ixme-champ { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid rgba(163, 230, 53, 0.45); background: linear-gradient(120deg, rgba(163, 230, 53, 0.12), transparent 70%); }
+.ixme-champ svg { inline-size: 22px; block-size: 22px; color: var(--ix-lime); flex: none; }
+.ixme-tiers li { border-style: solid !important; }
+.ixme-tiers em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; color: var(--ix-text-3); }
+.ixme-tiers .ixme-bar { inline-size: 100%; margin-block-start: 6px; }
+.ixme-tier__next { color: var(--ix-text-2) !important; }
+.ixme-tier.lv-0 .ixme-medal { filter: none; } .ixme-tier.lv-0 .ixme-hex { background: var(--ix-line-3); } .ixme-tier.lv-0 .ixme-hex::before { background: #0c1015; } .ixme-tier.lv-0 .ixme-hex::after { display: none; }
+.ixme-tier.lv-0 svg { inline-size: 20px; block-size: 20px; position: relative; color: var(--ix-text-3); }
+.ixme-tier.lv-1 { border-color: rgba(205, 127, 50, 0.55) !important; } .ixme-tier.lv-1 .ixme-hex { background: linear-gradient(160deg, #e0a063, #8a5220); } .ixme-tier.lv-1 .ixme-hex b { color: #f1c08a; text-shadow: none; } .ixme-tier.lv-1 em { color: #e0a063; } .ixme-tier.lv-1 .ixme-medal { filter: drop-shadow(0 0 8px rgba(205, 127, 50, 0.4)); }
+.ixme-tier.lv-2 { border-color: rgba(203, 213, 225, 0.6) !important; } .ixme-tier.lv-2 .ixme-hex { background: linear-gradient(160deg, #f1f5f9, #7b8794); } .ixme-tier.lv-2 .ixme-hex b { color: #e8eef5; text-shadow: none; } .ixme-tier.lv-2 em { color: #dbe3ec; } .ixme-tier.lv-2 .ixme-medal { filter: drop-shadow(0 0 8px rgba(203, 213, 225, 0.4)); }
+.ixme-tier.lv-3 { border-color: rgba(250, 204, 21, 0.65) !important; background: radial-gradient(90% 70% at 50% 0%, rgba(250, 204, 21, 0.14), transparent 70%), var(--me-tile) !important; } .ixme-tier.lv-3 .ixme-hex { background: linear-gradient(160deg, #fde68a, #b7791f); } .ixme-tier.lv-3 .ixme-hex b { color: #fde68a; text-shadow: 0 0 12px rgba(250, 204, 21, 0.5); } .ixme-tier.lv-3 em { color: #facc15; } .ixme-tier.lv-3 .ixme-medal { filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.5)); }
+.ixme-grace li .ixme-way { grid-column: 1 / -1; grid-row: 3; inline-size: 100%; }
+.ixme-lead--sub { font-size: var(--ix-fs-sm); color: var(--ix-text-2); }

@@ -136,6 +136,69 @@
   }
 
   /* ---------- data for one player ---------- */
+  /* The coach's goal measures, read from a player's lines (the same measures as scripts/period-goals.mjs). */
+  function readers(H) {
+    const p90 = (rows, f) => { const sec = rows.reduce((n, x) => n + (x.l.secondsPlayed || 0), 0); return sec ? (rows.reduce((n, x) => n + f(x.l), 0) / sec) * 5400 : null; };
+    const READ = {
+      'דירוג ביצוע ממוצע': (rows) => (rows.length ? H.toRating(rows.reduce((n, x) => n + H.performanceIndex(x.l, x.m).score, 0) / rows.length) : null),
+      'ניצול מצבים (אחוז השערים מתוך הבעיטות)': (rows) => { const sh = rows.reduce((n, x) => n + (x.l.shots || 0), 0); return sh >= 8 ? (rows.reduce((n, x) => n + (x.l.goals || 0), 0) / sh) * 100 : null; },
+      'שערים ל-90 דקות': (rows) => p90(rows, (l) => l.goals || 0),
+      'בישולים ובישולים שניים ל-90 דקות': (rows) => p90(rows, (l) => (l.assists || 0) + (l.secondAssists || 0)),
+      'כדורי עומק ל-90 דקות': (rows) => p90(rows, (l) => l.throughBalls || 0),
+      'תיקולים, חטיפות וזכיות בכדור ל-90 דקות': (rows) => p90(rows, (l) => (l.tacklesWon || 0) + (l.interceptions || 0) + (l.possessionWon || 0)),
+      'איבודים ל-90 דקות': (rows) => p90(rows, (l) => l.possessionLost || 0),
+      'איבודים בחלק ההגנתי שלנו ל-90 דקות': (rows) => p90(rows, (l) => l.lostDef || 0),
+      'מעורבות בשערים ל-90 דקות (שערים, בישולים ובישולים שניים)': (rows) => p90(rows, (l) => (l.goals || 0) + (l.assists || 0) + (l.secondAssists || 0)),
+      'דיוק מסירות (אחוז המסירות המוצלחות)': (rows) => { const a = rows.reduce((n, x) => n + (x.l.passattempts || 0), 0); return a >= 30 ? (rows.reduce((n, x) => n + (x.l.passesmade || 0), 0) / a) * 100 : null; },
+    };
+    return { READ, p90 };
+  }
+  const ROLE_OF = { 'חלוץ': 'forward', 'קשר': 'midfielder', 'מגן': 'defender', 'שוער': 'goalkeeper' };
+  const DOWN = ['איבודים ל-90 דקות', 'איבודים בחלק ההגנתי שלנו ל-90 דקות'];
+  const shown = (measure, v) => (v === null ? null : (measure.includes('אחוז') ? Math.round(v) : Math.round(v * 10) / 10));
+
+  /* The weekly goals race (owner, 2026-12-15): for every gaming week since the coach set his goals, how many of his own
+     goals each player met in that week's matches. A goal for one position is read only on his matches in that position,
+     a per-90 goal needs 2 matches in the week, a percentage keeps its own minimum. Everyone is measured against his own
+     goals, so the race is fair between a leader and a player who is still building. The champion is named when the week is over. */
+  const WEEK_MIN = 2;
+  function goalWeeks(H, all, S) {
+    const key = Object.keys((S && S.profiles) || {}).sort((a, b) => Number(a) - Number(b)).pop();
+    const profile = key ? S.profiles[key] : null;
+    const withGoals = ((profile && profile.players) || []).filter((p) => (p.goals || []).length);
+    if (!withGoals.length) return [];
+    const { READ } = readers(H);
+    const weekOf = (m) => H.weekStart(m.day || H.gamingDay(m.timestamp));
+    const from = profile.generatedAt ? H.weekStart(H.gamingDay(Math.floor(Date.parse(profile.generatedAt) / 1000))) : '';
+    const aw = H.buildAwards(all);
+    const done = Object.fromEntries(aw.weeks.map((w) => [w.key, !!w.done]));
+    const keys = [...new Set(all.map(weekOf))].filter((k) => k >= from).sort().reverse();
+    return keys.map((wk) => {
+      const games = all.filter((m) => weekOf(m) === wk);
+      const rows = withGoals.map((p) => {
+        const lines = games.map((m) => ({ m, l: m.ourPlayers.find((x) => x.name === p.name && (x.secondsPlayed || 0) > 0) })).filter((x) => x.l);
+        const list = p.goals.map((g) => {
+          const mine = ROLE_OF[g.role] ? lines.filter((x) => H.roleOf(x.l) === ROLE_OF[g.role]) : lines;
+          const read = READ[g.measure];
+          const v = read && mine.length >= WEEK_MIN ? read(mine) : null;
+          const now = shown(g.measure, v);
+          const down = DOWN.includes(g.measure);
+          const met = now === null ? null : (down ? now <= g.target : now >= g.target);
+          /* how much of the way from where he stood to the goal he covered this week (0 to 1) */
+          const span = Math.abs(g.target - g.from) || 1;
+          const part = now === null ? 0 : met ? 1 : Math.max(0, Math.min(1, (down ? g.from - now : now - g.from) / span));
+          return { ...g, now, down, n: mine.length, met, part };
+        });
+        const measured = list.filter((g) => g.met !== null).length;
+        return { tag: p.name, name: H.displayName(p.name), games: lines.length, list, total: list.length, measured, met: list.filter((g) => g.met).length,
+          way: list.length ? list.reduce((n, g) => n + g.part, 0) / list.length : 0 };
+      }).filter((r) => r.games > 0).sort((a, b) => b.met - a.met || b.way - a.way || b.games - a.games);
+      /* the champion: most goals met; equal counts are split by how much of the way to the other goals was covered */
+      const top = rows[0] && rows[0].met > 0 ? rows.filter((r) => r.met === rows[0].met && Math.abs(r.way - rows[0].way) < 0.005) : [];
+      return { key: wk, done: !!done[wk], matches: games.length, rows, top };
+    });
+  }
+
   function build(tag) {
     const H = HB();
     const S = window.HEBREWS_SUMMARIES || {};
@@ -279,22 +342,8 @@
       { name: '25 משחקים', rule: '25 משחקי ליגה ופלייאוף שמורים', n: raw.length >= 25 ? 1 : 0, once: true },
     ];
     /* the coach's targets against the matches played since he set them (the same measures as scripts/period-goals.mjs) */
-    const p90 = (rows, f) => { const sec = rows.reduce((n, x) => n + (x.l.secondsPlayed || 0), 0); return sec ? (rows.reduce((n, x) => n + f(x.l), 0) / sec) * 5400 : null; };
-    const READ = {
-      'דירוג ביצוע ממוצע': (rows) => (rows.length ? H.toRating(rows.reduce((n, x) => n + H.performanceIndex(x.l, x.m).score, 0) / rows.length) : null),
-      'ניצול מצבים (אחוז השערים מתוך הבעיטות)': (rows) => { const sh = rows.reduce((n, x) => n + (x.l.shots || 0), 0); return sh >= 8 ? (rows.reduce((n, x) => n + (x.l.goals || 0), 0) / sh) * 100 : null; },
-      'שערים ל-90 דקות': (rows) => p90(rows, (l) => l.goals || 0),
-      'בישולים ובישולים שניים ל-90 דקות': (rows) => p90(rows, (l) => (l.assists || 0) + (l.secondAssists || 0)),
-      'כדורי עומק ל-90 דקות': (rows) => p90(rows, (l) => l.throughBalls || 0),
-      'תיקולים, חטיפות וזכיות בכדור ל-90 דקות': (rows) => p90(rows, (l) => (l.tacklesWon || 0) + (l.interceptions || 0) + (l.possessionWon || 0)),
-      'איבודים ל-90 דקות': (rows) => p90(rows, (l) => l.possessionLost || 0),
-      'איבודים בחלק ההגנתי שלנו ל-90 דקות': (rows) => p90(rows, (l) => l.lostDef || 0),
-      'מעורבות בשערים ל-90 דקות (שערים, בישולים ובישולים שניים)': (rows) => p90(rows, (l) => (l.goals || 0) + (l.assists || 0) + (l.secondAssists || 0)),
-      'דיוק מסירות (אחוז המסירות המוצלחות)': (rows) => { const a = rows.reduce((n, x) => n + (x.l.passattempts || 0), 0); return a >= 30 ? (rows.reduce((n, x) => n + (x.l.passesmade || 0), 0) / a) * 100 : null; },
-    };
+    const { READ } = readers(H);
     /* A goal set for one position is measured only on my games in that position; a shared goal ("משותף") on all of them. */
-    const ROLE_OF = { 'חלוץ': 'forward', 'קשר': 'midfielder', 'מגן': 'defender', 'שוער': 'goalkeeper' };
-    const DOWN = ['איבודים ל-90 דקות', 'איבודים בחלק ההגנתי שלנו ל-90 דקות'];
     const oldest = all.slice().sort((a, b) => a.timestamp - b.timestamp);
     const sinceIds = new Set(oldest.slice(profile ? profile.matches || 0 : 0).map((m) => String(m.id)));
     const sinceRows = raw.filter((x) => sinceIds.has(String(x.m.id)));
@@ -315,8 +364,40 @@
       const part2 = next === null ? null : Math.max(0, Math.min(1, (down ? g.target - now : now - g.target) / (Math.abs(next - g.target) || 1)));
       return { ...g, now, down, done, part, n: rows.length, next, part2 };
     });
+    /* the weekly goals race, and my own goals as this week's missions */
+    const gWeeks = goalWeeks(H, all, S);
+    const gNow = gWeeks[0] && !gWeeks[0].done ? gWeeks[0] : null;
+    const gLast = gWeeks.find((w) => w.done) || null;
+    const myWeek = gNow ? gNow.rows.find((r) => r.tag === tag) || null : null;
+    const gDone = gWeeks.filter((w) => w.done);
+    const goalsMetEver = gDone.reduce((n, w) => n + ((w.rows.find((r) => r.tag === tag) || {}).met || 0), 0);
+    const perfectWeeks = gDone.filter((w) => { const r = w.rows.find((x) => x.tag === tag); return r && r.total > 0 && r.met === r.total; }).length;
+    const champWeeks = gDone.filter((w) => w.top.some((r) => r.tag === tag)).length;
+    /* matches clearly above my own level: a point or more over the average of my five matches before (rewards a step up at any level) */
+    const chrono = rawN.slice().reverse();
+    const aboveMe = chrono.filter((x, i) => i >= 5 && rate(x) >= avg(chrono.slice(i - 5, i).map(rate)) + 1).length;
+    /* Achievements in three levels (bronze, silver, gold), by what was counted in my saved matches. Graded, not yes/no:
+       there is always a next step, for a leader and for a player who is still building. */
+    const tier = (cat, name, rule, n, steps) => { const lv = steps.filter((t) => n >= t).length; const prev = lv ? steps[lv - 1] : 0; const next = lv < steps.length ? steps[lv] : null;
+      return { cat, name, rule, n, steps, lv, next, part: next === null ? 1 : Math.max(0, Math.min(1, (n - prev) / (next - prev))) }; };
+    const tiers = [
+      tier('היעדים של אבי', 'עומד ביעד', 'יעדים של המאמן שעמדתי בהם בשבוע משחקים שנגמר', goalsMetEver, [1, 5, 12]),
+      tier('היעדים של אבי', 'שבוע מושלם', 'שבועות שבהם עמדתי בכל היעדים שלי', perfectWeeks, [1, 2, 4]),
+      tier('היעדים של אבי', 'אלוף היעדים', 'שבועות שבהם עמדתי בהכי הרבה יעדים בקבוצה', champWeeks, [1, 2, 4]),
+      tier('התקפה', 'שלושער', 'משחקים עם 3 שערים ומעלה', count((x) => (x.l.goals || 0) >= 3), [1, 3, 6]),
+      tier('התקפה', 'משחק של 9', 'משחקים בדירוג 9 ומעלה', count((x) => rate(x) >= 9), [1, 5, 12]),
+      tier('יצירה', 'שלישיית בישולים', 'משחקים עם 3 בישולים ומעלה', count((x) => (x.l.assists || 0) >= 3), [1, 3, 6]),
+      tier('יצירה', 'מפתח לכל דלת', 'משחקים עם 7 כדורי עומק ומעלה', count((x) => (x.l.throughBalls || 0) >= 7), [1, 5, 12]),
+      tier('הגנה ושמירה על הכדור', 'חומה', 'משחקים עם 6 תיקולים וחטיפות ומעלה', count((x) => (x.l.tacklesWon || 0) + (x.l.interceptions || 0) >= 6), [1, 5, 12]),
+      tier('הגנה ושמירה על הכדור', 'הכדור אצלי', 'משחקים של 80 דקות ומעלה עם איבוד אחד לכל היותר', count((x) => (x.l.secondsPlayed || 0) >= 4800 && (x.l.possessionLost || 0) <= 1), [1, 3, 6]),
+      tier('התמדה ושיפור', 'מעל עצמי', 'משחקים בדירוג של נקודה ומעלה מעל הממוצע של חמשת המשחקים שלפניהם', aboveMe, [3, 8, 15]),
+      tier('התמדה ושיפור', 'רצף', 'הרצף הכי ארוך שלי של משחקים עם שער או בישול', streaks.length ? Math.max(...streaks.map((x) => x.best || 0)) : 0, [3, 5, 8]),
+      tier('התמדה ושיפור', 'ותיק', 'משחקי ליגה ופלייאוף שמורים', raw.length, [10, 25, 50]),
+      tier('תארים', 'מצטיין היום', 'ימי משחקים שבהם נבחרתי למצטיין', daysWon.length, [1, 3, 6]),
+      tier('תארים', 'מצטיין השבוע', 'שבועות שנגמרו שבהם נבחרתי למצטיין', weeksWon.length, [1, 2, 4]),
+    ];
 
-    return { talk, streaks, stones, reached, myRole, race, badges, targets, rawN, tot,
+    return { talk, streaks, stones, reached, myRole, race, badges, tiers, gNow, gLast, myWeek, targets, rawN, tot,
       tag, name, call: H.CALL_NAMES[tag] || null, avatar: avatarUrl(tag), me, rank, mine, ratings, last5, before, wins,
       prof, role, profile, goalCheck, daysWon, weeksWon, bests, myRow, teamCount: (M.players || []).length,
       seasons, minutes, mainRole, perf, changes, contrib, games: raw.length };
@@ -508,6 +589,18 @@
 
   function badgeCard(D) {
     if (!D.games) return '';
+    if (D.tiers) {
+      const LV = ['', 'ארד', 'כסף', 'זהב'];
+      const got = D.tiers.reduce((n, t) => n + t.lv, 0); const max = D.tiers.length * 3;
+      const cats = [...new Set(D.tiers.map((t) => t.cat))];
+      const one = (t) => `<li class="ixme-tier lv-${t.lv}"><i class="ixme-medal" aria-hidden="true"><i class="ixme-hex">${t.lv ? `<b>${t.n}</b>` : icon('lock')}</i></i>
+        <span>${esc(t.name)}</span><em>${t.lv ? `דרגת ${LV[t.lv]}` : 'עוד לא נפתח'}</em><small>${esc(t.rule)}</small>
+        <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round(t.part * 100)}%"></i></i>
+        <small class="ixme-tier__next">${t.next === null ? 'הדרגה הכי גבוהה' : `${t.n} מתוך ${t.next} לדרגת ${LV[t.lv + 1]}`}</small></li>`;
+      return card('badges', 'medal', 'ההישגים שלי', `<p class="ixme-lead">${got} מתוך ${max} דרגות נפתחו. לכל הישג שלוש דרגות: ארד, כסף וזהב.</p>
+        ${cats.map((c) => `<h4 class="ixme-h4">${esc(c)}</h4><ul class="ixme-badges ixme-tiers">${D.tiers.filter((t) => t.cat === c).map(one).join('')}</ul>`).join('')}
+        <p class="ixme-note">כל הישג נספר מהמשחקים השמורים שלי, ליגה ופלייאוף. המספר במדליה הוא כמה פעמים עשיתי את זה, והפס מראה כמה חסר לדרגה הבאה.</p>`);
+    }
     const got = D.badges.filter((b) => b.n > 0).length;
     return card('badges', 'medal', 'ההישגים שלי', `<p class="ixme-lead">${got} מתוך ${D.badges.length} הישגים נפתחו.</p>
       <ul class="ixme-badges">${D.badges.map((b) => `<li class="${b.n > 0 ? 'is-on' : 'is-off'}"><i class="ixme-medal" aria-hidden="${b.n > 0 ? 'false' : 'true'}"><i class="ixme-hex">${b.n > 0 ? `<b>${b.once ? '✓' : `×${b.n}`}</b>` : icon('lock')}</i></i><span>${b.name}</span>${b.n > 0 ? '' : '<em>נעול</em>'}<small>${b.rule}</small></li>`).join('')}</ul>
@@ -535,18 +628,45 @@
       ${src}`, '<a class="ixl-more" href="#coach">לדברי המאמן ' + icon('arrow') + '</a>');
   }
 
+  /* This week's reading of one goal: the goal is also the week's mission. */
+  function wkLine(D, g) {
+    const w = D.myWeek && D.myWeek.list.find((x) => x.measure === g.measure && x.role === g.role);
+    if (!D.gNow) return '';
+    if (!w || w.met === null) return `<p class="ixme-wk">המשימה השבוע: צריך ${WEEK_MIN} משחקים${g.role && g.role !== 'משותף' ? ` כ${esc(g.role)}` : ''} השבוע כדי למדוד${w ? ` (יש ${w.n})` : ''}</p>`;
+    return `<p class="ixme-wk ${w.met ? 'is-ok' : ''}">${w.met ? '✓ המשימה השבוע הושגה' : w.part > 0 ? `המשימה השבוע: ${Math.round(w.part * 100)}% מהדרך` : 'המשימה השבוע עוד פתוחה'}: <bdi dir="ltr">${esc(w.now)}</bdi> ב-${w.n} משחקים השבוע</p>`;
+  }
+
+  /* The weekly goals race: who met the most of his own coach goals this week, and last week's champion. */
+  function goalRaceCard(D) {
+    const w = D.gNow; const last = D.gLast;
+    if (!w && !last) return '';
+    const names = (rows) => rows.map((r) => `<bdi lang="en">${esc(r.name)}</bdi>`).join(' ו-');
+    const champ = last && last.top.length
+      ? `<p class="ixme-champ">${icon('medal')} <span>אלוף היעדים של השבוע שעבר: <b>${names(last.top)}</b>, ${last.top[0].met} מתוך ${last.top[0].total} יעדים${last.top.length > 1 ? ' (תואר משותף)' : ''}</span></p>`
+      : `<p class="ixme-note">אלוף היעדים הראשון יוכרז כשהשבוע ייגמר, ביום ראשון ב-02:00.</p>`;
+    const close = w && w.rows[0] && w.rows[0].met === 0 && w.rows[0].way > 0 ? `<p class="ixme-lead ixme-lead--sub">אף אחד עוד לא עמד ביעד השבוע. הכי קרוב כרגע: <bdi lang="en">${esc(w.rows[0].name)}</bdi>, ${Math.round(w.rows[0].way * 100)}% מהדרך ליעדים שלו.</p>` : '';
+    const me = D.myWeek;
+    const lead = !w ? '' : me
+      ? `<p class="ixme-lead">${me.met === me.total && me.total ? 'שבוע מושלם עד עכשיו: עמדת בכל היעדים שלך.' : `השבוע עמדת ב-${me.met} מתוך ${me.total} היעדים שלך.`}</p>`
+      : `<p class="ixme-lead">עוד לא שיחקת השבוע. היעדים שלך מחכים למשחק הראשון.</p>`;
+    const list = !w ? '' : `<ol class="ixme-race ixme-grace">${w.rows.map((r, i) => `<li class="${r.tag === D.tag ? 'is-me' : ''}"><span>${i + 1}</span><bdi lang="en">${esc(r.name)}</bdi><small>${r.games} משחקים${r.measured < r.total ? ` · ${r.total - r.measured} עוד לא נמדדו` : ''}</small><b class="ixme-pips" aria-label="${r.met} מתוך ${r.total} יעדים">${r.list.map((g) => `<i class="${g.met ? 'is-ok' : g.met === null ? 'is-na' : ''}"></i>`).join('')}<em>${r.met}/${r.total}</em></b><i class="ixme-bar ixme-way" aria-hidden="true"><i style="inline-size:${Math.round(r.way * 100)}%"></i></i></li>`).join('')}</ol>`;
+    return card('grace', 'target', 'מרוץ היעדים השבועי', `${lead}${close}${list}${champ}
+      <p class="ixme-note">כל שחקן נמדד מול היעדים שהמאמן קבע לו, במשחקים של השבוע הזה בלבד, ולכן המרוץ הוגן לכולם. יעד נמדד מ-${WEEK_MIN} משחקים בשבוע. הפס מראה כמה מהדרך ליעדים כבר נעשתה השבוע. בסוף השבוע מוכרז מי עמד בהכי הרבה יעדים, ובשוויון מכריע מי שהתקרב יותר לשאר.</p>`);
+  }
+
   function goals(D) {
     const p = D.prof;
     const one = (g) => {
       const state = g.now === null ? `עוד אין לי משחקים מאז שהיעד נקבע` : g.done ? `עומד ביעד: ${g.now} ב-${g.n} המשחקים שלי מאז` : `עכשיו ${g.now}, ב-${g.n} המשחקים שלי מאז`;
       return `<li class="${g.done ? 'is-ok' : ''}"><span>${esc(g.measure)}${g.role ? ` <em class="ixme-grole">${g.role === 'משותף' ? 'בכל עמדה' : `כ${esc(g.role)}`}</em>` : ''}</span><b>${g.from === null || g.from === undefined || g.from === '' ? 'יעד: ' : `מ-<bdi dir="ltr">${esc(g.from)}</bdi> ל-`}<bdi dir="ltr">${esc(g.target)}</bdi></b>
         <i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round((g.done ? 1 : g.part) * 100)}%"></i></i><small>${state}${g.down ? ' (פחות זה טוב)' : ''}</small>
+        ${wkLine(D, g)}
         ${g.next !== null && g.next !== undefined ? `<p class="ixme-next"><b>היעד הושג. השלב הבא: <bdi dir="ltr">${esc(g.next)}</bdi></b></p><i class="ixme-bar" aria-hidden="true"><i style="inline-size:${Math.round(g.part2 * 100)}%"></i></i>` : ''}</li>`;
     };
     const now = D.targets.length ? `<h4 class="ixme-h4">היעדים שלי עד ההערכה הבאה</h4><ul class="ixme-goals ixme-goals--live">${D.targets.map(one).join('')}</ul>${p.trend ? `<p class="ixme-trendtxt">${esc(p.trend)}</p>` : ''}` : '';
     const chk = D.goalCheck && D.goalCheck.length ? `<details class="ixme-fold"><summary>היעדים הקודמים שלי</summary><ul class="ixme-goals">${D.goalCheck.map((g) => `<li class="${g['תוצאה'] === 'הושג' ? 'is-ok' : 'is-no'}"><span>${esc(g['מדד'])}</span><b>יעד <bdi dir="ltr">${esc(g['יעד'])}</bdi>, בפועל <bdi dir="ltr">${esc(g['בפועל'])}</bdi> · ${esc(g['תוצאה'])}</b></li>`).join('')}</ul><p class="ixme-note">נבדק על ${esc(D.goalCheck[0]['משחקים מאז'] ?? '')} המשחקים שלי מאז ההערכה הקודמת.</p></details>` : '';
     if (!now && !chk) return card('goals', 'target', 'היעדים שלי מאבי', empty('עוד אין לך יעדים מהמאמן. הם נקבעים בפרופיל, כל 15 משחקים.'));
-    return card('goals', 'target', 'היעדים שלי מאבי', `${now}${chk}<p class="ixme-note">המאמן קובע יעדים כל 15 משחקים. הפס מראה כמה מהדרך עברתי במשחקים שמאז.</p>`);
+    return card('goals', 'target', 'היעדים והמשימות שלי מאבי', `${now}${chk}<p class="ixme-note">המאמן קובע יעדים כל 15 משחקים. הפס מראה כמה מהדרך עברתי במשחקים שמאז.</p>`);
   }
 
   function matches(D) {
@@ -793,7 +913,7 @@
     /* A card and four tabs instead of one long page (owner: fast tabs, no long scroll). "עכשיו" is what gives drive today;
        the other three answer how I develop, what my game is, and what I have achieved. */
     const PANELS = {
-      now: () => `${lastCard(D)}<div class="ixme-grid">${goals(D)}${raceCard(D)}</div>${streakCard(D)}`,
+      now: () => `${lastCard(D)}<div class="ixme-grid">${goals(D)}${goalRaceCard(D)}</div><div class="ixme-grid">${raceCard(D)}${streakCard(D)}</div>`,
       progress: () => `<div class="ixme-grid">${form(D)}${trend(D)}</div>${changesCard(D)}`,
       game: () => `${perfCard(D)}<div class="ixme-grid">${coach(D)}${contribCard(D)}</div>`,
       vs: () => compareCard(D),
