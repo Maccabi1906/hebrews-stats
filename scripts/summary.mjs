@@ -78,6 +78,13 @@ async function main() {
     const out = []; const text = JSON.stringify(data);
     if (/(?:ב|ל)?משחק(?:ים)? (?:הבא|הקרוב|הבאים)/.test(text)) out.push('סיכום היום מסכם יום שנגמר: אין "במשחק הבא" או "במשחק הקרוב". כתוב על מה עובדים מעכשיו');
     if (/ספור לעצמך|תספור|אחרי איבוד אחד/.test(text)) out.push('זה מתכון טכני. אמור מה הבעיה עושה לקבוצה ותן כיוון (לשחרר מהר, תנועה לחבר), והשחקן ימצא את הפתרון');
+    /* Last alignment (owner, 2026-12-15): the headline is a conclusion and not the day's record, a forward's many losses are
+       not waved away, and every critique of a player ends with a direction. Word lists, so partial. */
+    const head = String(data?.headline || '');
+    if (['ניצח', 'תיקו', 'הפסד'].filter((w) => head.includes(w)).length >= 2) out.push('הכותרת היא מאזן של היום ולא מסקנה. כתוב בכותרת את המסקנה המרכזית של היום: מה קרה לנו ולמה');
+    if (/נסלח/.test(text)) out.push('אל תכתוב שאיבודים "נסלחים": כמות גבוהה של איבודים של חלוץ היא כנראה בעיה. אמור מה היא עושה לקבוצה ותן כיוון (לשחרר מהר, תנועה לקשרים, לא לנסות לבד)');
+    const DIRECTION = /שחרר|תנועה|זווית|חפש|בדוק|מצא|עבוד|נסה|תחשוב|שאל את עצמך|פנוי|כסה|מכס/;
+    (data?.players || []).forEach((pl) => (pl.critique || []).forEach((c) => { if (c && !DIRECTION.test(c)) out.push(`הביקורת על ${pl.name} נעצרת בנתון או בציפייה. הוסף סיבה משוערת וכיוון לעבודה שמעודד אותו למצוא פתרון`); }));
     return out;
   };
   const opponentNames = [...new Set(matches.map((m) => m.opponent?.name).filter(Boolean))];
