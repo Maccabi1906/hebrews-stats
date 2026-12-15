@@ -148,7 +148,10 @@ export function matchInContext(HB, m, team) {
 /** Learning over time: keeps every finding with when it was first seen and whether newer data confirmed it or turned it around. */
 export function updateTeamMemoryFile(team) {
   let prev = { findings: {} };
-  try { prev = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { /* first run */ }
+  /* A missing file is a first run; a broken one stops here, so what the coach learned is not written over (owner, 2026-12-15). */
+  if (fs.existsSync(FILE)) {
+    try { prev = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { throw new Error(`data/team-memory.json is not valid JSON, nothing written: ${e.message}`); }
+  }
   const now = new Date().toISOString();
   const findings = { ...(prev.findings || {}) };
   const current = new Map((team?._findings || []).map((f) => [f.key, f]));

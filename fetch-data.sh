@@ -122,7 +122,8 @@ jq -n \
                                   regionId: .clubInfo.regionId, crest: .clubInfo.customKit.crestAssetId});
                    {current: ($curlb | slim), allTime: ($atl | slim)}),
     allTimeLeaderboardEntry: ([$atl[] | select((.clubInfo.clubId|tostring) == $clubId)] | first)}' \
-  >"$DIR/hebrews.json" || { echo "Failed to build hebrews.json" >&2; exit 1; }
+  >"$DIR/hebrews.json.tmp" && mv "$DIR/hebrews.json.tmp" "$DIR/hebrews.json" \
+  || { rm -f "$DIR/hebrews.json.tmp"; echo "Failed to build hebrews.json (the last good one stays)" >&2; exit 1; }
 
 echo "Wrote $DIR/hebrews.json ($FAILED endpoint failures)"
 
@@ -160,6 +161,7 @@ command -v node >/dev/null 2>&1 && node "$(dirname "$0")/scripts/seasons.mjs" ||
 # Page data: works when index.html is opened straight from disk (no server, no CORS).
 { printf 'window.HEBREWS_DATA = '
   jq -c --slurpfile h "$HIST" --slurpfile r "$RLOG" --slurpfile s "$SEAS" '.history = $h[0] | .ratingLog = $r[0] | .seasons = $s[0] | del(.matches)' "$DIR/hebrews.json"
-  printf ';\n'; } >"$DIR/hebrews.js" || { echo "Failed to write hebrews.js" >&2; exit 1; }
+  printf ';\n'; } >"$DIR/hebrews.js.tmp" && mv "$DIR/hebrews.js.tmp" "$DIR/hebrews.js" \
+  || { rm -f "$DIR/hebrews.js.tmp"; echo "Failed to write hebrews.js (the last good one stays)" >&2; exit 1; }
 echo "Wrote $DIR/hebrews.js"
 [[ $FAILED -eq 0 ]]

@@ -40,6 +40,9 @@ const get = async (q) => {
 };
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
+/* The rating each opponent had when we first met it cannot be fetched again, so a broken file stops the run and stays
+   as it is (owner, 2026-12-15) instead of being written over by an empty list. */
+if (fs.existsSync(FILE)) { try { JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { console.error(`opponents.json is not valid JSON, left as it is: ${e.message}`); process.exit(1); } }
 const known = read('opponents.json', {});
 const history = read('history.json', {});
 const opponents = new Map();

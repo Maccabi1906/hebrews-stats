@@ -23,7 +23,9 @@ export const REPORT_RESERVE = 120000;
 
 const OUT_JSON = path.join(root, 'data/summaries.json');
 const OUT_JS = path.join(root, 'data/summaries.js');
-const KEEP = { blocks: 60, matches: 200, usage: 12, weeks: 26, standouts: 30, days: 60, profiles: 20, staff: 20, plans: 10 };
+/* Nothing the coach wrote is dropped (owner, 2026-12-15): the old caps (200 matches, 60 days, 30 standouts) would have
+   started deleting texts from the site within weeks. The file is small; Infinity keeps everything. */
+const KEEP = { blocks: Infinity, matches: Infinity, usage: Infinity, weeks: Infinity, standouts: Infinity, days: Infinity, profiles: Infinity, staff: Infinity, plans: Infinity };
 
 /* An API key in the environment would take precedence over the subscription token, so drop it. */
 function subscriptionEnv() {
@@ -93,12 +95,14 @@ export function weekKey(date = new Date()) {
 }
 
 export function readStore() {
-  try {
-    const s = JSON.parse(fs.readFileSync(OUT_JSON, 'utf8'));
+  /* A missing file is a first run. A file that exists but does not parse stops the run (owner, 2026-12-15: data is never
+     lost): an empty store here would be written over every saved coach text. */
+  if (fs.existsSync(OUT_JSON)) {
+    let s;
+    try { s = JSON.parse(fs.readFileSync(OUT_JSON, 'utf8')); } catch (e) { throw new Error(`data/summaries.json is not valid JSON, nothing written: ${e.message}`); }
     return { blocks: s.blocks || {}, matches: s.matches || {}, matchesSince: s.matchesSince || null, usage: s.usage || {}, weeks: s.weeks || {}, standouts: s.standouts || {}, days: s.days || {}, profiles: s.profiles || {}, staff: s.staff || {}, plans: s.plans || {}, lessons: s.lessons || {} };
-  } catch {
-    return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {}, standouts: {}, days: {}, profiles: {}, staff: {}, plans: {}, lessons: {} };
   }
+  return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {}, standouts: {}, days: {}, profiles: {}, staff: {}, plans: {}, lessons: {} };
 }
 
 const newest = (obj, n, order) => Object.fromEntries(Object.entries(obj).sort(order).slice(0, n));

@@ -24,6 +24,8 @@ const CLUB_ID = '482660';
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8')); } catch { return fallback; } };
 
 try {
+  /* A broken file is left as it is (owner, 2026-12-15): the season boundaries in it cannot be rebuilt. */
+  if (fs.existsSync(FILE)) JSON.parse(fs.readFileSync(FILE, 'utf8'));
   const state = read('seasons.json', null) || { current: FIRST_SEASON, lastGamesPlayed: null, seasons: [{ n: FIRST_SEASON, start: null, end: null }] };
   const entry = (read('current_season.json', []) || []).find((c) => String(c.clubId) === CLUB_ID);
   const games = entry ? Number(entry.gamesPlayed) : NaN;

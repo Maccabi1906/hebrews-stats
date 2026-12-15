@@ -48,6 +48,12 @@ jobs:
         continue-on-error: true
         run: node scripts/fetch-opponents.mjs
 
+      # EA keeps only the last 10 matches of each type: if EA counted a match our archive never saved, the run turns red.
+      - name: Check no match was lost
+        id: archive
+        continue-on-error: true
+        run: node scripts/archive-check.mjs
+
       - name: Commit new data
         run: |
           git config user.name "hebrews-stats-bot"
@@ -134,6 +140,12 @@ jobs:
         id: redeploy
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+      - name: Report a lost match
+        if: steps.archive.outcome == 'failure'
+        run: |
+          echo "::error::A match was played but is not in our archive (see data/archive-check.json). Check that update.yml has been running."
+          exit 1
 
       # The site still deploys with the last good data; this only marks the run red so a block by EA is noticed.
       - name: Report EA fetch failure
