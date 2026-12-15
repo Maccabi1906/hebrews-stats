@@ -73,6 +73,13 @@ async function main() {
     if (menu && menu !== true) out.push(...goalChecks(data, menu));
     return out;
   };
+  /* The day summary sums up a day that is over (owner, 2026-12-15): no "next match", and no counting recipe for a player. */
+  const dayChecks = (data) => {
+    const out = []; const text = JSON.stringify(data);
+    if (/(?:ב|ל)?משחק(?:ים)? (?:הבא|הקרוב|הבאים)/.test(text)) out.push('סיכום היום מסכם יום שנגמר: אין "במשחק הבא" או "במשחק הקרוב". כתוב על מה עובדים מעכשיו');
+    if (/ספור לעצמך|תספור|אחרי איבוד אחד/.test(text)) out.push('זה מתכון טכני. אמור מה הבעיה עושה לקבוצה ותן כיוון (לשחרר מהר, תנועה לחבר), והשחקן ימצא את הפתרון');
+    return out;
+  };
   const opponentNames = [...new Set(matches.map((m) => m.opponent?.name).filter(Boolean))];
   let store = readStore();
   const week = weekKey();
@@ -85,7 +92,7 @@ async function main() {
   /* review: the assistant coach reads the draft before it is published. At the owner's request only for the bigger picture
      (the all-matches profiles and the 10-match blocks) and, since 2026-12-15, the day summary (owner: Avi and Yoav analyse the
      whole day together). Not for a single match. */
-  async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT, period = null } = {}) {
+  async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT, period = null, day = false } = {}) {
     if (!client) {
       console.log(prompt + phraseBlock() + feedbackBlock());
       return null;
@@ -109,6 +116,7 @@ async function main() {
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       /* A period assessment (profile, plan) talks about the period until the next one, never the next match, and its targets are the menu's. */
       if (period) periodChecks(data, period).forEach((u) => bad.push(u));
+      if (day) dayChecks(data).forEach((u) => bad.push(u));
       if (body) {
         unsupportedClaims(data, body).forEach((u) => bad.push(u));
         reviewChecks(data, body).forEach((u) => bad.push(u));
@@ -327,7 +335,7 @@ async function main() {
     const label = `יום המשחקים ${d.key}`;
     const body = dayPayload(d, label, buildMemory(HB, matches, store, games[0].timestamp, rolesOfDay), dayTeam && { memory: teamShown(dayTeam), learned: learnedFindings() }, games);
     try {
-      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { review: true, effort: 'medium' });
+      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { review: true, effort: 'medium', day: true });
       if (result) store.days = { ...(store.days || {}), [d.key]: { ...result, key: d.key, matches: games.length } };
       console.log(`Day ${d.key} (${games.length} matches) done`); save();
     } catch (error) { fail(`Day ${d.key}`, error); }
