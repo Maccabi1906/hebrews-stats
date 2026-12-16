@@ -157,12 +157,12 @@
     const list = matches.filter((m) => (filter.season === 'all' || (m.season || 3) === season) && (type === 'all' || m.type === type) && (day === 'all' || m.day === day));
     if (!list.length) { $('#match-list').innerHTML = '<li class="empty">אין משחקים כאלה בארכיון.</li>'; return; }
     const days = [...new Set(list.map((m) => m.day))];
-    /* Under each day's header, what every player did that day (owner, 2026-12-16: "הצגה פה של הנתונים של השחקנים"),
-       open for the newest day and folded for the others, so a long season list stays light. */
-    $('#match-list').innerHTML = days.map((d, i) => {
+    /* Under the day's header, what every player did that day (owner, 2026-12-16: "הצגה פה של הנתונים של השחקנים"),
+       only when one day is picked; on "כל הימים" the list stays without it (owner, same day). */
+    $('#match-list').innerHTML = days.map((d) => {
       const dl = list.filter((m) => m.day === d);
-      const cards = dayPlayerCards(dl, d);
-      const players = cards ? `<li class="m-dayplayers"><details${i === 0 ? ' open' : ''}><summary>השחקנים ביום הזה: שערים, בישולים, חטיפות ועוד</summary><p class="tp-sub">הדירוג הוא הממוצע שלו במשחקי הליגה והפלייאוף של היום, והמספרים הם סך הכל של היום.</p>${cards}</details></li>` : '';
+      const cards = day === 'all' ? '' : dayPlayerCards(dl, d);
+      const players = cards ? `<li class="m-dayplayers"><details open><summary>השחקנים ביום הזה: שערים, בישולים, חטיפות ועוד</summary><p class="tp-sub">הדירוג הוא הממוצע שלו במשחקי הליגה והפלייאוף של היום, והמספרים הם סך הכל של היום.</p>${cards}</details></li>` : '';
       return dayHead(d, dl) + players + dl.map(matchItem).join('');
     }).join('');
   }
