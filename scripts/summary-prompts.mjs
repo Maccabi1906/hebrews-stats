@@ -14,6 +14,7 @@ const HB = loadModel();
 /* The name the coach calls each player by: the one central map in js/util.js (CALL_NAMES), else the in-game name. */
 const PRO_NAMES = (() => { try { const d = JSON.parse(fs.readFileSync(new URL('../data/hebrews.json', import.meta.url), 'utf8')); return Object.fromEntries((d.members?.members || []).map((m) => [m.name, m.proName || m.name])); } catch { return {}; } })();
 export const callName = (tag) => HB.CALL_NAMES[tag] || PRO_NAMES[tag] || tag;
+export const proName = (tag) => PRO_NAMES[tag] || tag;
 const rate = (points) => HB.toRating(Math.round(points * 10) / 10);
 const partInRating = (points) => Math.round(points * HB.POINTS_TO_RATING * 10) / 10;
 
@@ -684,7 +685,7 @@ export const ProfilesSchema = z.object({
     dependency: z.string().describe('1-2 משפטים: באיזו מידה אנחנו תלויים בשחקנים מסוימים (ביצירה, בשערים, בהגנה), בשמות ולפי הנתונים, ומה קורה כשהם לא משחקים או לא במשחק טוב. אם אין תלות, אומרים את זה'),
     stability: z.string().describe('1-2 משפטים: כמה אנחנו יציבים: האם התוצאות והיכולת קבועות או קופצות, ומה המגמה של 10 המשחקים האחרונים מול מה שקדם'),
     advice: z.string().optional().describe('ההמלצה המרכזית לקבוצה, 1-2 משפטים: מה ממשיכים לעשות בבניית ההתקפה, ומה משנים לפי אופי המשחק (משחק צפוף מול משחק שקשה להניע בו את הכדור). הנחיה למגרש, בלי מספרים'),
-    pairs: z.array(z.string()).max(3).describe('עד 3 שיתופי פעולה מ"שיתופי פעולה": בשמות שהמאמן קורא להם, משפט פשוט שאפשר להגיד לשניהם: מה קורה כשהם יחד, מה עוד לא ידוע ומה עושים עם זה. מספר אחד או שניים במילים ("X ניצחונות ב-Y משחקים יחד"), בלי מאזן כמו X-Y-Z ובלי ממוצעים עם נקודה'),
+    pairs: z.array(z.string()).max(3).describe('עד 3 שיתופי פעולה מ"שיתופי פעולה": בשמות שהמאמן קורא להם ובעמדות של השילוב (למשל "כשנועם חלוץ ושלומי קשר"), משפט פשוט שאפשר להגיד לשניהם: מה קורה כשהם יחד בשילוב הזה, מה עוד לא ידוע ומה עושים עם זה. מספר אחד או שניים במילים ("X ניצחונות ב-Y משחקים יחד"), בלי מאזן כמו X-Y-Z ובלי ממוצעים עם נקודה'),
   }).describe('הזהות של הקבוצה (Team Identity): פרופיל מקצועי של הקבוצה מכל המשחקים, מזיכרון הקבוצה ומה שלמדת'),
   period: z.object({
     lastGoals: z.string().optional().describe('רק אם יש "היעדים מההערכה הקודמת": 1-2 משפטים, מה הושג ומה לא, ומה זה אומר'),

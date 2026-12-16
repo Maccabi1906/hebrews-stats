@@ -23,14 +23,14 @@ import { loadModel, loadMatches } from './load-model.mjs';
 import { buildMemory, writeMemory } from './coach-memory.mjs';
 import { lossContext } from './loss-context.mjs';
 import { buildTeamMemory, matchInContext, updateTeamMemoryFile, learnedFindings } from './team-memory.mjs';
-import { PERSONA, DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload } from './summary-prompts.mjs';
+import { PERSONA, DaySchema, DAY_SYSTEM, dayPayload, ProfilesSchema, PROFILES_SYSTEM, profilesPayload, PROFILE_EVERY, ratioClaims, unverifiedNumbers, misattributedNumbers, unsupportedClaims, hebrewTells, reviewChecks, StandoutSchema, STANDOUT_SYSTEM, standoutPayload, SummarySchema, SYSTEM, payload, matchList, MatchSchema, MATCH_SYSTEM, matchPayload, callName, proName } from './summary-prompts.mjs';
 import { phraseBlock, styleChecks } from './coach-phrasebook.mjs';
 import { feedbackBlock, feedbackChecks } from './owner-feedback.mjs';
 import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, toneChecks, STAFF_EVERY, staffSheet, STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, STAFF_COACH_SYSTEM, StaffSchema, staffAgreements } from './assistant-coach.mjs';
 import { dayOver } from './day-over.mjs';
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
-import { positionCompare, partnerships, pairChecks, obviousChecks } from './position-compare.mjs';
+import { positionCompare, partnerships, lineupShapes, pairChecks, obviousChecks } from './position-compare.mjs';
 import { goalMenu, goalCheck, goalChecks, measureNow, weeklyMissions } from './period-goals.mjs';
 import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames, onHold, FAIL_MAX, FAIL_WAIT_H } from './summary-core.mjs';
 
@@ -66,7 +66,7 @@ async function main() {
   const HB = loadModel();
   const matches = loadMatches(HB);
   /* Fair comparison within each position (weighted by matches played) and partnerships, for the profiles and the game plan. */
-  const fairCompare = (ms) => ({ 'השוואה בתוך העמדה (משוקלל לפי מספר המשחקים)': positionCompare(HB, ms), 'שיתופי פעולה (זוגות ששיחקו יחד)': partnerships(HB, ms) });
+  const fairCompare = (ms) => ({ 'השוואה בתוך העמדה (משוקלל לפי מספר המשחקים)': positionCompare(HB, ms), 'שיתופי פעולה (זוגות ששיחקו יחד)': partnerships(HB, ms, 3, callName, proName), 'הרכבים שחזרו (מי מהקבועים שיחק איפה, מ-3 משחקים)': lineupShapes(HB, ms, callName) });
   const periodChecks = (data, menu) => {
     const out = [];
     if (/(?:ב|ל)?משחק(?:ים)? (?:הבא|הקרוב|הבאים)/.test(JSON.stringify(data))) out.push('זו הערכה של תקופה: אין "במשחק הבא" או "במשחק הקרוב". כתוב מגמה ויעד עד ההערכה הבאה');
@@ -132,7 +132,7 @@ async function main() {
       store = addUsage(store, week, usage, MODEL);
       const secs = Math.round((Date.now() - t0) / 1000);
       const tok = (usage?.input_tokens || 0) + (usage?.output_tokens || 0) + (usage?.cache_read_input_tokens || 0) + (usage?.cache_creation_input_tokens || 0);
-      const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames), ...pairChecks(data), ...obviousChecks(data), ...feedbackChecks(data)];
+      const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames), ...pairChecks(data, body), ...obviousChecks(data), ...feedbackChecks(data)];
       const unknown = unverifiedNumbers(data, `${system}\n${prompt}`);
       if (unknown.length) bad.push(`מספרים שלא מופיעים בנתונים: ${unknown.join(', ')}`);
       /* A period assessment (profile, plan) talks about the period until the next one, never the next match, and its targets are the menu's. */
