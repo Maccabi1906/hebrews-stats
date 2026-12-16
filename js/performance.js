@@ -31,6 +31,7 @@
     { key: 'position', label: 'עמדה' },
     { key: 'opponent', label: 'חוזק היריבה' },
     { key: 'scale', label: 'התאמת סקאלה' },
+    { key: 'ea', label: 'ציון EA' },
     { key: 'team', label: 'תוצאה ושער נקי' },
   ];
 
@@ -170,6 +171,17 @@
   /* Owner, 2026-12-14: version 8 rates every saved match (it was the first match after 2026-12-14 00:00 UTC, 1797206400),
      to put right the older ratings. Coach summaries already written are not rewritten; older versions stay for comparison. */
   const RATING_V8_FROM = 0;
+  /*
+   * Version 9 (owner, 2026-12-16), for the matches of 2026-12-16 only and after (from 02:00 Israel time, the start of that gaming day;
+   * saved matches keep version 8): EA's own score counts for 30% of the rating. We do not get all the data EA sees, so EA's score is
+   * taken into account, weighted. Its scale is higher than ours (average 8.2 against 7.0 on the 217 saved lines), so it is first put on
+   * our scale (same average and spread, constants below measured on those lines) and then blended: 70% our rating, 30% EA's. Shown as its
+   * own part "ציון EA", so 1 + the parts is still the rating. A line without an EA score is not blended. The blend moves a rating by
+   * half a point or more in about 1 line of 13 (30% weight on the 217 saved lines).
+   */
+  const RATING_V9_FROM = 1797379200;
+  const EA_WEIGHT = 0.3;
+  const EA_SCALE = { eaMean: 8.2, eaSd: 1.06, ourMean: 7.03, ourSd: 1.74 };
   const LOAD_MAX = 6;
   /* Goals + assists in a match -> the lowest rating. Scoring is a forward's job, so he needs one more for the same floor. */
   const DECISIVE_FLOORS = { forward: [[4, 8.5], [3, 7.5]], midfielder: [[3, 8.5], [2, 7.5]], defender: [[3, 8.5], [2, 7.5]] };
@@ -224,7 +236,7 @@
   /* Version 8: the forward's blanket loss cut (0.6) goes back to 0.8, because the workload allowance now forgives the losses of a forward
      who keeps trying; keeping both would forgive the same losses twice. */
   const ROLE_WEIGHTS_V8 = { ...ROLE_WEIGHTS_V6, forward: { ...ROLE_WEIGHTS_V6.forward, possession: 0.8 } };
-  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6, 7: ROLE_WEIGHTS_V6, 8: ROLE_WEIGHTS_V8 };
+  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6, 7: ROLE_WEIGHTS_V6, 8: ROLE_WEIGHTS_V8, 9: ROLE_WEIGHTS_V8 };
   const RATING_VERSIONS = [
     { version: 1, from: 0, note: 'role-less points, scale 22 points = 10' },
     { version: 2, from: RATING_V2_FROM, note: 'role weights, scale stretched to 19 points = 10' },
@@ -234,9 +246,10 @@
     { version: 6, from: RATING_V6_FROM, note: 'version 5 with minutes played, losses softened when outnumbered, forward losses 0.6, balls won in the out-of-position allowance, and opponent strength' },
     { version: 7, from: RATING_V7_FROM, note: 'version 6 with forward and midfielder losses softened against a stronger opponent: 10% per 100 skill-rating points, at most 30%, not stacked with the outnumbered softening' },
     { version: 8, from: RATING_V8_FROM, note: 'version 7 with a workload allowance on losses (half price within it, replaces the creative-risk allowance; forward losses back to 0.8), a 7.5/8.5 floor for a midfielder or defender with 2/3+ goals and assists (forward 3/4+), out-of-position forgiven for creating and for defending at or above the team average, and the curve centre moved up per role (forward 0.3, midfielder and defender 1.8 points)' },
+    { version: 9, from: RATING_V9_FROM, note: 'version 8 with EA\'s own score counted for 30% (put on our scale first), for the matches of 2026-12-16 and after only' },
   ];
   /** The version a match is rated with by its date. */
-  const ratingVersionOf = (match) => (match.timestamp >= RATING_V8_FROM ? 8 : match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
+  const ratingVersionOf = (match) => (match.timestamp >= RATING_V9_FROM ? 9 : match.timestamp >= RATING_V8_FROM ? 8 : match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
   /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
   function roleOf(line) {
     const pos = String(line.pos).toLowerCase();
@@ -310,7 +323,13 @@
         const floor = (DECISIVE_FLOORS[roleOf(line)] || []).find(([n]) => decisive >= n);
         if (floor) rating = Math.max(rating, floor[1]);
       }
-      parts.scale = (parts.scale || 0) + ((rating - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
+      const ratingBeforeEa = rating;
+      if (version >= 9 && match.timestamp >= RATING_V9_FROM && Number(line.rating) > 0 && (line.secondsPlayed || 0) > 0) {
+        const eaOnOurScale = EA_SCALE.ourMean + ((Number(line.rating) - EA_SCALE.eaMean) / EA_SCALE.eaSd) * EA_SCALE.ourSd;
+        rating = Math.min(RATING_AT_MAX, Math.max(RATING_AT_MIN, (1 - EA_WEIGHT) * rating + EA_WEIGHT * eaOnOurScale));
+        parts.ea = ((rating - ratingBeforeEa) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN);
+      }
+      parts.scale = (parts.scale || 0) + ((ratingBeforeEa - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
     }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
     return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded, version };
@@ -467,7 +486,7 @@
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     /* RATING_V2 keeps its name for the callers; ROLES are the version 3 weights (the current ones are ROLE_WEIGHTS_BY_VERSION[CURRENT_RATING_VERSION]). */
     RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
-    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 8, roleOf,
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 9, roleOf,
     dayOf: (m) => m.day || gamingDay(m.timestamp),
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },
