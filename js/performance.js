@@ -447,7 +447,7 @@
 
   /* Standouts the owner kept after a rating change moved the lead (2026-12-14: the forward-leniency addition to version 8 put
      The Punisher back on top of the week of 6 December by a hair; the owner chose to keep T. GARZEN, announced earlier that night). */
-  const PINNED_STANDOUTS = { 'week:2026-12-06': 'GARZEN1312', 'day:2026-12-13': 'MaccabiTLV1906_' }; /* day 13 Dec: declared The Punisher; rating version 9 on every match would make it BigCohen (owner's precedent: a declared standout stays) */
+  const PINNED_STANDOUTS = { 'week:2026-12-06': 'GARZEN1312', 'day:2026-12-13': 'MaccabiTLV1906_', 'day:2026-12-15': 'MaccabiTLV1906_' }; /* days 13 and 15 Dec: declared The Punisher; rating version 9 on every match would make them BigCohen and Radical Boy by about 0.1 (owner's precedent: a declared standout stays) */
 
   /** Standouts for every gaming day and every week in the stored history, newest first. */
   function buildAwards(matches) {
