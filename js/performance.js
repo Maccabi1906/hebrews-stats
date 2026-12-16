@@ -173,15 +173,17 @@
   const RATING_V8_FROM = 0;
   /*
    * Version 9 (owner, 2026-12-16), for the matches of Tuesday 2026-12-15 and after (from 02:00 Israel time, the start of that gaming day;
-   * saved matches keep version 8): EA's own score counts for 40% of the rating. We do not get all the data EA sees, so EA's score is
-   * taken into account, weighted. Its scale is higher than ours (average 8.2 against 7.0 on the 217 saved lines), so it is first put on
-   * our scale (same average and spread, constants below measured on those lines) and then blended: 60% our rating, 40% EA's. Shown as its
-   * own part "ציון EA", so 1 + the parts is still the rating. A line without an EA score is not blended. The blend moves a rating by
-   * half a point or more in about 1 line of 13 (for a 30% weight on the 217 saved lines, more at 40%).
+   * older matches keep version 8): EA's own score counts for 60% of the rating. We do not get all the data EA sees, so EA's score is
+   * taken into account, weighted. The owner found the gap to EA's score still too big at 30% and 40%, so the weight went up and our
+   * rating is calibrated to EA's scale first: our version 8 rating is raised by the average gap to EA per role (EA_GAP, measured on the
+   * 217 saved lines: forward 1.45, midfielder 1.03; defender and keeper take the midfielder's), then blended 40% ours and 60% EA's score,
+   * capped at 10. On those lines the average gap to EA goes from -1.17 to about 0 and the average absolute gap from 1.25 to 0.30.
+   * The whole scale moves up about one point (average 7.0 to 8.2). Shown as its own part "ציון EA", so 1 + the parts is still the
+   * rating. A line without an EA score or minutes is not blended.
    */
   const RATING_V9_FROM = 1797292800;
-  const EA_WEIGHT = 0.4;
-  const EA_SCALE = { eaMean: 8.2, eaSd: 1.06, ourMean: 7.03, ourSd: 1.74 };
+  const EA_WEIGHT = 0.6;
+  const EA_GAP = { forward: 1.45, midfielder: 1.03, defender: 1.03, goalkeeper: 1.03 };
   const LOAD_MAX = 6;
   /* Goals + assists in a match -> the lowest rating. Scoring is a forward's job, so he needs one more for the same floor. */
   const DECISIVE_FLOORS = { forward: [[4, 8.5], [3, 7.5]], midfielder: [[3, 8.5], [2, 7.5]], defender: [[3, 8.5], [2, 7.5]] };
@@ -246,7 +248,7 @@
     { version: 6, from: RATING_V6_FROM, note: 'version 5 with minutes played, losses softened when outnumbered, forward losses 0.6, balls won in the out-of-position allowance, and opponent strength' },
     { version: 7, from: RATING_V7_FROM, note: 'version 6 with forward and midfielder losses softened against a stronger opponent: 10% per 100 skill-rating points, at most 30%, not stacked with the outnumbered softening' },
     { version: 8, from: RATING_V8_FROM, note: 'version 7 with a workload allowance on losses (half price within it, replaces the creative-risk allowance; forward losses back to 0.8), a 7.5/8.5 floor for a midfielder or defender with 2/3+ goals and assists (forward 3/4+), out-of-position forgiven for creating and for defending at or above the team average, and the curve centre moved up per role (forward 0.3, midfielder and defender 1.8 points)' },
-    { version: 9, from: RATING_V9_FROM, note: 'version 8 with EA\'s own score counted for 40% (put on our scale first), for the matches of 2026-12-15 (Tuesday) and after only' },
+    { version: 9, from: RATING_V9_FROM, note: 'version 8 raised by the average gap to EA per role and blended with EA\'s own score, 40% ours and 60% EA, for the matches of 2026-12-15 (Tuesday) and after only' },
   ];
   /** The version a match is rated with by its date. */
   const ratingVersionOf = (match) => (match.timestamp >= RATING_V9_FROM ? 9 : match.timestamp >= RATING_V8_FROM ? 8 : match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
@@ -325,8 +327,7 @@
       }
       const ratingBeforeEa = rating;
       if (version >= 9 && match.timestamp >= RATING_V9_FROM && Number(line.rating) > 0 && (line.secondsPlayed || 0) > 0) {
-        const eaOnOurScale = EA_SCALE.ourMean + ((Number(line.rating) - EA_SCALE.eaMean) / EA_SCALE.eaSd) * EA_SCALE.ourSd;
-        rating = Math.min(RATING_AT_MAX, Math.max(RATING_AT_MIN, (1 - EA_WEIGHT) * rating + EA_WEIGHT * eaOnOurScale));
+        rating = Math.min(RATING_AT_MAX, Math.max(RATING_AT_MIN, (1 - EA_WEIGHT) * (rating + (EA_GAP[roleOf(line)] ?? EA_GAP.midfielder)) + EA_WEIGHT * Number(line.rating)));
         parts.ea = ((rating - ratingBeforeEa) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN);
       }
       parts.scale = (parts.scale || 0) + ((ratingBeforeEa - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
