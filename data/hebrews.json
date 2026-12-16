@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-16T21:23:59Z",
+  "fetchedAt": "2026-12-16T21:30:12Z",
   "sync": {
-    "checkedAt": "2026-12-16T21:23:59Z",
+    "checkedAt": "2026-12-16T21:30:12Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,7 +489,7 @@
         "matchId": "257704154520273",
         "timestamp": 1797455995,
         "timeAgo": {
-          "number": 1,
+          "number": 10,
           "unit": "minutes"
         },
         "clubs": {
@@ -1009,7 +1009,7 @@
         "matchId": "257512366100163",
         "timestamp": 1797454931,
         "timeAgo": {
-          "number": 18,
+          "number": 27,
           "unit": "minutes"
         },
         "clubs": {
@@ -1611,7 +1611,7 @@
         "matchId": "257428436980219",
         "timestamp": 1797453794,
         "timeAgo": {
-          "number": 37,
+          "number": 46,
           "unit": "minutes"
         },
         "clubs": {
@@ -2733,8 +2733,8 @@
         "matchId": "255594002190489",
         "timestamp": 1797369986,
         "timeAgo": {
-          "number": 23,
-          "unit": "hours"
+          "number": 1,
+          "unit": "days"
         },
         "clubs": {
           "482660": {
@@ -5002,7 +5002,7 @@
             "winnerByDnf": "0",
             "wins": "0",
             "details": {
-              "name": "EAFCUZnKZdQq",
+              "name": "curry boeven",
               "clubId": 1451440,
               "regionId": 5457237,
               "teamId": 673,
@@ -6048,11 +6048,11 @@
         "clubId": "1233654",
         "clubName": "123edc",
         "skillRating": "2166",
-        "wins": "2092",
+        "wins": "2093",
         "ties": "4",
         "losses": "17",
-        "gamesPlayed": "2113",
-        "goals": "8259",
+        "gamesPlayed": "2114",
+        "goals": "8262",
         "goalsAgainst": "83",
         "currentDivision": "1",
         "regionId": 5719381,
@@ -6152,13 +6152,13 @@
         "rank": 8,
         "clubId": "2485422",
         "clubName": "LuoYun Sect",
-        "skillRating": "1739",
-        "wins": "874",
+        "skillRating": "1801",
+        "wins": "877",
         "ties": "4",
-        "losses": "844",
-        "gamesPlayed": "1722",
-        "goals": "2628",
-        "goalsAgainst": "2545",
+        "losses": "845",
+        "gamesPlayed": "1726",
+        "goals": "2637",
+        "goalsAgainst": "2548",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160119"
@@ -6182,13 +6182,13 @@
         "rank": 10,
         "clubId": "623114",
         "clubName": "hq345",
-        "skillRating": "1884",
+        "skillRating": "1785",
         "wins": "836",
         "ties": "11",
-        "losses": "847",
-        "gamesPlayed": "1694",
+        "losses": "850",
+        "gamesPlayed": "1697",
         "goals": "2508",
-        "goalsAgainst": "2541",
+        "goalsAgainst": "2550",
         "currentDivision": "2",
         "regionId": 4281153,
         "crest": "99160207"
@@ -6497,12 +6497,12 @@
         "rank": 31,
         "clubId": "2485667",
         "clubName": "NAMER",
-        "skillRating": "1617",
-        "wins": "461",
+        "skillRating": "1654",
+        "wins": "462",
         "ties": "3",
         "losses": "473",
-        "gamesPlayed": "937",
-        "goals": "1383",
+        "gamesPlayed": "938",
+        "goals": "1386",
         "goalsAgainst": "1417",
         "currentDivision": "4",
         "regionId": 4281153,
@@ -6782,13 +6782,13 @@
         "rank": 50,
         "clubId": "1779838",
         "clubName": "ViperX GG",
-        "skillRating": "1921",
-        "wins": "352",
+        "skillRating": "1938",
+        "wins": "353",
         "ties": "2",
-        "losses": "261",
-        "gamesPlayed": "615",
-        "goals": "1056",
-        "goalsAgainst": "783",
+        "losses": "262",
+        "gamesPlayed": "617",
+        "goals": "1059",
+        "goalsAgainst": "786",
         "currentDivision": "2",
         "regionId": 5064001,
         "crest": "99160129"
@@ -7007,13 +7007,13 @@
         "rank": 65,
         "clubId": "2393505",
         "clubName": "GRIFO GG",
-        "skillRating": "2020",
-        "wins": "312",
+        "skillRating": "2003",
+        "wins": "313",
         "ties": "2",
-        "losses": "303",
-        "gamesPlayed": "617",
-        "goals": "938",
-        "goalsAgainst": "916",
+        "losses": "304",
+        "gamesPlayed": "619",
+        "goals": "941",
+        "goalsAgainst": "919",
         "currentDivision": "1",
         "regionId": 5064001,
         "crest": "99160108"
@@ -8657,6 +8657,21 @@
       },
       {
         "rank": 75,
+        "clubId": "36096",
+        "clubName": "International",
+        "skillRating": "2478",
+        "wins": "165",
+        "ties": "24",
+        "losses": "27",
+        "gamesPlayed": "216",
+        "goals": "632",
+        "goalsAgainst": "160",
+        "currentDivision": "2",
+        "regionId": 1112101682,
+        "crest": "99160306"
+      },
+      {
+        "rank": 76,
         "clubId": "60548",
         "clubName": "CrownSide FC",
         "skillRating": "2476",
@@ -8671,7 +8686,7 @@
         "crest": "99160124"
       },
       {
-        "rank": 76,
+        "rank": 77,
         "clubId": "1609523",
         "clubName": "xv112",
         "skillRating": "2475",
@@ -8686,7 +8701,7 @@
         "crest": "99100113"
       },
       {
-        "rank": 77,
+        "rank": 78,
         "clubId": "265442",
         "clubName": "BadVibes",
         "skillRating": "2475",
@@ -8701,7 +8716,7 @@
         "crest": "99160319"
       },
       {
-        "rank": 78,
+        "rank": 79,
         "clubId": "1721313",
         "clubName": "JINCHÛRIKI",
         "skillRating": "2472",
@@ -8716,7 +8731,7 @@
         "crest": "99160823"
       },
       {
-        "rank": 79,
+        "rank": 80,
         "clubId": "1426180",
         "clubName": "JSD XI",
         "skillRating": "2472",
@@ -8731,7 +8746,7 @@
         "crest": "99161103"
       },
       {
-        "rank": 80,
+        "rank": 81,
         "clubId": "1090307",
         "clubName": "BAGARRE MAEL",
         "skillRating": "2470",
@@ -8746,7 +8761,7 @@
         "crest": "99160122"
       },
       {
-        "rank": 81,
+        "rank": 82,
         "clubId": "49177",
         "clubName": "UNDATEABLES",
         "skillRating": "2469",
@@ -8761,7 +8776,7 @@
         "crest": "99160501"
       },
       {
-        "rank": 82,
+        "rank": 83,
         "clubId": "1404122",
         "clubName": "Wet Lettuce XI",
         "skillRating": "2467",
@@ -8776,7 +8791,7 @@
         "crest": "99160609"
       },
       {
-        "rank": 83,
+        "rank": 84,
         "clubId": "573437",
         "clubName": "Pasa 2",
         "skillRating": "2466",
@@ -8789,21 +8804,6 @@
         "currentDivision": "3",
         "regionId": 4407629,
         "crest": "99161011"
-      },
-      {
-        "rank": 84,
-        "clubId": "36096",
-        "clubName": "International",
-        "skillRating": "2466",
-        "wins": "164",
-        "ties": "24",
-        "losses": "27",
-        "gamesPlayed": "215",
-        "goals": "629",
-        "goalsAgainst": "160",
-        "currentDivision": "2",
-        "regionId": 1112101682,
-        "crest": "99160306"
       },
       {
         "rank": 85,
