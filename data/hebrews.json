@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-16T23:14:40Z",
+  "fetchedAt": "2026-12-16T23:39:05Z",
   "sync": {
-    "checkedAt": "2026-12-16T23:14:40Z",
+    "checkedAt": "2026-12-16T23:39:05Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,8 +489,8 @@
         "matchId": "257646704210015",
         "timestamp": 1797460441,
         "timeAgo": {
-          "number": 40,
-          "unit": "minutes"
+          "number": 1,
+          "unit": "hours"
         },
         "clubs": {
           "482660": {
@@ -1132,8 +1132,8 @@
         "matchId": "257708493740290",
         "timestamp": 1797460173,
         "timeAgo": {
-          "number": 45,
-          "unit": "minutes"
+          "number": 1,
+          "unit": "hours"
         },
         "clubs": {
           "482660": {
@@ -2733,7 +2733,7 @@
         "matchId": "257390816700327",
         "timestamp": 1797457112,
         "timeAgo": {
-          "number": 1,
+          "number": 2,
           "unit": "hours"
         },
         "clubs": {
@@ -3253,7 +3253,7 @@
         "matchId": "257704154520273",
         "timestamp": 1797455995,
         "timeAgo": {
-          "number": 1,
+          "number": 2,
           "unit": "hours"
         },
         "clubs": {
@@ -6334,12 +6334,12 @@
         "rank": 1,
         "clubId": "1233654",
         "clubName": "123edc",
-        "skillRating": "2172",
-        "wins": "2114",
+        "skillRating": "2175",
+        "wins": "2116",
         "ties": "4",
         "losses": "17",
-        "gamesPlayed": "2135",
-        "goals": "8334",
+        "gamesPlayed": "2137",
+        "goals": "8354",
         "goalsAgainst": "83",
         "currentDivision": "1",
         "regionId": 5719381,
@@ -7894,6 +7894,21 @@
       },
       {
         "rank": 5,
+        "clubId": "26891",
+        "clubName": "x H F C",
+        "skillRating": "2670",
+        "wins": "231",
+        "ties": "28",
+        "losses": "27",
+        "gamesPlayed": "286",
+        "goals": "1127",
+        "goalsAgainst": "415",
+        "currentDivision": "1",
+        "regionId": 1296384306,
+        "crest": "99160606"
+      },
+      {
+        "rank": 6,
         "clubId": "19288",
         "clubName": "Nothing More",
         "skillRating": "2660",
@@ -7906,21 +7921,6 @@
         "currentDivision": "2",
         "regionId": 4543827,
         "crest": "99160119"
-      },
-      {
-        "rank": 6,
-        "clubId": "26891",
-        "clubName": "x H F C",
-        "skillRating": "2659",
-        "wins": "230",
-        "ties": "28",
-        "losses": "27",
-        "gamesPlayed": "285",
-        "goals": "1124",
-        "goalsAgainst": "415",
-        "currentDivision": "1",
-        "regionId": 1296384306,
-        "crest": "99160606"
       },
       {
         "rank": 7,
@@ -8059,6 +8059,21 @@
       },
       {
         "rank": 16,
+        "clubId": "26940",
+        "clubName": "AC WeOwning",
+        "skillRating": "2573",
+        "wins": "289",
+        "ties": "43",
+        "losses": "57",
+        "gamesPlayed": "389",
+        "goals": "1095",
+        "goalsAgainst": "409",
+        "currentDivision": "2",
+        "regionId": 4344147,
+        "crest": "99160725"
+      },
+      {
+        "rank": 17,
         "clubId": "759359",
         "clubName": "Ragmidables",
         "skillRating": "2572",
@@ -8073,7 +8088,7 @@
         "crest": "99160915"
       },
       {
-        "rank": 17,
+        "rank": 18,
         "clubId": "388064",
         "clubName": "SWAG 96",
         "skillRating": "2572",
@@ -8086,21 +8101,6 @@
         "currentDivision": "2",
         "regionId": 1296384306,
         "crest": "99160728"
-      },
-      {
-        "rank": 18,
-        "clubId": "26940",
-        "clubName": "AC WeOwning",
-        "skillRating": "2572",
-        "wins": "288",
-        "ties": "43",
-        "losses": "57",
-        "gamesPlayed": "388",
-        "goals": "1093",
-        "goalsAgainst": "408",
-        "currentDivision": "2",
-        "regionId": 4344147,
-        "crest": "99160725"
       },
       {
         "rank": 19,
@@ -8301,12 +8301,12 @@
         "rank": 32,
         "clubId": "50598",
         "clubName": "Goytre United",
-        "skillRating": "2540",
-        "wins": "159",
+        "skillRating": "2542",
+        "wins": "160",
         "ties": "13",
         "losses": "17",
-        "gamesPlayed": "189",
-        "goals": "664",
+        "gamesPlayed": "190",
+        "goals": "672",
         "goalsAgainst": "123",
         "currentDivision": "2",
         "regionId": 4344147,
@@ -8719,6 +8719,21 @@
       },
       {
         "rank": 60,
+        "clubId": "566219",
+        "clubName": "Little Bang TR",
+        "skillRating": "2500",
+        "wins": "169",
+        "ties": "17",
+        "losses": "24",
+        "gamesPlayed": "210",
+        "goals": "644",
+        "goalsAgainst": "192",
+        "currentDivision": "2",
+        "regionId": 1397052722,
+        "crest": "99161007"
+      },
+      {
+        "rank": 61,
         "clubId": "2127079",
         "clubName": "xFutbolx",
         "skillRating": "2499",
@@ -8733,7 +8748,7 @@
         "crest": "99160726"
       },
       {
-        "rank": 61,
+        "rank": 62,
         "clubId": "29131",
         "clubName": "Gimme 20p FC",
         "skillRating": "2499",
@@ -8748,7 +8763,7 @@
         "crest": "99160603"
       },
       {
-        "rank": 62,
+        "rank": 63,
         "clubId": "2228615",
         "clubName": "AvengerSSZ",
         "skillRating": "2496",
@@ -8763,7 +8778,7 @@
         "crest": "99161204"
       },
       {
-        "rank": 63,
+        "rank": 64,
         "clubId": "112210",
         "clubName": "Sporting Tampa",
         "skillRating": "2496",
@@ -8778,7 +8793,7 @@
         "crest": "99120131"
       },
       {
-        "rank": 64,
+        "rank": 65,
         "clubId": "8821",
         "clubName": "NM Burner",
         "skillRating": "2496",
@@ -8791,21 +8806,6 @@
         "currentDivision": "3",
         "regionId": 4543827,
         "crest": "99160407"
-      },
-      {
-        "rank": 65,
-        "clubId": "566219",
-        "clubName": "Little Bang TR",
-        "skillRating": "2494",
-        "wins": "168",
-        "ties": "17",
-        "losses": "24",
-        "gamesPlayed": "209",
-        "goals": "640",
-        "goalsAgainst": "192",
-        "currentDivision": "2",
-        "regionId": 1397052722,
-        "crest": "99161007"
       },
       {
         "rank": 66,
