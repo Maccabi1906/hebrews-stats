@@ -334,10 +334,9 @@
       const t = r.totals;
       const st = [[t.goals || 0, 'שערים'], [t.assists || 0, 'בישולים'], [`${t.shotsOn || 0}/${(t.shotsOn || 0) + (t.shotsOff || 0)}`, 'בעיטות למסגרת'], [t.throughBalls || 0, 'כדורי עומק'],
         [`${t.passOk || 0}/${(t.passOk || 0) + (t.passFail || 0)}`, 'מסירות'], [t.tacklesWon || 0, 'תיקולים'], [t.interceptions || 0, 'חטיפות'], [t.possessionLost || 0, 'איבודים']];
-      const ours = r.ours != null && Math.abs(r.ours) >= 0.05 ? `<span class="tp-ours ${r.ours < 0 ? 'is-neg' : ''}">מה רק אנחנו רואים <bdi dir="ltr">${r.ours > 0 ? '+' : '−'}${f1(Math.abs(r.ours))}</bdi> בממוצע</span>` : '';
       return `<li><button class="tp-card" type="button" data-player="${esc(r.name)}" data-scope="day:${esc(dayKey || H.dayOf(comp[0]))}">
         <span class="tp-top"><span class="tp-name"><bdi lang="en">${esc(H.displayName(r.name))}</bdi><small>${esc(posLabel(r.pos))} · ${fmt(r.games)} משחקים</small></span><b class="tp-r ${ratingClass(rating)}">${f1(rating)}</b></span>
-        <span class="tp-st">${st.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</span>${ours}</button></li>`;
+        <span class="tp-st">${st.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</span></button></li>`;
     }).join('');
     return `<ul class="tp-list">${cards}</ul>`;
   }
@@ -369,19 +368,25 @@
   function matchRatings(m) {
     const H = window.HB;
     if (!H.competitive || !m.ourPlayers?.length || m.type === 'friendly') return '';
-    const k = H.POINTS_TO_RATING; const f1 = (v) => v.toLocaleString('he-IL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const rows = m.ourPlayers.filter((l) => (l.secondsPlayed || 0) > 0).map((l) => { const x = H.performanceIndex(l, m); return { l, r: H.toRating(x.score), parts: x.parts || {}, reasons: x.reasons || [] }; })
+    const f1 = (v) => v.toLocaleString('he-IL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const rows = m.ourPlayers.filter((l) => (l.secondsPlayed || 0) > 0).map((l) => ({ l, r: H.toRating(H.performanceIndex(l, m).score) }))
       .sort((a, b) => b.r - a.r);
     if (!rows.length) return '';
-    /* Each part rounded to one decimal; the rounding remainder goes into the scale part, so the row always adds up to the rating. */
-    const chips = (parts, r) => { const c = H.PERF_GROUPS.map((g) => [g.label, Math.round((parts[g.key] || 0) * k * 10) / 10, g.key]);
-      const rest = Math.round((r - 1 - c.reduce((t, x) => t + x[1], 0)) * 10) / 10; const sc = c.find((x) => x[2] === 'ours' && x[1]) || c.find((x) => x[2] === 'scale'); if (sc) sc[1] = Math.round((sc[1] + rest) * 10) / 10; return c; };
+    /* Under each rating, the main numbers of his match for the position he played (owner, 2026-12-16: the rating parts were
+       not clear; "תציג קטגוריות מרכזיות לפי העמדה של נתוני המשחק לאותו שחקן"). Plain counts from the match, nothing computed. */
+    const n = (l, k) => l[k] || 0;
+    const of = (a, b) => `${a}/${a + b}`;
+    const BY_ROLE = {
+      forward: (l) => [['שערים', n(l, 'goals')], ['בישולים', n(l, 'assists')], ['בעיטות למסגרת', of(n(l, 'shotsOn'), n(l, 'shotsOff'))], ['דריבלים מוצלחים', n(l, 'beats')], ['איבודים', n(l, 'possessionLost')]],
+      midfielder: (l) => [['שערים', n(l, 'goals')], ['בישולים', n(l, 'assists')], ['כדורי עומק', n(l, 'throughBalls')], ['מסירות', of(n(l, 'passOk'), n(l, 'passFail'))], ['חטיפות', n(l, 'interceptions')], ['תיקולים', n(l, 'tacklesWon')], ['איבודים', n(l, 'possessionLost')]],
+      defender: (l) => [['תיקולים', n(l, 'tacklesWon')], ['חטיפות', n(l, 'interceptions')], ['זכיות בכדור', n(l, 'possessionWon')], ['מסירות', of(n(l, 'passOk'), n(l, 'passFail'))], ['איבודים ליד השער שלנו', n(l, 'lostDef')]],
+      goalkeeper: (l) => [['הצלות', n(l, 'saves')], ['ספיגות', n(l, 'goalsconceded')], ['מסירות', of(n(l, 'passOk'), n(l, 'passFail'))]],
+    };
+    const stats = (l) => (BY_ROLE[H.roleOf(l)] || BY_ROLE.midfielder)(l);
     return `<section class="m-rate" aria-label="הדירוג שלנו לכל שחקן במשחק"><h5 class="m-rate__h">הדירוג שלנו לכל שחקן</h5>
-      <ul class="m-rate__list">${rows.map(({ l, r, parts, reasons }) => `<li><div class="m-rate__top"><bdi lang="en">${esc(H.displayName(l.name))}</bdi><small>${esc(posLabel(H.roleOf(l)))}</small><b class="m-rate__r ${ratingClass(r)}">${f1(r)}</b></div>
-        <p class="m-rate__parts">${chips(parts, r).filter(([, v]) => Math.abs(v) >= 0.05)
-    .map(([label, v]) => `<span class="${v < 0 ? 'is-neg' : ''}">${label} <bdi dir="ltr">${v > 0 ? '+' : '−'}${f1(Math.abs(v))}</bdi></span>`).join('')}</p>
-        ${reasons.length ? `<p class="m-rate__why">${reasons.map((x) => esc(x.text)).join(' · ')}</p>` : ''}</li>`).join('')}</ul>
-      <p class="m-rate__note">מתחילים מ-1 ומוסיפים את ציון EA. "מה רק אנחנו רואים" מוסיף או מוריד לפי מה שהנתונים שלנו מראים ו-EA לא סופרת, והסיבה כתובה מתחת. יחד זה הדירוג, מ-1 עד 10.</p></section>`;
+      <ul class="m-rate__list">${rows.map(({ l, r }) => `<li><div class="m-rate__top"><bdi lang="en">${esc(H.displayName(l.name))}</bdi><small>${esc(posLabel(H.roleOf(l)))}</small><b class="m-rate__r ${ratingClass(r)}">${f1(r)}</b></div>
+        <p class="m-rate__stats">${stats(l).map(([label, v]) => `<span><b dir="ltr">${v}</b> ${label}</span>`).join('')}</p></li>`).join('')}</ul>
+      <p class="m-rate__note">הנתונים המרכזיים של כל שחקן במשחק, לפי העמדה ששיחק בה.</p></section>`;
   }
   function matchBoxHtml(m) {
     return `${matchSummary(m)}${matchRatings(m)}${fold('הסטטיסטיקה המלאה: השוואת הקבוצות והרכבים', `${compareBars(m)}${groupTabs(m.id)}<div class="lineups" data-lineups="${esc(m.id)}">${lineups(m, 'general')}</div>

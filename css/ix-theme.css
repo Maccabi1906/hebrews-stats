@@ -852,6 +852,8 @@ span.rating.r-low { color: var(--ix-red); }
 .m-rate__parts span { white-space: nowrap; } .m-rate__parts bdi { font-weight: 700; color: var(--ix-lime); font-variant-numeric: tabular-nums; }
 .m-rate__parts .is-neg bdi { color: var(--ix-red); }
 .m-rate__why { margin: 2px 0 0; font-size: 12px; color: var(--ix-text-3, var(--ix-text-2)); }
+.m-rate__stats { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--ix-text-2); }
+.m-rate__stats b { color: var(--ix-text); font-variant-numeric: tabular-nums; }
 .m-rate__note { margin: 6px 0 0; font-size: 12px; color: var(--ix-text-3); }
 
 /* "השחקנים היום" in today's matches (owner, 2026-12-16): one light card per player. */
