@@ -1,7 +1,7 @@
 /*
  * Our own performance index ("מדד ביצוע") and the daily / weekly standouts built from it.
- * EA's match rating is deliberately ignored. Every point comes from a counted action, so the
- * breakdown can be shown and argued with. Runs in the page and in Node (scripts/load-model.mjs, used by scripts/summary.mjs).
+ * Every point of our part comes from a counted action, so the breakdown can be shown and argued with. From version 9 EA's
+ * own match score is blended in at 60% (see RATING_V9_FROM). Runs in the page and in Node (scripts/load-model.mjs, used by scripts/summary.mjs).
  */
 (function () {
   'use strict';
@@ -31,6 +31,7 @@
     { key: 'position', label: 'עמדה' },
     { key: 'opponent', label: 'חוזק היריבה' },
     { key: 'scale', label: 'התאמת סקאלה' },
+    { key: 'calib', label: 'כיול לסקאלת EA' },
     { key: 'ea', label: 'ציון EA' },
     { key: 'team', label: 'תוצאה ושער נקי' },
   ];
@@ -181,7 +182,7 @@
    * 2026-12-15 and after; the same night the owner asked to rate every saved match this way. Shown as its own part "ציון EA",
    * so 1 + the parts is still the rating. Edge cases: a line without an EA score, or a player EA lists as keeper without a single
    * save (EA gives him a token score), gets the calibrated rating only (ours + EA_GAP), so he stays on the same scale; a line with
-   * no minutes is not counted anywhere. dataRating in the result is our version 8 rating, from the stats alone.
+   * no minutes is not counted anywhere. dataRating in the result is our version 8 rating raised by EA_GAP (capped at 10): from our stats alone, on the scale of the rating shown.
    */
   const RATING_V9_FROM = 0; /* was 1797292800 (Tue 2026-12-15 02:00 Israel) until the owner asked for every match */
   const EA_WEIGHT = 0.6;
@@ -280,7 +281,7 @@
     return att * -WEIGHTS.find(([k]) => k === 'lostAtt')[1] + mid * -WEIGHTS.find(([k]) => k === 'lostMid')[1];
   }
 
-  /** Index for one player line in one match, with points per group. opts.version forces a version 1-8 (default: by the match's date). */
+  /** Index for one player line in one match, with points per group. opts.version forces a version 1-9 (default: by the match's date). */
   function performanceIndex(raw, match, opts = {}) {
     const line = { ...raw, missedChances: missedChances(raw) };
     const parts = Object.fromEntries(GROUPS.map((g) => [g.key, 0]));
@@ -331,14 +332,24 @@
         if (floor) rating = Math.max(rating, floor[1]);
       }
       const ratingBeforeEa = rating;
+      dataRating = ratingBeforeEa;
       if (version >= 9 && match.timestamp >= RATING_V9_FROM && (line.secondsPlayed || 0) > 0) {
-        const calibrated = rating + (EA_GAP[roleOf(line)] ?? EA_GAP.midfielder);
+        /* Two parts, so each says what it is: "כיול לסקאלת EA" is our rating raised by the role gap (its 40% share when EA's score
+           is blended), and "ציון EA" is 60% of the difference between EA's score and our calibrated rating (negative when EA
+           rated him lower). The cap at 10 is folded into the EA part. dataRating is our calibrated rating: same scale as the
+           rating shown, from our stats alone. */
+        const gap = EA_GAP[roleOf(line)] ?? EA_GAP.midfielder;
+        const calibrated = rating + gap;
         const fakeKeeper = String(line.pos).toLowerCase() === 'goalkeeper' && !isRealKeeper(line);
         const ea = Number(line.rating);
-        rating = Math.min(RATING_AT_MAX, Math.max(RATING_AT_MIN, ea > 0 && !fakeKeeper ? (1 - EA_WEIGHT) * calibrated + EA_WEIGHT * ea : calibrated));
-        parts.ea = ((rating - ratingBeforeEa) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN);
+        const blend = ea > 0 && !fakeKeeper;
+        rating = Math.min(RATING_AT_MAX, Math.max(RATING_AT_MIN, blend ? (1 - EA_WEIGHT) * calibrated + EA_WEIGHT * ea : calibrated));
+        const toPoints = (r) => (r / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN);
+        const calibShare = Math.min(rating - ratingBeforeEa, blend ? (1 - EA_WEIGHT) * gap : gap);
+        parts.calib = toPoints(calibShare);
+        if (blend) parts.ea = toPoints(rating - ratingBeforeEa - calibShare);
+        dataRating = Math.min(RATING_AT_MAX, calibrated);
       }
-      dataRating = ratingBeforeEa;
       parts.scale = (parts.scale || 0) + ((ratingBeforeEa - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
     }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));

@@ -103,11 +103,14 @@
       : week
       ? { label: `הדוח השבועי (${DAY.format(new Date(`${week.s.from}T12:00:00Z`))} עד ${DAY.format(new Date(`${week.s.to}T12:00:00Z`))})`, me: week.me }
       : block ? { label: `סיכום משחקים ${fmt(block.s.first)}–${fmt(block.s.last)}`, me: block.me } : null;
+    const mainAt = profile ? profile.s.generatedAt : week ? week.s.generatedAt : block ? block.s.generatedAt : '';
+    const mainOld = window.HB.oldRatingNote(mainAt).trim();
     const mainCard = main ? `<article class="pp-cw"><h4>${main.label}</h4><p class="pp-cw-main">${esc(main.me.conclusion)}</p>
       ${list('pp-cw-plus', 'חוזקות', fresh(main.me.strengths, main.me.conclusion))}
       ${list('pp-cw-minus', 'מה לתקן', fresh(main.me.critique, main.me.conclusion))}
       ${list('pp-cw-focus', main.me.focusLabel || 'משימות לשבוע הבא', main.me.focus)}
-      ${main.me.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(main.me.role)}</p>` : ''}</article>` : '';
+      ${main.me.role ? `<p class="aw-role"><b>התפקיד שלך בשבוע הבא:</b> ${esc(main.me.role)}</p>` : ''}
+      ${mainOld ? `<p class="muted">${esc(mainOld)}</p>` : ''}</article>` : '';
     /* The latest match adds one line of its own: the verdict on that game. */
     const matchLine = match ? `<p class="pp-cw-match"><b>במשחק האחרון עם סיכום (${esc(match.s.headline || '')}):</b> ${esc(match.me.verdict)}</p>` : '';
     return `<section class="pp-section pp-coach"><h3>דברי המאמן</h3>${window.HB.coachByline()}${mainCard}${matchLine}</section>`;
@@ -121,13 +124,16 @@
     const rec = matches.length ? window.HB.aggregateRecent(matches).find((r) => r.name === p.tag) : null;
     if (!rec) return panelHtml(p);
     const row = window.HB.playerPeriod(matches).find((r) => r.name === p.tag);
-    const text = (window.HEBREWS_SUMMARIES?.standouts || {})[scope];
+    /* The stored praise is about the winner it was written for: when the rating change moved the title, it is not shown under another name. */
+    const stored = (window.HEBREWS_SUMMARIES?.standouts || {})[scope];
+    const text = stored && (!stored.winner || [p.tag, window.HB.displayName(p.tag)].includes(stored.winner)) ? stored : null;
     const DAY = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
     const when = kind === 'day' ? DAY.format(new Date(`${key}T12:00:00Z`)) : `השבוע שמתחיל ב-${DAY.format(new Date(`${key}T12:00:00Z`))}`;
     const title = kind === 'day' ? 'מצטיין היום' : 'מצטיין השבוע';
     const praise = text
       ? `<article class="pp-cw"><h4>${title}, ${esc(when)}</h4><p class="pp-cw-main">${esc(text.praise)}</p>
           ${kind === 'week' && text.matches ? `<p class="muted">הסיכום נכתב אחרי ${fmt(text.matches)} משחקי השבוע.</p>` : ''}
+          ${window.HB.oldRatingNote(text.generatedAt) ? `<p class="muted">${esc(window.HB.oldRatingNote(text.generatedAt).trim())}</p>` : ''}
           ${text.highlights?.length ? `<div class="pp-tiles">${text.highlights.map((h) => tile(esc(h.value), esc(h.label))).join('')}</div>` : ''}</article>`
       : `<p class="muted">סיכום המאמן על ${esc(when)} ייכתב בדקות הקרובות.</p>`;
     const tiles = [

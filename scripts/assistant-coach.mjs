@@ -147,7 +147,9 @@ export function staffSheet(HB, matches, store) {
       row.praise += (me.positives || []).length;
       row.critique += (me.critique || []).length;
       if (r >= HIGH_RATING && !(me.positives || []).length) row.mismatches.push(`דירוג ${r} בלי אף מחמאה`);
-      if (r >= HIGH_RATING && (me.critique || []).length) row.mismatches.push(`דירוג ${r} עם ביקורת: "${me.critique[0]}"`);
+      /* Same rule as the tone check: at the high line one real critique is allowed, at the top line none. */
+      if (r >= TOP_RATING && (me.critique || []).length) row.mismatches.push(`דירוג ${r} עם ביקורת: "${me.critique[0]}"`);
+      else if (r >= HIGH_RATING && (me.critique || []).length > 1) row.mismatches.push(`דירוג ${r} עם ${me.critique.length} ביקורות`);
       if (r < RATING_LINES.veryLow && !(me.critique || []).length) row.mismatches.push(`דירוג ${r} בלי ביקורת`);
       if (me.recommendation) row.recommendations.push(me.recommendation);
     });

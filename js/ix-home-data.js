@@ -227,7 +227,7 @@
             { label: 'בישולים ביום', value: w.totals.assists },
             { label: 'כדורי עומק ביום', value: w.totals.throughBalls },
           ],
-          praise: (SUMS.standouts || {})[`day:${award.key}`]?.praise || '',
+          praise: ((st) => (st && (!st.winner || [w.name, HB.displayName(w.name)].includes(st.winner)) ? st.praise || '' : ''))((SUMS.standouts || {})[`day:${award.key}`]),
         };
       } else if (award) {
         standout = {

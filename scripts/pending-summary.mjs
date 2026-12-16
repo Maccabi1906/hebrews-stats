@@ -19,6 +19,8 @@ try {
 } catch {
   /* no summaries yet: everything is pending */
 }
+/* An item that failed 3 times in a row waits 24 hours (onHold in summary-core.mjs, which needs packages; keep in step). */
+const held = (what) => { const f = store.failures?.[what]; return Boolean(f && f.count >= 3 && Date.now() - Date.parse(f.last) < 24 * 3600e3); };
 const blocks = store.blocks || {};
 const done = store.matches || {};
 const newestFirst = [...matches].sort((a, b) => b.timestamp - a.timestamp);
@@ -26,7 +28,7 @@ const since = store.matchesSince ?? newestFirst[Math.min(FIRST_MATCHES, newestFi
 
 /* The 10-match summaries stopped at the owner's request (2026-12-13): a finished block no longer starts a run. */
 const blockPending = false;
-const matchPending = newestFirst.some((m) => m.timestamp >= since && !done[m.id]);
+const matchPending = newestFirst.some((m) => m.timestamp >= since && !done[m.id] && !held(`Match ${m.id}`));
 
 /* Budget: the summary job stops at the weekly cap (minus what is kept for the weekly report), so starting it when the cap is
    full only wastes a run. Once the week resets on Sunday, the first check after it finds budget and starts the job,
@@ -44,14 +46,14 @@ const hasBudget = spent < CAP;
 const nowS = Math.floor(Date.now() / 1000);
 const dayPending = HB.buildAwards(matches).days.slice(0, 3).some((d) => {
   const games = matches.filter((m) => HB.dayOf(m) === d.key);
-  return games.length >= 2 && dayOver(d.key, Math.max(...games.map((m) => m.timestamp)), nowS) && store.days?.[d.key]?.matches !== games.length;
+  return games.length >= 2 && dayOver(d.key, Math.max(...games.map((m) => m.timestamp)), nowS) && store.days?.[d.key]?.matches !== games.length && !held(`Day ${d.key}`);
 });
 /* A new match or a finished day is always started; a block of 10 waits for budget (matches are exempt from the cap, see summary.mjs). */
 /* The coach's player profiles, every 15 matches. */
-const profilePending = matches.length >= 15 && !store.profiles?.[String(Math.floor(matches.length / 15))];
+const profilePending = matches.length >= 15 && !store.profiles?.[String(Math.floor(matches.length / 15))] && !held('Profiles');
 /* The coach and assistant coach meeting, every 20 matches. Keep in step with STAFF_EVERY in assistant-coach.mjs. */
-const staffPending = matches.length >= 20 && !store.staff?.[String(Math.floor(matches.length / 20))];
+const staffPending = matches.length >= 20 && !store.staff?.[String(Math.floor(matches.length / 20))] && !held('Staff meeting');
 /* The game plan of the coach and his assistant: version 1 now, then every 30 matches. */
-const planPending = Boolean(planDue(store, matches.length));
+const planPending = Boolean(planDue(store, matches.length)) && !held('Game plan');
 console.log(matchPending || dayPending || profilePending || staffPending || planPending || (blockPending && hasBudget) ? 'yes' : 'no');
 if (blockPending || matchPending) console.error(hasBudget ? `Summary pending, ${CAP - spent} tokens of budget left this week` : `Summary pending, but the weekly cap is used (${spent} of ${CAP}); it starts on its own after the reset`);

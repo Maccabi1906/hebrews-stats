@@ -32,7 +32,7 @@ import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
 import { positionCompare, partnerships, pairChecks, obviousChecks } from './position-compare.mjs';
 import { goalMenu, goalCheck, goalChecks, measureNow, weeklyMissions } from './period-goals.mjs';
-import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames } from './summary-core.mjs';
+import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames, onHold, FAIL_MAX, FAIL_WAIT_H } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
 const EFFORT = 'high'; /* more thinking before writing: better Hebrew and fewer slips, at a few more Haiku tokens */
@@ -95,7 +95,20 @@ async function main() {
 
   /* One item failing must not lose the ones already written: they are saved, and the run still ends as failed. */
   const failures = [];
-  const fail = (what, error) => { failures.push(what); console.error(`::error::${what} failed: ${error.message}`); };
+  const fail = (what, error) => {
+    failures.push(what); console.error(`::error::${what} failed: ${error.message}`);
+    const prev = store.failures?.[what];
+    store = { ...store, failures: { ...(store.failures || {}), [what]: { count: (prev?.count || 0) + 1, last: new Date().toISOString(), error: String(error.message).slice(0, 200) } } };
+    if (!dryRun) writeStore(store);
+  };
+  const ok = (what) => { if (store.failures?.[what]) { const { [what]: _, ...rest } = store.failures; store = { ...store, failures: rest }; } };
+  /* A manual run that names what to write always tries; the automatic run skips an item on hold (see onHold). */
+  const manual = args.some((a) => a !== '--dry-run' && a.startsWith('--'));
+  const held = (what) => {
+    if (manual || !onHold(store, what)) return false;
+    console.log(`::warning::${what} failed ${FAIL_MAX} times in a row; it waits ${FAIL_WAIT_H} hours before the next try.`);
+    return true;
+  };
 
   /* review: the assistant coach reads the draft before it is published. At the owner's request only for the bigger picture
      (the all-matches profiles and the 10-match blocks) and, since 2026-12-15, the day summary (owner: Avi and Yoav analyse the
@@ -260,29 +273,31 @@ async function main() {
      must get one right away, at the owner's request. Only the 10-match blocks and the weekly report respect the cap. */
   for (const m of matchTodo) {
     if (late()) break;
+    if (held(`Match ${m.id}`)) continue;
     const teamBefore = buildTeamMemory(HB, matches, m.timestamp);
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp, Object.fromEntries(m.ourPlayers.map((p) => [p.name, HB.roleOf(p)]))), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) }, lossContext(HB, matches).byMatch[m.id] || {});
     try {
       /* Medium thinking for a single match and a day (owner's choice, for speed); the bigger summaries keep EFFORT. */
       const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body, { effort: 'medium' });
       if (result) store.matches[m.id] = { ...result, timestamp: m.timestamp };
-      console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`); save();
+      ok(`Match ${m.id}`); console.log(`Match ${m.id} (${m.gf}-${m.ga} vs ${m.opponent.name}) done`); save();
     } catch (error) { fail(`Match ${m.id}`, error); }
   }
 
   for (const { kind, period, id } of standoutTodo) {
     if (late()) break;
+    if (held(`Standout ${id}`)) continue;
     const inPeriod = matches.filter((m) => (kind === 'day' ? HB.dayOf(m) === period.key : HB.weekStart(HB.dayOf(m)) === period.key));
     const label = kind === 'day' ? `יום המשחקים ${period.key}` : `השבוע שמתחיל ב-${period.key}`;
     const body = standoutPayload(kind, period, label, buildMemory(HB, matches, store, Math.min(...inPeriod.map((m) => m.timestamp))), inPeriod);
     try {
       const result = await ask(STANDOUT_SYSTEM, StandoutSchema, `נתוני ${label}:\n${JSON.stringify(body)}`);
       if (result) store.standouts = { ...(store.standouts || {}), [id]: { ...result, kind, key: period.key, winner: period.winner.name, matches: period.matches } };
-      console.log(`Standout ${id} (${period.winner.name}) done`); save();
+      ok(`Standout ${id}`); console.log(`Standout ${id} (${period.winner.name}) done`); save();
     } catch (error) { fail(`Standout ${id}`, error); }
   }
 
-  if (profileTodo && !late()) {
+  if (profileTodo && !late() && !held('Profiles')) {
     const rows = HB.playerPeriod(matches).filter((r) => r.games >= 3);
     const period = { matches: matches.length, rows, winner: null };
     const team = buildTeamMemory(HB, matches);
@@ -301,11 +316,11 @@ async function main() {
         (result.period?.teamGoals || []).forEach((g) => { g.from = measureNow(menu, null, g.measure); });
         store.profiles = { ...(store.profiles || {}), [profileKey]: { ...result, key: profileKey, matches: matches.length, every: PROFILE_EVERY, ...(check ? { goalCheck: check } : {}) } };
       }
-      console.log(`Profiles after ${matches.length} matches done`); save();
+      ok('Profiles'); console.log(`Profiles after ${matches.length} matches done`); save();
     } catch (error) { fail('Profiles', error); }
   }
 
-  if (staffTodo && !late()) {
+  if (staffTodo && !late() && !held('Staff meeting')) {
     const team = buildTeamMemory(HB, matches);
     const prev = Object.entries(store.staff || {}).sort(([a], [b]) => Number(b) - Number(a))[0]?.[1];
     const sheet = { ...staffSheet(HB, matches, store), 'זיכרון הקבוצה': team ? teamShown(team) : null, 'מה למדנו על הקבוצה': learnedFindings(), 'ההסכמות מהפגישה הקודמת': prev?.agreements || [] };
@@ -313,11 +328,11 @@ async function main() {
       const findings = await ask(STAFF_ASSISTANT_SYSTEM, StaffFindingsSchema, `נתוני ${STAFF_EVERY} המשחקים האחרונים:\n${JSON.stringify(sheet)}`);
       const result = findings && await ask(STAFF_COACH_SYSTEM(PERSONA), StaffSchema, `נתוני ${STAFF_EVERY} המשחקים האחרונים:\n${JSON.stringify(sheet)}\n\nהממצאים של עוזר המאמן:\n${JSON.stringify(findings)}`);
       if (result) store.staff = { ...(store.staff || {}), [staffKey]: { ...result, assistant: findings, key: staffKey, matches: matches.length } };
-      console.log(`Staff meeting after ${matches.length} matches done`); save();
+      ok('Staff meeting'); console.log(`Staff meeting after ${matches.length} matches done`); save();
     } catch (error) { fail('Staff meeting', error); }
   }
 
-  if (planTodo && !late()) {
+  if (planTodo && !late() && !held('Game plan')) {
     const team = buildTeamMemory(HB, matches);
     const rows = HB.playerPeriod(matches);
     const base = { ...profilesPayload({ matches: matches.length, rows, winner: null }, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), ...fairCompare(matches) };
@@ -328,12 +343,13 @@ async function main() {
       const rebuttal = reply && await ask(PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, `${sheet}\n\nההצעה שלך:\n${JSON.stringify(proposal)}\n\nהתשובה של המאמן:\n${JSON.stringify(reply)}`);
       const result = rebuttal && await ask(PLAN_COACH_DECIDE(PERSONA), PlanSchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}\n\nהתשובה שלך:\n${JSON.stringify(reply)}\n\nהתשובה של העוזר:\n${JSON.stringify(rebuttal)}`, base, { period: true });
       if (result) store.plans = { ...(store.plans || {}), [planTodo.version]: { ...result, version: planTodo.version, matches: planTodo.matches ?? matches.length, discussion: { proposal, reply, rebuttal } } };
-      console.log(`Game plan v${planTodo.version} after ${matches.length} matches done`); save();
+      ok('Game plan'); console.log(`Game plan v${planTodo.version} after ${matches.length} matches done`); save();
     } catch (error) { fail('Game plan', error); }
   }
 
   for (const d of dayTodo) {
     if (late()) break;
+    if (held(`Day ${d.key}`)) continue;
     const games = matches.filter((m) => HB.dayOf(m) === d.key).sort((a, b) => a.timestamp - b.timestamp);
     /* Each player's memory is that of the role he played most that day. */
     const rolesOfDay = Object.fromEntries([...new Set(games.flatMap((m) => m.ourPlayers.map((p) => p.name)))].map((name) => {
@@ -346,7 +362,7 @@ async function main() {
     try {
       const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { review: true, effort: 'medium', day: true });
       if (result) store.days = { ...(store.days || {}), [d.key]: { ...result, key: d.key, matches: games.length } };
-      console.log(`Day ${d.key} (${games.length} matches) done`); save();
+      ok(`Day ${d.key}`); console.log(`Day ${d.key} (${games.length} matches) done`); save();
     } catch (error) { fail(`Day ${d.key}`, error); }
   }
 

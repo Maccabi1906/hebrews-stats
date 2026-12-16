@@ -121,7 +121,7 @@
 
   window.HB = Object.assign(window.HB || {}, {
     avatarHtml,
-    CALL_NAMES, COACH, coachByline, coachNote, ASSISTANT, staffByline, staffNote,
+    CALL_NAMES, COACH, coachByline, coachNote, oldRatingNote, ASSISTANT, staffByline, staffNote,
     gameDivision,
     divisionLabel,
     setDisplayNames,

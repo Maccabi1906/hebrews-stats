@@ -100,9 +100,9 @@ export function readStore() {
   if (fs.existsSync(OUT_JSON)) {
     let s;
     try { s = JSON.parse(fs.readFileSync(OUT_JSON, 'utf8')); } catch (e) { throw new Error(`data/summaries.json is not valid JSON, nothing written: ${e.message}`); }
-    return { blocks: s.blocks || {}, matches: s.matches || {}, matchesSince: s.matchesSince || null, usage: s.usage || {}, weeks: s.weeks || {}, standouts: s.standouts || {}, days: s.days || {}, profiles: s.profiles || {}, staff: s.staff || {}, plans: s.plans || {}, lessons: s.lessons || {} };
+    return { blocks: s.blocks || {}, matches: s.matches || {}, matchesSince: s.matchesSince || null, usage: s.usage || {}, weeks: s.weeks || {}, standouts: s.standouts || {}, days: s.days || {}, profiles: s.profiles || {}, staff: s.staff || {}, plans: s.plans || {}, lessons: s.lessons || {}, failures: s.failures || {} };
   }
-  return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {}, standouts: {}, days: {}, profiles: {}, staff: {}, plans: {}, lessons: {} };
+  return { blocks: {}, matches: {}, matchesSince: null, usage: {}, weeks: {}, standouts: {}, days: {}, profiles: {}, staff: {}, plans: {}, lessons: {}, failures: {} };
 }
 
 const newest = (obj, n, order) => Object.fromEntries(Object.entries(obj).sort(order).slice(0, n));
@@ -139,11 +139,22 @@ export function writeStore(store) {
     standouts: withDisplayNames(newest(store.standouts || {}, KEEP.standouts, ([, a], [, b]) => (b.generatedAt || '').localeCompare(a.generatedAt || '')), pairs),
     usage: newest(store.usage, KEEP.usage, ([a], [b]) => b.localeCompare(a)),
     lessons: store.lessons || {},
+    failures: store.failures || {},
   };
   fs.writeFileSync(OUT_JSON, `${JSON.stringify(clean, null, 2)}\n`);
   // The staff meeting is internal (owner, 2026-12-13): the coaches read it from the store, the site never gets it.
-  const { staff, ...site } = clean;
+  const { staff, failures, ...site } = clean;
   fs.writeFileSync(OUT_JS, `window.HEBREWS_SUMMARIES = ${JSON.stringify(site)};\n`);
+}
+
+/* An item that keeps failing (for example a draft whose checks never pass) is not started again and again: after
+   FAIL_MAX failures in a row it waits FAIL_WAIT_H hours. Each failed try spends tokens, and pending-summary.mjs would
+   otherwise start a run for it every hour. Keep in step with pending-summary.mjs. */
+export const FAIL_MAX = 3;
+export const FAIL_WAIT_H = 24;
+export function onHold(store, what, now = Date.now()) {
+  const f = store.failures?.[what];
+  return Boolean(f && f.count >= FAIL_MAX && now - Date.parse(f.last) < FAIL_WAIT_H * 3600e3);
 }
 
 /** Adds one call's tokens to this week's usage and returns the new store (the input is not changed). */

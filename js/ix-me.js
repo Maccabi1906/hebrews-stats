@@ -580,7 +580,7 @@
     const p = D.prof; const r = D.role;
     if (!p && !r) return card('coach', 'chat', 'מה אבי אומר עליי', empty('עוד אין לך פרופיל מהמאמן. הוא נכתב לכל שחקן עם לפחות 3 משחקים, כל 15 משחקים.'));
     const list = (t, a, cls) => (a && a.length ? `<h4 class="ixme-h4 ${cls}">${t}</h4><ul class="ixme-list">${a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
-    const src = D.profile ? `<p class="ixme-src">פרופיל המאמן אחרי ${D.profile.matches || ''} משחקים · ${esc(HB().COACH.name)}, נכתב על ידי Claude בדמות המאמן</p>` : '';
+    const src = D.profile ? `<p class="ixme-src">פרופיל המאמן אחרי ${D.profile.matches || ''} משחקים · ${esc(HB().COACH.name)}, נכתב על ידי Claude בדמות המאמן${esc(HB().oldRatingNote(D.profile.generatedAt))}</p>` : '';
     return card('coach', 'chat', 'מה אבי אומר עליי', `
       ${p ? `<p class="ixme-pos"><b>העמדה שלי:</b> ${esc(p.position)}${p.positionWhy ? ` · <span>${esc(p.positionWhy)}</span>` : ''}</p><blockquote class="ixme-quote">${esc(p.profile)}</blockquote>` : ''}
       ${r ? `<div class="ixme-role"><p><b>התפקיד שלי בתוכנית המשחק:</b> ${esc(r.role || '')}${r.position ? ` · ${esc(r.position)}` : ''}</p><p>${esc(r.task || '')}</p></div>` : ''}
