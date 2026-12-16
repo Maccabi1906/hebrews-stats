@@ -851,4 +851,23 @@ span.rating.r-low { color: var(--ix-red); }
 .m-rate__parts { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--ix-text-2); }
 .m-rate__parts span { white-space: nowrap; } .m-rate__parts bdi { font-weight: 700; color: var(--ix-lime); font-variant-numeric: tabular-nums; }
 .m-rate__parts .is-neg bdi { color: var(--ix-red); }
+.m-rate__why { margin: 2px 0 0; font-size: 12px; color: var(--ix-text-3, var(--ix-text-2)); }
 .m-rate__note { margin: 6px 0 0; font-size: 12px; color: var(--ix-text-3); }
+
+/* "השחקנים היום" in today's matches (owner, 2026-12-16): one light card per player. */
+.tp { margin-top: 18px; }
+.tp-h { margin: 0 0 2px; font-size: 16px; color: var(--ix-text); }
+.tp-sub { margin: 0 0 10px; font-size: 12px; color: var(--ix-text-2); }
+.tp-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
+.tp-card { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; padding: 12px; border-radius: 12px; background: var(--ix-surface, rgba(255,255,255,.04)); border: 1px solid var(--ix-line, rgba(255,255,255,.08)); }
+.tp-card:focus-visible { outline: 2px solid var(--ix-teal, #2fd3d8); outline-offset: 2px; }
+.tp-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tp-name { display: grid; font-weight: 700; color: var(--ix-text); }
+.tp-name small { font-weight: 400; font-size: 12px; color: var(--ix-text-2); }
+.tp-r { font-size: 22px; font-variant-numeric: tabular-nums; }
+.tp-st { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; margin-top: 10px; text-align: center; }
+.tp-st b { display: block; font-size: 16px; color: var(--ix-text); font-variant-numeric: tabular-nums; }
+.tp-st small { display: block; font-size: 11px; line-height: 1.2; color: var(--ix-text-2); }
+.tp-ours { display: block; margin-top: 8px; font-size: 12px; color: var(--ix-text-2); }
+.tp-ours bdi { font-weight: 700; color: var(--ix-lime); }
+.tp-ours.is-neg bdi { color: var(--ix-red); }

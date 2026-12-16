@@ -33,6 +33,7 @@
     { key: 'scale', label: 'התאמת סקאלה' },
     { key: 'calib', label: 'כיול לסקאלת EA' },
     { key: 'ea', label: 'ציון EA' },
+    { key: 'ours', label: 'מה רק אנחנו רואים' },
     { key: 'team', label: 'תוצאה ושער נקי' },
   ];
 
@@ -187,8 +188,43 @@
   const RATING_V9_FROM = 0; /* was 1797292800 (Tue 2026-12-15 02:00 Israel) until the owner asked for every match */
   const EA_WEIGHT = 0.6;
   const EA_GAP = { forward: 1.45, midfielder: 1.03, defender: 1.03, goalkeeper: 1.03 };
+  /* Version 10 (owner, 2026-12-16: "מאשר את הדירוג החדש", after the double-counting check): EA's score is the base, and our
+   * rating adds or takes away only what EA does not already count. 83% of EA's score is explained by stats we have (goals,
+   * assists, passes made, the result, EA's man of the match), and 63% of our rating by the same stats, so in version 9 they
+   * were counted twice. "מה רק אנחנו רואים" = our calibrated rating (dataRating) minus what those shared stats predict of it
+   * (OURS_SHARED, a ridge fit on the 217 saved lines), times OURS_WEIGHT. Rating = EA's score + that, 1 to 10. Lines without
+   * an EA score, or a fake keeper, keep the calibrated rating, as in version 9. OURS_REASONS and OURS_MEANS name what moved
+   * it (a linear fit of the layer on what EA hardly counts, about a third of it; the rest is version 8's own rules, such as the
+   * workload allowance). Hand-fitted numbers on few lines, not a proof; refit when the data grows. */
+  const RATING_V10_FROM = 0;
+  const OURS_WEIGHT = 0.6;
+  const OURS_SHARED = { b0: 6.211, goals: 0.626, assists: 0.596, passOk: 0.074, tacklesWon: 0.248, shotsOn: -0.051, win: 0.451, loss: -0.514, mom: 0.18, minutes: -0.009 };
+  const OURS_REASONS = { lossAtt: -0.07, lossDef: -0.248, interceptions: 0.22, throughBalls: 0.11, secondAssists: 0.305, passFail: -0.071, wrongPass: -0.072, shotsOff: -0.168, beats: 0.039, possessionWon: 0.051, outOfPosition: -0.01, opponent: 0.197 };
+  const OURS_MEANS = {
+    forward: { lossAtt: 4.5, lossDef: 0.2, interceptions: 1, throughBalls: 1.4, secondAssists: 0.3, passFail: 3.3, wrongPass: 2.4, shotsOff: 0.7, beats: 2.6, possessionWon: 1.4, outOfPosition: 3.6, opponent: -0.7 },
+    midfielder: { lossAtt: 3.1, lossDef: 0.5, interceptions: 2.1, throughBalls: 4.2, secondAssists: 0.4, passFail: 6, wrongPass: 6.6, shotsOff: 0.4, beats: 2.9, possessionWon: 2.4, outOfPosition: 17.1, opponent: -0.6 },
+  };
+  const OURS_LABELS = { lossAtt: 'איבודים באמצע ובהתקפה', lossDef: 'איבודים ליד השער שלנו', interceptions: 'חטיפות', throughBalls: 'כדורי עומק', secondAssists: 'בישולים שניים', passFail: 'מסירות שנכשלו', wrongPass: 'מסירות לא נכונות', shotsOff: 'בעיטות מחוץ למסגרת', beats: 'עקיפות', possessionWon: 'זכיות בכדור', outOfPosition: 'יציאות מהעמדה' };
+  const oursStat = (line, opponentPart) => ({
+    lossAtt: (line.lostMid || 0) + (line.lostAtt || 0), lossDef: line.lostDef || 0, interceptions: line.interceptions || 0, throughBalls: line.throughBalls || 0,
+    secondAssists: line.secondAssists || 0, passFail: line.passFail || 0, wrongPass: line.wrongPass || 0, shotsOff: line.shotsOff || 0, beats: line.beats || 0,
+    possessionWon: line.possessionWon || 0, outOfPosition: line.outOfPosition || 0, opponent: opponentPart || 0,
+  });
+  /** What our rating sees that EA's score does not: the value (in rating) and up to two reasons that pushed it the same way. */
+  function onlyOurs(line, match, dataRating, opponentPart) {
+    const x = { goals: line.goals || 0, assists: line.assists || 0, passOk: line.passOk || 0, tacklesWon: line.tacklesWon || 0, shotsOn: line.shotsOn || 0,
+      win: match.result === 'W' ? 1 : 0, loss: match.result === 'L' ? 1 : 0, mom: line.mom ? 1 : 0, minutes: (line.secondsPlayed || 0) / 60 };
+    const shared = Object.keys(x).reduce((t, k) => t + OURS_SHARED[k] * x[k], OURS_SHARED.b0);
+    const value = OURS_WEIGHT * (dataRating - shared);
+    const st = oursStat(line, opponentPart); const avg = OURS_MEANS[roleOf(line) === 'forward' ? 'forward' : 'midfielder'];
+    const reasons = Object.keys(OURS_REASONS).map((k) => ({ key: k, push: OURS_REASONS[k] * (st[k] - avg[k]), value: st[k], avg: avg[k] }))
+      .filter((r) => Math.sign(r.push) === Math.sign(value) && Math.abs(r.push) >= 0.1).sort((a, b) => Math.abs(b.push) - Math.abs(a.push)).slice(0, 2)
+      .map((r) => (r.key === 'opponent' ? { key: r.key, text: r.push > 0 ? 'יריבה חזקה מאיתנו' : 'יריבה חלשה מאיתנו' }
+        : { key: r.key, text: `${OURS_LABELS[r.key]}: ${r.value} (ממוצע בעמדה ${r.avg.toLocaleString('he-IL')})` }));
+    return { value, reasons };
+  }
   /* The rating lines on the version 9 scale, for the site; the coach's copy is scripts/rating-lines.mjs (site-check compares them). */
-  const RATING_LINES = { high: 8.1, top: 9.8, good: 8, low: 7.4, veryLow: 6.8, leaderAvg: 8.1, upDownLeaderAvg: 8, steadyAvg: 7.9, trendStep: 0.4, chipHigh: 8.8 };
+  const RATING_LINES = { high: 8.2, top: 9.8, good: 8, low: 7.5, veryLow: 6.6, leaderAvg: 8.1, upDownLeaderAvg: 8, steadyAvg: 7.9, trendStep: 0.4, chipHigh: 8.8 };
   const LOAD_MAX = 6;
   /* Goals + assists in a match -> the lowest rating. Scoring is a forward's job, so he needs one more for the same floor. */
   const DECISIVE_FLOORS = { forward: [[4, 8.5], [3, 7.5]], midfielder: [[3, 8.5], [2, 7.5]], defender: [[3, 8.5], [2, 7.5]] };
@@ -243,7 +279,7 @@
   /* Version 8: the forward's blanket loss cut (0.6) goes back to 0.8, because the workload allowance now forgives the losses of a forward
      who keeps trying; keeping both would forgive the same losses twice. */
   const ROLE_WEIGHTS_V8 = { ...ROLE_WEIGHTS_V6, forward: { ...ROLE_WEIGHTS_V6.forward, possession: 0.8 } };
-  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6, 7: ROLE_WEIGHTS_V6, 8: ROLE_WEIGHTS_V8, 9: ROLE_WEIGHTS_V8 };
+  const ROLE_WEIGHTS_BY_VERSION = { 2: ROLE_WEIGHTS_V2, 3: ROLE_WEIGHTS_V3, 4: ROLE_WEIGHTS_V3, 5: ROLE_WEIGHTS_V3, 6: ROLE_WEIGHTS_V6, 7: ROLE_WEIGHTS_V6, 8: ROLE_WEIGHTS_V8, 9: ROLE_WEIGHTS_V8, 10: ROLE_WEIGHTS_V8 };
   const RATING_VERSIONS = [
     { version: 1, from: 0, note: 'role-less points, scale 22 points = 10' },
     { version: 2, from: RATING_V2_FROM, note: 'role weights, scale stretched to 19 points = 10' },
@@ -253,10 +289,11 @@
     { version: 6, from: RATING_V6_FROM, note: 'version 5 with minutes played, losses softened when outnumbered, forward losses 0.6, balls won in the out-of-position allowance, and opponent strength' },
     { version: 7, from: RATING_V7_FROM, note: 'version 6 with forward and midfielder losses softened against a stronger opponent: 10% per 100 skill-rating points, at most 30%, not stacked with the outnumbered softening' },
     { version: 8, from: RATING_V8_FROM, note: 'version 7 with a workload allowance on losses (half price within it, replaces the creative-risk allowance; forward losses back to 0.8), a 7.5/8.5 floor for a midfielder or defender with 2/3+ goals and assists (forward 3/4+), out-of-position forgiven for creating and for defending at or above the team average, and the curve centre moved up per role (forward 0.3, midfielder and defender 1.8 points)' },
+    { version: 10, from: RATING_V10_FROM, note: 'EA\'s own score as the base, plus 60% of what our calibrated version 8 rating sees beyond the stats EA already counts (goals, assists, passes made, result, man of the match), so nothing is counted twice' },
     { version: 9, from: RATING_V9_FROM, note: 'version 8 raised by the average gap to EA per role and blended with EA\'s own score, 40% ours and 60% EA, for every saved match (first Tuesday 2026-12-15 and after only, the same night every match)' },
   ];
   /** The version a match is rated with by its date. */
-  const ratingVersionOf = (match) => (match.timestamp >= RATING_V9_FROM ? 9 : match.timestamp >= RATING_V8_FROM ? 8 : match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
+  const ratingVersionOf = (match) => (match.timestamp >= RATING_V10_FROM ? 10 : match.timestamp >= RATING_V9_FROM ? 9 : match.timestamp >= RATING_V8_FROM ? 8 : match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
   /* An outfield player EA lists as goalkeeper (no saves) is a midfielder here, as in isRealKeeper. */
   function roleOf(line) {
     const pos = String(line.pos).toLowerCase();
@@ -321,7 +358,7 @@
         parts.scale = (CURVE_MEDIAN_POINTS + (version >= 8 ? V8_SHIFT[roleOf(line)] : 0) - raw0) * (1 - share); /* folded into the scale part below */
       }
     }
-    let dataRating = null;
+    let dataRating = null; let dataParts = null; let reasons = []; let oursValue = null;
     if (version >= 5) {
       /* The curve, as one more part, so 1 + the parts is still the rating shown. */
       const raw = Object.values(parts).reduce((t, v) => t + v, 0);
@@ -349,7 +386,21 @@
         parts.calib = toPoints(calibShare);
         if (blend) parts.ea = toPoints(rating - ratingBeforeEa - calibShare);
         dataRating = Math.min(RATING_AT_MAX, calibrated);
+        if (version >= 10 && blend && match.timestamp >= RATING_V10_FROM) {
+          /* EA's score as the base and "מה רק אנחנו רואים" on top: two parts, and our version 8 parts stay in dataParts. */
+          const o = onlyOurs(line, match, dataRating, parts.opponent);
+          rating = Math.min(RATING_AT_MAX, Math.max(RATING_AT_MIN, ea + o.value));
+          dataParts = { ...parts, scale: (parts.scale || 0) + ((ratingBeforeEa - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw };
+          delete dataParts.calib; delete dataParts.ea;
+          Object.keys(parts).forEach((k) => { parts[k] = 0; });
+          parts.ea = toPoints(ea - RATING_AT_MIN);
+          parts.ours = toPoints(rating - ea);
+          parts.scale = POINTS_FOR_MIN;
+          reasons = o.reasons;
+          oursValue = rating - ea;
+        }
       }
+      if (dataParts) { const rounded0 = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)])); return { score: round1(Object.values(parts).reduce((t, v) => t + v, 0)), parts: rounded0, version, dataRating: round1(dataRating), dataParts: Object.fromEntries(Object.entries(dataParts).map(([k, v]) => [k, round1(v)])), ours: round1(oursValue), reasons }; }
       parts.scale = (parts.scale || 0) + ((ratingBeforeEa - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
     }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
@@ -394,6 +445,9 @@
       const totals = Object.fromEntries(keys.map((k) => [k, log.reduce((s, e) => s + (e.line[k] || 0), 0)]));
       const games = log.length;
       const avgParts = Object.fromEntries(GROUPS.map((g) => [g.key, round1(log.reduce((s, e) => s + (e.pi.parts[g.key] || 0), 0) / games)]));
+      /* Our version 8 parts per area (from dataParts in version 10), for the coaches: what our own numbers added or took away. */
+      const avgDataParts = Object.fromEntries(GROUPS.map((g) => [g.key, round1(log.reduce((s, e) => s + ((e.pi.dataParts || e.pi.parts)[g.key] || 0), 0) / games)]));
+      const oursLog = log.filter((e) => e.pi.ours != null);
       /* Out-of-position counts from the matches where it is held against a player, so a small team's forced moves don't show as his fault. */
       const fair = log.filter((e) => positionMatters(e.match));
       const t = { ...totals, games, outOfPositionFair: fair.reduce((n, e) => n + (e.line.outOfPosition || 0), 0), positionGames: fair.length };
@@ -407,6 +461,8 @@
         /* Our own rating from the stats alone (version 8, before EA's score), averaged: the coach's diagnosis rests on it. */
         dataRating: log.some((e) => e.pi.dataRating != null) ? round1(log.reduce((s, e) => s + (e.pi.dataRating ?? toRating(e.pi.score)), 0) / games) : null,
         parts: avgParts,
+        dataParts: avgDataParts,
+        ours: oursLog.length ? round1(oursLog.reduce((t, e) => t + e.pi.ours, 0) / oursLog.length) : null,
         totals: t,
         efficiency: efficiency(t),
       };
@@ -509,7 +565,7 @@
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     /* RATING_V2 keeps its name for the callers; ROLES are the version 3 weights (the current ones are ROLE_WEIGHTS_BY_VERSION[CURRENT_RATING_VERSION]). */
     RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
-    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 9, RATING_LINES, roleOf,
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 10, RATING_LINES, roleOf,
     dayOf: (m) => m.day || gamingDay(m.timestamp),
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },

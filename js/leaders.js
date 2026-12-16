@@ -120,7 +120,7 @@
     return {
       label: 'דירוג הביצוע שלנו', value: window.HB.toRating(Math.round(score(top) * 10) / 10).toLocaleString('he-IL', { minimumFractionDigits: 1 }), name,
       note: `ב-${fmt(top.games)} מתוך ${fmt(matches.length)} המשחקים האחרונים`,
-      tip: `דירוג מ-1 עד 10 שמחושב ממה שנעשה בכל משחק (60% ציון EA ו-40% הדירוג שלנו מהפעולות), משוקלל לפי כמות המשחקים. ממוצע הקבוצה ${window.HB.toRating(Math.round(avg * 10) / 10).toLocaleString('he-IL', { minimumFractionDigits: 1 })}.`,
+      tip: `דירוג מ-1 עד 10 שמחושב ממה שנעשה בכל משחק (ציון EA ועליו מה שרק הנתונים שלנו רואים), משוקלל לפי כמות המשחקים. ממוצע הקבוצה ${window.HB.toRating(Math.round(avg * 10) / 10).toLocaleString('he-IL', { minimumFractionDigits: 1 })}.`,
     };
   }
 

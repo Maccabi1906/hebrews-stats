@@ -2,7 +2,7 @@
 import { FAIR_COMPARE, LOSSES_CONTEXT, DEEP_INSIGHT } from './position-compare.mjs';
 import { PERIOD_GOALS, PLAYER_MEASURE_NAMES, TEAM_MEASURE_NAMES, GOAL_ROLES } from './period-goals.mjs';
 import { STANDING_KEY, TONE } from './player-standing.mjs';
-import { RATING_LINES, RATING_RULE, DATA_RATING_MATCH, DATA_RATING_AVG } from './rating-lines.mjs';
+import { RATING_LINES, RATING_RULE, DATA_RATING_MATCH, DATA_RATING_AVG, ONLY_OURS_MATCH, ONLY_OURS_AVG } from './rating-lines.mjs';
 import fs from 'node:fs';
 import { z } from 'zod';
 import { loadModel } from './load-model.mjs';
@@ -324,8 +324,9 @@ export function payload(period, label, memory = {}, team = null) {
       'ניצחונות': r.wins,
       'דירוג ביצוע (מתוך 10, ממוצע)': rate(r.index),
       ...(r.dataRating != null ? { [DATA_RATING_AVG]: r.dataRating } : {}),
+      ...(r.ours != null ? { [ONLY_OURS_AVG]: r.ours } : {}),
       'דירוג ביצוע במשחק הכי טוב שלו (מתוך 10)': rate(r.best),
-      'מה הוסיף או הוריד מהדירוג (בממוצע למשחק, לפי תחום)': Object.fromEntries(Object.entries(r.parts).map(([k, v]) => [PART_HE[k] || k, partInRating(v)])),
+      'מה הוסיף או הוריד מהדירוג מהנתונים שלנו (בממוצע למשחק, לפי תחום)': Object.fromEntries(Object.entries(r.dataParts || r.parts).filter(([k]) => PART_HE[k]).map(([k, v]) => [PART_HE[k] || k, partInRating(v)])),
       'סכומים': Object.fromEntries(TOTALS_HE.filter(([k]) => !NOT_FOR_COACH.includes(k)).map(([k, he]) => [he, r.totals[k] || 0])),
       'יציאות מעמדה (רק מהמשחקים שבהם העמדה נספרת)': { 'סך הכל': r.totals.outOfPositionFair || 0, 'מספר המשחקים שנספרו': r.totals.positionGames || 0 },
       'אחוזים': percentages(r.totals, r.games),
@@ -431,6 +432,7 @@ export function matchPayload(m, performanceIndex, mainPos, memory = {}, team = n
       'דקות שיחק': Math.round((p.secondsPlayed || 0) / 60),
       'דירוג ביצוע במשחק (מתוך 10)': rate(performanceIndex(p, m).score),
       ...(performanceIndex(p, m).dataRating != null ? { [DATA_RATING_MATCH]: performanceIndex(p, m).dataRating } : {}),
+      ...(performanceIndex(p, m).ours != null ? { [ONLY_OURS_MATCH]: { 'תוספת או הורדה': performanceIndex(p, m).ours, 'סיבות': performanceIndex(p, m).reasons.map((x) => x.text) } } : {}),
       'יציאות מעמדה': p.outOfPosition || 0,
       ...known(memory[p.name]),
       'נתונים': sideStats(p),
