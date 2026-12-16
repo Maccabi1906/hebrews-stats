@@ -5,16 +5,18 @@
  * version. "before" limits it to matches older than a timestamp, like the coach's memory.
  * Needs no packages.
  */
+import { RATING_LINES } from './rating-lines.mjs';
+
 export const STANDING_KEY = 'מעמד השחקן';
-export const HIGH_GAME = 7.5; /* a match at this rating or above is a strong match (the praise rule's line) */
-export const LOW_GAME = 6; /* a match under this rating is a weak one */
+export const HIGH_GAME = RATING_LINES.high; /* a match at this rating or above is a strong match (the praise rule's line) */
+export const LOW_GAME = RATING_LINES.low; /* a match under this rating is a weak one */
 const MIN_GAMES = 5; /* fewer saved matches than this and no standing is set */
 const LEADER_GAMES = 10; /* a leader is known over at least this many matches */
-const LEADER_AVG = 7.3;
+const LEADER_AVG = RATING_LINES.leaderAvg;
 const LEADER_HIGH_SHARE = 0.55;
-const UPDOWN_LEADER_AVG = 7.0;
+const UPDOWN_LEADER_AVG = RATING_LINES.upDownLeaderAvg;
 const UPDOWN_LEADER_HIGH_SHARE = 0.5;
-const STEADY_AVG = 6.8;
+const STEADY_AVG = RATING_LINES.steadyAvg;
 const STEADY_LOW_SHARE = 0.35; /* this share of weak matches or more is not "steady" */
 const UPDOWN_HIGH_SHARE = 0.4; /* below the steady line, but this share of strong matches: big games and weak ones */
 const ROLE_HE = { forward: 'חלוץ', midfielder: 'קשר', defender: 'מגן', goalkeeper: 'שוער' };
@@ -94,7 +96,7 @@ export const TONE = `מעמד השחקן וטון (כלל של בעל הפרוי
 - הישג נאמר ראשון ולא נלקח בחזרה. שערים, בישולים ודירוג גבוה נאמרים כהישג: בלי "אבל" באותו משפט, בלי "בסוף קיבלת רק", ובלי להשוות את הדירוג לרף ("מתחת ל...", "פחות ממה ש..."). ביקורת, אם יש, באה במשפט נפרד בשדה הביקורת, לא בתוך המחמאה.
 - שחקן מוביל מקבל יחס של מוביל: אומרים לו שהוא מוביל את הקבוצה, ובמה. משחק חלש אחד שלו הוא "משחק חלש שלך", לא מגמה ולא "זה חוזר".
 - יציבות נאמרת ביחס לרמה ובספירה ("ברוב המשחקים שלך אתה ברמה גבוהה"). על שחקן מוביל לא כותבים "לא יציב" או "לא עקבי": כותבים "רמה גבוהה עם עליות וירידות".
-- כמות הביקורת לפי הדירוג: בדירוג 9 ומעלה אין ביקורת, אלא אם האיבודים ליד השער שלנו באמת חריגים. בדירוג ${HIGH_GAME} ומעלה לכל היותר ביקורת אחת, רק על בעיה אמיתית, ובביקורת ובהמלצה שלו אין "זה חוזר", "שוב" או "ביקשתי ממך": משחק טוב לא נפתח בחשבון ישן. אם הוא עשה מה שביקשת, אומרים את זה כפרגון. מתחת לזה, ביקורת מרכזית אחת עם משימה ברורה.
+- כמות הביקורת לפי הדירוג: בדירוג ${RATING_LINES.top} ומעלה אין ביקורת, אלא אם האיבודים ליד השער שלנו באמת חריגים. בדירוג ${HIGH_GAME} ומעלה לכל היותר ביקורת אחת, רק על בעיה אמיתית, ובביקורת ובהמלצה שלו אין "זה חוזר", "שוב" או "ביקשתי ממך": משחק טוב לא נפתח בחשבון ישן. אם הוא עשה מה שביקשת, אומרים את זה כפרגון. מתחת לזה, ביקורת מרכזית אחת עם משימה ברורה.
 - שחקן "${TIER.building}" או "${TIER.upDown}": אומרים בדיוק באיזו נקודה להשתפר, נקודה אחת, ומפרגנים על מה שכן עבד. לא רשימת חולשות.
 - ירידה או עלייה בנתון משווים רק בין משחקים באותה עמדה. שחקן ששיחק גם כחלוץ וגם כקשר לא מקבל הערה על ירידה בבישולים, בכדורי עומק או בשערים כשההבדל בא מהעמדה: חלוץ לא מבשל כמו קשר, וקשר לא כובש כמו חלוץ. כשהוא עבר עמדה, אומרים את זה ולא קוראים לזה ירידה.
 - מגמה אומרים רק כשהיא כתובה בזיכרון ("בעלייה", "בירידה", או שורה ב"מגמות אישיות" שמסומנת שיפור או נסיגה). "בלי שינוי ברור" הוא לא ירידה.

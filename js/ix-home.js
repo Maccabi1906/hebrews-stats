@@ -81,7 +81,7 @@
     const txt = decimals === null ? (abs % 1 ? abs.toFixed(1) : String(abs)) : abs.toFixed(decimals);
     return `${v > 0 ? '+' : v < 0 ? '−' : ''}${txt}`;
   };
-  const TREND_STEP = 0.5; /* a change in our rating under half a point is shown as steady, as in the coach's memory */
+  const TREND_STEP = ((window.HB && window.HB.RATING_LINES) || {}).trendStep || 0.4; /* a smaller change in our rating is shown as steady, as in the coach's memory */
   const dirCls = (v, goodWhenUp = true, flatBelow = 0) => (!v || Math.abs(v) < flatBelow ? 'is-flat' : (v > 0) === goodWhenUp ? 'is-up' : 'is-down');
 
   function delta(value, unit, goodWhenUp = true, flatBelow = 0) {

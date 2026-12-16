@@ -10,7 +10,7 @@
   const WINDOW = 10;           /* the KPI period: the last 10 league and playoff matches, against the 10 before them */
   const FORM_GAMES = 5;        /* "form" = average rating over a player's last 5 matches */
   const PRIOR_GAMES = 5;       /* players with few matches are pulled toward the team average when ranking (CLAUDE.md) */
-  const TREND_STEP = 0.5;      /* change in our rating (1-10) before a trend is called rising or falling, as in scripts/coach-memory.mjs */
+  const TREND_STEP = ((window.HB && window.HB.RATING_LINES) || {}).trendStep || 0.4; /* change in our rating (1-10) before a trend is called rising or falling, as in scripts/coach-memory.mjs */
   const TREND_RECENT = 5;      /* "lately" = a player's last 5 matches in his usual position */
   const TREND_MIN_EARLIER = 3; /* and at least 3 matches before them in that position to compare with */
   const TREND_SOLID_EARLIER = 5; /* fewer earlier matches than this and the card says the sample is small */

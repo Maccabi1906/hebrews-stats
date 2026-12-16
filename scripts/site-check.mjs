@@ -72,6 +72,9 @@ try {
     const sum = Object.values(r.parts || {}).reduce((a, b) => a + b, 0);
     if (Math.abs(sum - r.score) > 0.5) bad(`rating parts (${sum.toFixed(1)}) do not add up to the score (${r.score}) for ${who}`);
   }));
+  /* The coach's rating lines and the site's must be the same numbers (scripts/rating-lines.mjs, RATING_LINES in js/performance.js). */
+  const { RATING_LINES } = await import('./rating-lines.mjs');
+  if (JSON.stringify(Object.entries(RATING_LINES).sort()) !== JSON.stringify(Object.entries(HB.RATING_LINES || {}).sort())) bad('the rating lines in scripts/rating-lines.mjs and js/performance.js differ');
   console.log(`Checked ${scripts.length} scripts, ${matches.length} matches, ${lines} player lines.`);
 } catch (e) { bad(`the rating model failed to run: ${e.message}`); }
 

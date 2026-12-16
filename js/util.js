@@ -69,7 +69,8 @@
   /* Score text that stays "ours–theirs" left-to-right inside Hebrew text. */
   const scoreText = (gf, ga) => `\u2066${gf}–${ga}\u2069`;
 
-  const ratingClass = (r) => (r >= 8 ? 'r-high' : r >= 7 ? 'r-mid' : 'r-low');
+  /* Colour lines on the version 9 scale (window.HB.RATING_LINES, js/performance.js: chipHigh 8.8, good 8); util.js loads first, so they are read when used. */
+  const ratingClass = (r) => { const L = (window.HB && window.HB.RATING_LINES) || { chipHigh: 8.8, good: 8 }; return r >= L.chipHigh ? 'r-high' : r >= L.good ? 'r-mid' : 'r-low'; };
 
   const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -105,9 +106,10 @@
   const ASSISTANT = { name: 'יואב זיו', avatar: 'assets/assistant.webp' };
   const staffByline = () => `<div class="staff-by">${coachByline()}<p class="coach-by"><img src="${ASSISTANT.avatar}" width="96" height="96" alt="" loading="lazy"><span><b>${ASSISTANT.name}</b> עוזר המאמן</span></p></div>`;
   const staffNote = (model, source) => `נכתב על ידי Claude (${esc(model || '')}) בדמות המאמן ${COACH.name} ובדמות עוזר המאמן ${ASSISTANT.name}, ${source}.`;
-  /* Every saved match was re-rated with rating version 8 on 2026-12-14, and the coach's older texts were not rewritten
-     (owner's choice). A text written before that says so, because a rating it mentions can differ from today's. */
-  const RATING_TEXTS_FROM = Date.parse('2026-12-14T00:00:00Z');
+  /* Every saved match was re-rated with rating version 8 on 2026-12-14, and again with version 9 (EA's score in the rating)
+     on 2026-12-16; the coach's older texts were not rewritten (owner's choice). A text written before that says so,
+     because a rating it mentions can differ from today's. */
+  const RATING_TEXTS_FROM = Date.parse('2026-12-16T04:00:00Z');
   const oldRatingNote = (generatedAt) => { const t = Date.parse(generatedAt || ''); return Number.isFinite(t) && t < RATING_TEXTS_FROM ? ' הטקסט נכתב לפני עדכון שיטת הדירוג, ולכן דירוג שמוזכר בו יכול להיות שונה מהדירוג שמוצג היום.' : ''; };
   const coachNote = (model, source = 'מתוך הנתונים בלבד', generatedAt = '') => `נכתב על ידי Claude (${esc(model || '')}) בדמות המאמן ${COACH.name}, ${source}.${oldRatingNote(generatedAt)}`;
 

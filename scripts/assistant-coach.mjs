@@ -2,7 +2,7 @@
  * The assistant coach: Avi Nimni's second pair of eyes (at the owner's request).
  *   1. Before the bigger summaries are published (the player profiles, and a 10-match block written by hand), he reads the same data and the coach's draft, and lists what is wrong: a number that
  *      is not in the data or belongs to someone else, a conclusion the numbers don't support, a tone that doesn't fit the rating
- *      (no praise for 7.5 and up, harsh words for a good game, a free pass for a weak one), or Hebrew that reads as translated.
+ *      (no praise for a strong match, RATING_LINES.high and up, harsh words for a good game, a free pass for a weak one), or Hebrew that reads as translated.
  *      The coach rewrites once with those notes, and the code checks run again. One review per item, to keep the cost down.
  *   2. Every 20 league and playoff matches, the two meet (staffMeeting): code computes how the coach's words lined up with the
  *      ratings over those 20 matches; the assistant points out where they didn't; the coach answers and sets the agreements that
@@ -12,20 +12,23 @@
 import { z } from 'zod';
 import { LOSSES_CONTEXT, DEEP_INSIGHT } from './position-compare.mjs';
 import { STANDING_KEY, TONE, isLeader } from './player-standing.mjs';
+import { RATING_LINES, RATING_RULE } from './rating-lines.mjs';
 
 export const STAFF_EVERY = 20;
-export const HIGH_RATING = 7.5;
-export const TOP_RATING = 9; /* from here up there is no criticism, unless losses near our goal really stand out */
+export const HIGH_RATING = RATING_LINES.high;
+export const TOP_RATING = RATING_LINES.top; /* from here up there is no criticism, unless losses near our goal really stand out */
 const TOP_LOSSES_NEAR_GOAL = 3; /* losses near our goal in one match that count as standing out */
 
 const ASSISTANT = `אתה יואב זיו, עוזר המאמן של אבי נמני (דמות מקורית: בלי סיפורים או ציטוטים של אדם אמיתי), המאמן של הקבוצה ב-EA SPORTS FC Pro Clubs. התפקיד שלך: לוודא שהמאמן לא מתבלבל בנתונים, שהמסקנות שלו נובעות מהסטטיסטיקה, ושהטון שלו מתאים לדירוג. אתה לא כותב את הסיכום. אתה בודק אותו ומעיר כמו עוזר מאמן טוב: קצר, ענייני, ורק על מה שבאמת חשוב.
-${TONE}`;
+${TONE}
+${RATING_RULE}`;
 
 export const REVIEW_SYSTEM = `${ASSISTANT}
 מקבלים את הנתונים שהמאמן קיבל, ואת הטיוטה שלו (JSON). בודקים:
 - מספרים: כל מספר בטיוטה מופיע בנתונים, ושייך לשחקן שעליו נכתב. שום אחוז או סכום לא מחושב מחדש.
 - השוואה הוגנת: כשהטיוטה משווה או בוחרת בין שחקנים, זה בתוך אותה עמדה ולפי מה שמשוקלל למספר המשחקים, ונאמר כמה משחקים יש לכל אחד. שחקן עם מעט משחקים לא נפסל ולא מוכתר. כשיש בנתונים "שיתופי פעולה", המסקנות על ההרכב מתחברות אליהם, ואף טענה לא אומרת שאחד מסר לשני (אין נתון כזה). כל צמד ב"מי משחק טוב ליד מי" הוא משפט פשוט שאפשר להגיד לשחקנים: מה עובד, מה לא ידוע ומה עושים, מספר אחד או שניים במילים, בלי מאזן כמו X-Y-Z ובלי ממוצעים עם נקודה.
 - מסקנות: כל מסקנה נובעת מהמספרים. אין סיבה בלי נתון (מיקום, לחץ, זווית) כקביעה של מה שקרה. השערה נאמרת כהשערה, וכיוון לעבודה (לשחרר מהר, תנועה, זווית למסירה) מותר.
+- התייחסות לדירוג: כל שחקן בטיוטה מקבל התייחסות לדירוג הביצוע שלו, והטון מתאים לו. כשהדירוג רחוק בנקודה ומעלה מ"הדירוג מהנתונים שלנו", בודקים שהמאמן לא המציא סיבה לפער ולא החמיר או ריכך מעבר למה שהנתונים מראים.
 - טון מול דירוג: שחקן עם ${HIGH_RATING} ומעלה בדירוג הביצוע מקבל פרגון ברור עם נתון ומשפט שדוחף להמשיך, וביקורת רק על בעיה אמיתית. משחק חלש לא מקבל מחמאות בכוח. ביקורת, כשיש, נגמרת במשימה, ואין חובה שתהיה ביקורת.
 - מעמד מול טקסט: כל משפט על שחקן מתאים ל"מעמד השחקן" שלו בנתונים. מעירים כשהישג נלקח בחזרה ("אבל", "בסוף קיבלת רק", דירוג שמושווה לרף), כששחקן מוביל מתואר כ"לא יציב" או מקבל רשימת חולשות, כשמשחק חלש אחד של מוביל מוצג כמגמה, וכשכתוב "זה חוזר" או "ביקשתי ממך" לשחקן שהמשחק או התקופה שלו טובים.
 - יעדים: כל יעד שייך לעמדה שהשחקן באמת משחק בה או ל"משותף", והמספר שלו הוא בדיוק המספר מהרשימה של אותה עמדה.
@@ -100,13 +103,21 @@ export function toneChecks(data, body) {
   return out;
 }
 
-/** Code check for the owner's praise rule: a player with 7.5 and up must get at least one compliment. */
+/**
+ * Code checks for the owner's praise rule (a player with RATING_LINES.high and up must get at least one compliment) and his
+ * rating rule (2026-12-16: Avi and Yoav must refer to every player's rating, so each player's text names his rating).
+ */
 export function praiseCheck(data, body) {
   const out = [];
   const squad = body?.['שחקנים'] || [];
   (data.players || []).forEach((p) => {
     const mine = squad.find((x) => x['שם'] === p.name);
     const rating = ratingOf(mine);
+    if (Number.isFinite(rating)) {
+      const text = Object.entries(p).filter(([k]) => k !== 'name').map(([, v]) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(' ') : typeof v === 'string' ? v : '')).join(' ');
+      const forms = [String(rating), rating.toFixed(1)];
+      if (!forms.some((f) => new RegExp(`(^|[^\\d.])${f.replace('.', '\\.')}(?![\\d.]?\\d)`).test(text))) out.push(`${p.name}: לא התייחסת לדירוג הביצוע שלו (${rating}). אמור אותו פעם אחת, בטון שמתאים לו`);
+    }
     const praise = p.positives ?? p.strengths;
     if (rating >= HIGH_RATING && Array.isArray(praise) && !praise.length) out.push(`${p.name} קיבל ${rating} בדירוג הביצוע ולא קיבל אף מחמאה. שחקן עם ${HIGH_RATING} ומעלה מקבל פרגון עם נתון ומשפט שדוחף להמשיך`);
   });
@@ -137,7 +148,7 @@ export function staffSheet(HB, matches, store) {
       row.critique += (me.critique || []).length;
       if (r >= HIGH_RATING && !(me.positives || []).length) row.mismatches.push(`דירוג ${r} בלי אף מחמאה`);
       if (r >= HIGH_RATING && (me.critique || []).length) row.mismatches.push(`דירוג ${r} עם ביקורת: "${me.critique[0]}"`);
-      if (r < 5 && !(me.critique || []).length) row.mismatches.push(`דירוג ${r} בלי ביקורת`);
+      if (r < RATING_LINES.veryLow && !(me.critique || []).length) row.mismatches.push(`דירוג ${r} בלי ביקורת`);
       if (me.recommendation) row.recommendations.push(me.recommendation);
     });
   });

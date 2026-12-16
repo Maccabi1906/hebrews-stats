@@ -165,7 +165,10 @@ export function goalCheck(HB, matches, prev) {
     const inRole = ROLE_KEY[g.role];
     const rows = since.filter((m) => lineOf(m, pl.name)).map((m) => ({ m, p: lineOf(m, pl.name) })).filter(({ p }) => !inRole || HB.roleOf(p) === inRole);
     /* One or two matches in a position say nothing about a goal set for it. */
-    const actual = rows.length && !(inRole && rows.length < 3) ? fmt(g.measure, spec.read(rows, HB)) : null;
+    /* A rating goal set before every match moved to rating version 9 (2026-12-16) is on the version 8 scale: read it there. */
+    const legacy = g.measure === 'דירוג ביצוע ממוצע' && Date.parse(prev.generatedAt || 0) < Date.parse('2026-12-16T04:00:00Z');
+    const read = legacy ? (r) => HB.toRating(r.reduce((n, { p, m }) => n + HB.performanceIndex(p, m, { version: 8 }).score, 0) / r.length) : (r) => spec.read(r, HB);
+    const actual = rows.length && !(inRole && rows.length < 3) ? fmt(g.measure, read(rows)) : null;
     return { 'שם': pl.name, ...(g.role ? { 'עמדה': g.role } : {}), 'מדד': g.measure, 'התחלה': g.from ?? null, 'יעד': g.target, 'בפועל': actual, 'משחקים מאז': rows.length, 'תוצאה': judge(spec, g.target, actual) };
   }).filter(Boolean));
   return { 'משחקים מאז ההערכה הקודמת': since.length, 'קבוצה': team, 'שחקנים': players };

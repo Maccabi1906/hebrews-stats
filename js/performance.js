@@ -172,18 +172,22 @@
      to put right the older ratings. Coach summaries already written are not rewritten; older versions stay for comparison. */
   const RATING_V8_FROM = 0;
   /*
-   * Version 9 (owner, 2026-12-16), for the matches of Tuesday 2026-12-15 and after (from 02:00 Israel time, the start of that gaming day;
-   * older matches keep version 8): EA's own score counts for 60% of the rating. We do not get all the data EA sees, so EA's score is
-   * taken into account, weighted. The owner found the gap to EA's score still too big at 30% and 40%, so the weight went up and our
-   * rating is calibrated to EA's scale first: our version 8 rating is raised by the average gap to EA per role (EA_GAP, measured on the
-   * 217 saved lines: forward 1.45, midfielder 1.03; defender and keeper take the midfielder's), then blended 40% ours and 60% EA's score,
-   * capped at 10. On those lines the average gap to EA goes from -1.17 to about 0 and the average absolute gap from 1.25 to 0.30.
-   * The whole scale moves up about one point (average 7.0 to 8.2). Shown as its own part "ציון EA", so 1 + the parts is still the
-   * rating. A line without an EA score or minutes is not blended.
+   * Version 9 (owner, 2026-12-16): EA's own score counts for 60% of the rating. We do not get all the data EA sees (bots, mistakes
+   * the dry stats punish too hard), so EA's score is taken into account, weighted. Our version 8 rating is calibrated to EA's scale
+   * first: raised by the average gap to EA per role (EA_GAP, measured on the 217 saved lines: forward 1.45, midfielder 1.03; defender
+   * and keeper take the midfielder's), then blended 40% ours and 60% EA's score, capped at 10. On those lines the average gap to EA
+   * goes from -1.17 to about 0 and the average absolute gap from 1.25 to 0.30. The whole scale moves up about one point (average
+   * 7.0 to 8.2), so the rating lines used by the coach and the site moved with it (RATING_LINES). First only for Tuesday
+   * 2026-12-15 and after; the same night the owner asked to rate every saved match this way. Shown as its own part "ציון EA",
+   * so 1 + the parts is still the rating. Edge cases: a line without an EA score, or a player EA lists as keeper without a single
+   * save (EA gives him a token score), gets the calibrated rating only (ours + EA_GAP), so he stays on the same scale; a line with
+   * no minutes is not counted anywhere. dataRating in the result is our version 8 rating, from the stats alone.
    */
-  const RATING_V9_FROM = 1797292800;
+  const RATING_V9_FROM = 0; /* was 1797292800 (Tue 2026-12-15 02:00 Israel) until the owner asked for every match */
   const EA_WEIGHT = 0.6;
   const EA_GAP = { forward: 1.45, midfielder: 1.03, defender: 1.03, goalkeeper: 1.03 };
+  /* The rating lines on the version 9 scale, for the site; the coach's copy is scripts/rating-lines.mjs (site-check compares them). */
+  const RATING_LINES = { high: 8.1, top: 9.8, good: 8, low: 7.4, veryLow: 6.8, leaderAvg: 8.1, upDownLeaderAvg: 8, steadyAvg: 7.9, trendStep: 0.4, chipHigh: 8.8 };
   const LOAD_MAX = 6;
   /* Goals + assists in a match -> the lowest rating. Scoring is a forward's job, so he needs one more for the same floor. */
   const DECISIVE_FLOORS = { forward: [[4, 8.5], [3, 7.5]], midfielder: [[3, 8.5], [2, 7.5]], defender: [[3, 8.5], [2, 7.5]] };
@@ -248,7 +252,7 @@
     { version: 6, from: RATING_V6_FROM, note: 'version 5 with minutes played, losses softened when outnumbered, forward losses 0.6, balls won in the out-of-position allowance, and opponent strength' },
     { version: 7, from: RATING_V7_FROM, note: 'version 6 with forward and midfielder losses softened against a stronger opponent: 10% per 100 skill-rating points, at most 30%, not stacked with the outnumbered softening' },
     { version: 8, from: RATING_V8_FROM, note: 'version 7 with a workload allowance on losses (half price within it, replaces the creative-risk allowance; forward losses back to 0.8), a 7.5/8.5 floor for a midfielder or defender with 2/3+ goals and assists (forward 3/4+), out-of-position forgiven for creating and for defending at or above the team average, and the curve centre moved up per role (forward 0.3, midfielder and defender 1.8 points)' },
-    { version: 9, from: RATING_V9_FROM, note: 'version 8 raised by the average gap to EA per role and blended with EA\'s own score, 40% ours and 60% EA, for the matches of 2026-12-15 (Tuesday) and after only' },
+    { version: 9, from: RATING_V9_FROM, note: 'version 8 raised by the average gap to EA per role and blended with EA\'s own score, 40% ours and 60% EA, for every saved match (first Tuesday 2026-12-15 and after only, the same night every match)' },
   ];
   /** The version a match is rated with by its date. */
   const ratingVersionOf = (match) => (match.timestamp >= RATING_V9_FROM ? 9 : match.timestamp >= RATING_V8_FROM ? 8 : match.timestamp >= RATING_V7_FROM ? 7 : match.timestamp >= RATING_V6_FROM ? 6 : match.timestamp >= RATING_V5_FROM ? 5 : match.timestamp >= RATING_V4_FROM ? 4 : match.timestamp >= RATING_V3_FROM ? 3 : match.timestamp >= RATING_V2_FROM ? 2 : 1);
@@ -316,6 +320,7 @@
         parts.scale = (CURVE_MEDIAN_POINTS + (version >= 8 ? V8_SHIFT[roleOf(line)] : 0) - raw0) * (1 - share); /* folded into the scale part below */
       }
     }
+    let dataRating = null;
     if (version >= 5) {
       /* The curve, as one more part, so 1 + the parts is still the rating shown. */
       const raw = Object.values(parts).reduce((t, v) => t + v, 0);
@@ -326,14 +331,18 @@
         if (floor) rating = Math.max(rating, floor[1]);
       }
       const ratingBeforeEa = rating;
-      if (version >= 9 && match.timestamp >= RATING_V9_FROM && Number(line.rating) > 0 && (line.secondsPlayed || 0) > 0) {
-        rating = Math.min(RATING_AT_MAX, Math.max(RATING_AT_MIN, (1 - EA_WEIGHT) * (rating + (EA_GAP[roleOf(line)] ?? EA_GAP.midfielder)) + EA_WEIGHT * Number(line.rating)));
+      if (version >= 9 && match.timestamp >= RATING_V9_FROM && (line.secondsPlayed || 0) > 0) {
+        const calibrated = rating + (EA_GAP[roleOf(line)] ?? EA_GAP.midfielder);
+        const fakeKeeper = String(line.pos).toLowerCase() === 'goalkeeper' && !isRealKeeper(line);
+        const ea = Number(line.rating);
+        rating = Math.min(RATING_AT_MAX, Math.max(RATING_AT_MIN, ea > 0 && !fakeKeeper ? (1 - EA_WEIGHT) * calibrated + EA_WEIGHT * ea : calibrated));
         parts.ea = ((rating - ratingBeforeEa) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN);
       }
+      dataRating = ratingBeforeEa;
       parts.scale = (parts.scale || 0) + ((ratingBeforeEa - RATING_AT_MIN) / (RATING_AT_MAX - RATING_AT_MIN)) * (POINTS_FOR_MAX - POINTS_FOR_MIN) + POINTS_FOR_MIN - raw;
     }
     const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round1(v)]));
-    return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded, version };
+    return { score: round1(Object.values(parts).reduce((s, v) => s + v, 0)), parts: rounded, version, dataRating: dataRating == null ? null : round1(dataRating) };
   }
 
   /** "YYYY-MM-DD" of the gaming day a timestamp (seconds) belongs to, in Israel time. */
@@ -373,7 +382,7 @@
       const keys = [...new Set([...SUM_KEYS, ...WEIGHTS.map(([k]) => k), 'possessionLost'])];
       const totals = Object.fromEntries(keys.map((k) => [k, log.reduce((s, e) => s + (e.line[k] || 0), 0)]));
       const games = log.length;
-      const avgParts = Object.fromEntries(GROUPS.map((g) => [g.key, round1(log.reduce((s, e) => s + e.pi.parts[g.key], 0) / games)]));
+      const avgParts = Object.fromEntries(GROUPS.map((g) => [g.key, round1(log.reduce((s, e) => s + (e.pi.parts[g.key] || 0), 0) / games)]));
       /* Out-of-position counts from the matches where it is held against a player, so a small team's forced moves don't show as his fault. */
       const fair = log.filter((e) => positionMatters(e.match));
       const t = { ...totals, games, outOfPositionFair: fair.reduce((n, e) => n + (e.line.outOfPosition || 0), 0), positionGames: fair.length };
@@ -384,6 +393,8 @@
         wins: log.filter((e) => e.match.result === 'W').length,
         index: round1(log.reduce((s, e) => s + e.pi.score, 0) / games),
         best: Math.max(...log.map((e) => e.pi.score)),
+        /* Our own rating from the stats alone (version 8, before EA's score), averaged: the coach's diagnosis rests on it. */
+        dataRating: log.some((e) => e.pi.dataRating != null) ? round1(log.reduce((s, e) => s + (e.pi.dataRating ?? toRating(e.pi.score)), 0) / games) : null,
         parts: avgParts,
         totals: t,
         efficiency: efficiency(t),
@@ -436,7 +447,7 @@
 
   /* Standouts the owner kept after a rating change moved the lead (2026-12-14: the forward-leniency addition to version 8 put
      The Punisher back on top of the week of 6 December by a hair; the owner chose to keep T. GARZEN, announced earlier that night). */
-  const PINNED_STANDOUTS = { 'week:2026-12-06': 'GARZEN1312' };
+  const PINNED_STANDOUTS = { 'week:2026-12-06': 'GARZEN1312', 'day:2026-12-13': 'MaccabiTLV1906_' }; /* day 13 Dec: declared The Punisher; rating version 9 on every match would make it BigCohen (owner's precedent: a declared standout stays) */
 
   /** Standouts for every gaming day and every week in the stored history, newest first. */
   function buildAwards(matches) {
@@ -487,7 +498,7 @@
     PERF_WEIGHTS: WEIGHTS, PERF_GROUPS: GROUPS, PERF_BONUS: { WIN_BONUS, DRAW_BONUS, CLEAN_SHEET_BONUS, GK_CONCEDED },
     /* RATING_V2 keeps its name for the callers; ROLES are the version 3 weights (the current ones are ROLE_WEIGHTS_BY_VERSION[CURRENT_RATING_VERSION]). */
     RATING_V2: { FROM: RATING_V2_FROM, FACTOR: RATING_V2_FACTOR, ROLES: ROLE_WEIGHTS_V3, CREATIVE_RISK: CREATIVE_RISK_LOSSES_PER_ACTION },
-    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 9, roleOf,
+    RATING_VERSIONS, ROLE_WEIGHTS_BY_VERSION, ratingVersionOf, CURRENT_RATING_VERSION: 9, RATING_LINES, roleOf,
     dayOf: (m) => m.day || gamingDay(m.timestamp),
     performanceIndex, positionMatters, playerPeriod, buildAwards, gamingDay, weekStart, toRating, POINTS_TO_RATING, competitive,
     RATING_SCALE: { POINTS_FOR_MIN, POINTS_FOR_MAX },

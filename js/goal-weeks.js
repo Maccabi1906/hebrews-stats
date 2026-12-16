@@ -8,8 +8,9 @@
   /* The coach's goal measures, read from a player's lines (the same measures as scripts/period-goals.mjs). */
   function readers(H) {
     const p90 = (rows, f) => { const sec = rows.reduce((n, x) => n + (x.l.secondsPlayed || 0), 0); return sec ? (rows.reduce((n, x) => n + f(x.l), 0) / sec) * 5400 : null; };
+    const rating = (version) => (rows) => (rows.length ? H.toRating(rows.reduce((n, x) => n + H.performanceIndex(x.l, x.m, version ? { version } : undefined).score, 0) / rows.length) : null);
     const READ = {
-      'דירוג ביצוע ממוצע': (rows) => (rows.length ? H.toRating(rows.reduce((n, x) => n + H.performanceIndex(x.l, x.m).score, 0) / rows.length) : null),
+      'דירוג ביצוע ממוצע': rating(null),
       'ניצול מצבים (אחוז השערים מתוך הבעיטות)': (rows) => { const sh = rows.reduce((n, x) => n + (x.l.shots || 0), 0); return sh >= 8 ? (rows.reduce((n, x) => n + (x.l.goals || 0), 0) / sh) * 100 : null; },
       'שערים ל-90 דקות': (rows) => p90(rows, (l) => l.goals || 0),
       'בישולים ובישולים שניים ל-90 דקות': (rows) => p90(rows, (l) => (l.assists || 0) + (l.secondAssists || 0)),
@@ -20,8 +21,14 @@
       'מעורבות בשערים ל-90 דקות (שערים, בישולים ובישולים שניים)': (rows) => p90(rows, (l) => (l.goals || 0) + (l.assists || 0) + (l.secondAssists || 0)),
       'דיוק מסירות (אחוז המסירות המוצלחות)': (rows) => { const a = rows.reduce((n, x) => n + (x.l.passattempts || 0), 0); return a >= 30 ? (rows.reduce((n, x) => n + (x.l.passesmade || 0), 0) / a) * 100 : null; },
     };
-    return { READ, p90 };
+    /* Rating version 9 (owner, 2026-12-16) moved the whole scale up about a point. A rating goal the coach set before that, on the
+       version 8 scale, is still measured on version 8 (the rating from our data alone), so it is not met just because the scale moved.
+       Goals set from then on, and the fillers computed now, are on the current rating. */
+    const readFor = (g, profile) => (g && g.measure === RATING_MEASURE && !g.auto && profile && Date.parse(profile.generatedAt || 0) < V9_ALL_AT ? rating(8) : READ[g && g.measure]);
+    return { READ, p90, readFor };
   }
+  const RATING_MEASURE = 'דירוג ביצוע ממוצע';
+  const V9_ALL_AT = Date.parse('2026-12-16T04:00:00Z'); /* when every match moved to rating version 9 */
   const ROLE_OF = { 'חלוץ': 'forward', 'קשר': 'midfielder', 'מגן': 'defender', 'שוער': 'goalkeeper' };
   const DOWN = ['איבודים ל-90 דקות', 'איבודים בחלק ההגנתי שלנו ל-90 דקות'];
   const shown = (measure, v) => (v === null ? null : (measure.includes('אחוז') ? Math.round(v) : Math.round(v * 10) / 10));
@@ -113,7 +120,7 @@
       if (!goalsOf.has(profile)) goalsOf.set(profile, (profile.players || []).map((p) => ({ ...p, goals: fullGoals(all, profile, p) })).filter((p) => p.goals.length));
       return goalsOf.get(profile);
     };
-    const { READ } = readers(H);
+    const { readFor } = readers(H);
     const aw = H.buildAwards(all);
     const done = Object.fromEntries(aw.weeks.map((w) => [w.key, !!w.done]));
     const keys = [...new Set(all.map(weekOf))].filter((k) => forWeek(k) && playersOf(forWeek(k).profile).length).sort().reverse();
@@ -133,7 +140,7 @@
         const lines = games.map((m) => ({ m, l: m.ourPlayers.find((x) => x.name === p.name && (x.secondsPlayed || 0) > 0) })).filter((x) => x.l);
         const list = p.goals.map((g) => {
           const mine = ROLE_OF[g.role] ? lines.filter((x) => H.roleOf(x.l) === ROLE_OF[g.role]) : lines;
-          const read = READ[g.measure];
+          const read = readFor(g, profile);
           const v = read && mine.length >= WEEK_MIN ? read(mine) : null;
           const now = shown(g.measure, v);
           const down = DOWN.includes(g.measure);

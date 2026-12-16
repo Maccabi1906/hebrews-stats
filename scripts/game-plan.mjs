@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { FAIR_COMPARE, LOSSES_CONTEXT, DEEP_INSIGHT } from './position-compare.mjs';
 import { HEBREW } from './summary-prompts.mjs';
 import { TONE } from './player-standing.mjs';
+import { RATING_RULE } from './rating-lines.mjs';
 
 import { PLAN_EVERY, planDue } from './plan-due.mjs';
 
@@ -28,6 +29,7 @@ const DATA = `הנתונים (JSON, הכל חושב בקוד מכל משחקי �
 ${FAIR_COMPARE}
 ${LOSSES_CONTEXT}
 ${DEEP_INSIGHT}
+${RATING_RULE}
 - התוכנית היא ל-30 משחקים: אין בה "במשחק הבא" או "במשחק הקרוב", רק תפקידים, מגמות ויעדים לתקופה.
 - בתוכנית: כל בחירה בין שחקנים לאותו תפקיד (מי חלוץ, מי מסיים, מי מנהל את הקישור) נשענת על המשוקלל ואומרת כמה משחקים יש לכל מועמד. ההרכב נבנה גם מהזוגות: מי ליד מי, ואיזה צמד חלוצים או קישור עובד, ואם צמד מסוים כמעט לא שיחק יחד אומרים את זה ומחליטים אם לנסות אותו.`;
 

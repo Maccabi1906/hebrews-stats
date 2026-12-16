@@ -211,6 +211,7 @@
     /* ---- the "now" layer: all counted from his own saved lines, newest first ---- */
     const rawN = raw.slice().sort((a, b) => b.m.timestamp - a.m.timestamp);
     const rate = (x) => H.toRating(H.performanceIndex(x.l, x.m).score);
+    const L = H.RATING_LINES; /* rating lines on the version 9 scale (js/performance.js) */
     /* what the coach told him after his last match that has a summary */
     let talk = null;
     for (const x of rawN.slice(0, 5)) {
@@ -236,7 +237,7 @@
       assist: ['משחקים ברצף עם בישול או בישול שני', (x) => (x.l.assists || 0) + (x.l.secondAssists || 0) > 0],
       through: ['משחקים ברצף עם 3 כדורי עומק ומעלה', (x) => (x.l.throughBalls || 0) >= 3],
       def: ['משחקים ברצף עם 3 תיקולים וחטיפות ומעלה', (x) => won(x.l) >= 3],
-      r7: ['משחקים ברצף בדירוג 7 ומעלה', (x) => rate(x) >= 7],
+      r7: [`משחקים ברצף בדירוג ${L.good} ומעלה`, (x) => rate(x) >= L.good],
       unbeaten: ['משחקים ברצף בלי הפסד כשאני משחק', (x) => x.m.result !== 'L'],
     };
     const S_ROLE = { forward: ['goal', 'ga', 'r7', 'unbeaten', 'assist'], midfielder: ['assist', 'through', 'r7', 'ga', 'def', 'unbeaten'], defender: ['def', 'r7', 'unbeaten', 'through', 'ga'], goalkeeper: ['unbeaten', 'r7'] };
@@ -275,7 +276,7 @@
     const badges = [
       { name: 'שלושער', rule: '3 שערים ומעלה במשחק אחד', n: count((x) => (x.l.goals || 0) >= 3) },
       { name: 'שלישיית בישולים', rule: '3 בישולים ומעלה במשחק אחד', n: count((x) => (x.l.assists || 0) >= 3) },
-      { name: 'משחק של 9', rule: 'דירוג 9 ומעלה במשחק', n: count((x) => rate(x) >= 9) },
+      { name: 'משחק ענק', rule: `דירוג ${L.top} ומעלה במשחק`, n: count((x) => rate(x) >= L.top) },
       { name: 'מפתח לכל דלת', rule: '7 כדורי עומק ומעלה במשחק אחד', n: count((x) => (x.l.throughBalls || 0) >= 7) },
       { name: 'חומה', rule: '6 תיקולים וחטיפות ומעלה במשחק אחד', n: count((x) => (x.l.tacklesWon || 0) + (x.l.interceptions || 0) >= 6) },
       { name: 'הכדור אצלי', rule: 'משחק של 80 דקות ומעלה עם איבוד אחד לכל היותר', n: count((x) => (x.l.secondsPlayed || 0) >= 4800 && (x.l.possessionLost || 0) <= 1) },
@@ -285,13 +286,13 @@
       { name: '25 משחקים', rule: '25 משחקי ליגה ופלייאוף שמורים', n: raw.length >= 25 ? 1 : 0, once: true },
     ];
     /* the coach's targets against the matches played since he set them (the same measures as scripts/period-goals.mjs) */
-    const { READ } = readers(H);
+    const { readFor } = readers(H);
     /* A goal set for one position is measured only on my games in that position; a shared goal ("משותף") on all of them. */
     const oldest = all.slice().sort((a, b) => a.timestamp - b.timestamp);
     const sinceIds = new Set(oldest.slice(profile ? profile.matches || 0 : 0).map((m) => String(m.id)));
     const sinceRows = raw.filter((x) => sinceIds.has(String(x.m.id)));
     const targets = (prof ? window.HB.goals.fullGoals(all, profile, prof) : []).map((g) => {
-      const read = READ[g.measure];
+      const read = readFor(g, profile);
       const rows = ROLE_OF[g.role] ? sinceRows.filter((x) => H.roleOf(x.l) === ROLE_OF[g.role]) : sinceRows;
       const v = read && rows.length ? read(rows) : null;
       const now = v === null ? null : (g.measure.includes('אחוז') ? Math.round(v) : Math.round(v * 10) / 10);
@@ -343,7 +344,7 @@
       tier('היעדים של אבי', 'שבוע מושלם', 'שבועות שבהם עמדתי בכל היעדים שלי', perfectWeeks, [1, 2, 4]),
       tier('היעדים של אבי', 'אלוף היעדים', 'שבועות שבהם עמדתי בהכי הרבה יעדים בקבוצה', champWeeks, [1, 2, 4]),
       tier('התקפה', 'שלושער', 'משחקים עם 3 שערים ומעלה', count((x) => (x.l.goals || 0) >= 3), [1, 3, 6]),
-      tier('התקפה', 'משחק של 9', 'משחקים בדירוג 9 ומעלה', count((x) => rate(x) >= 9), [1, 5, 12]),
+      tier('התקפה', 'משחק ענק', `משחקים בדירוג ${L.top} ומעלה`, count((x) => rate(x) >= L.top), [1, 5, 12]),
       tier('יצירה', 'שלישיית בישולים', 'משחקים עם 3 בישולים ומעלה', count((x) => (x.l.assists || 0) >= 3), [1, 3, 6]),
       tier('יצירה', 'מפתח לכל דלת', 'משחקים עם 7 כדורי עומק ומעלה', count((x) => (x.l.throughBalls || 0) >= 7), [1, 5, 12]),
       tier('הגנה ושמירה על הכדור', 'חומה', 'משחקים עם 6 תיקולים וחטיפות ומעלה', count((x) => (x.l.tacklesWon || 0) + (x.l.interceptions || 0) >= 6), [1, 5, 12]),
@@ -435,13 +436,14 @@
     const prev = D.before.length >= 3 ? avg(D.before) : null;
     const last = D.rawN[0] ? HB().toRating(HB().performanceIndex(D.rawN[0].l, D.rawN[0].m).score) : null;
     const ga = D.streaks[0].cur;
-    if (last !== null && last >= 9) return { cls: 'up', text: `משחק ענק: ${fmt1(last)} בדירוג במשחק האחרון שלך.` };
+    const L = HB().RATING_LINES;
+    if (last !== null && last >= L.top) return { cls: 'up', text: `משחק ענק: ${fmt1(last)} בדירוג במשחק האחרון שלך.` };
     if (ga >= 3) return { cls: 'up', text: `${ga} משחקים ברצף עם שער או בישול. תמשיך ככה.` };
-    if (f !== null && prev !== null && f - prev >= 0.5) return { cls: 'up', text: `אתה בעלייה: ${fmt1(f)} בחמשת המשחקים האחרונים, מול ${fmt1(prev)} לפני כן.` };
+    if (f !== null && prev !== null && f - prev >= L.trendStep) return { cls: 'up', text: `אתה בעלייה: ${fmt1(f)} בחמשת המשחקים האחרונים, מול ${fmt1(prev)} לפני כן.` };
     if (D.rank === 1 && D.teamCount > 1) return { cls: 'up', text: 'אתה מוביל את הקבוצה בדירוג שלנו.' };
     const mean = D.me ? D.me.rating : null;
     const low = mean === null ? 0 : D.last5.filter((v) => v < mean).length;
-    if (f !== null && prev !== null && prev - f >= 0.5 && D.last5.length >= 5 && low >= 3) return { cls: 'flat', text: `${low} מחמשת המשחקים האחרונים שלך מתחת לממוצע שלך (${fmt1(mean)}). אתה יודע לשחק ברמה הזאת, המשחק הבא הוא ההזדמנות.` };
+    if (f !== null && prev !== null && prev - f >= L.trendStep && D.last5.length >= 5 && low >= 3) return { cls: 'flat', text: `${low} מחמשת המשחקים האחרונים שלך מתחת לממוצע שלך (${fmt1(mean)}). אתה יודע לשחק ברמה הזאת, המשחק הבא הוא ההזדמנות.` };
     if (f !== null && mean !== null) return { cls: 'flat', text: `${fmt1(f)} בממוצע ב-${D.last5.length} המשחקים האחרונים שלך. הממוצע שלך בכל המשחקים: ${fmt1(mean)}.` };
     return null;
   }
@@ -725,14 +727,15 @@
     const d = ap !== null ? a10 - ap : null;
     /* Level first, then ups and downs (owner, 2026-12-14: a leading player is never "לא יציב"). Counted, not a spread:
        our rating spreads about 1.7 by design, so a spread threshold called almost everyone unstable. */
-    const N = ten.length; const hi = ten.filter((x) => x.p.rating >= 7).length; const lo = ten.filter((x) => x.p.rating < 6).length;
-    const tail = `${hi} מתוך ${N} המשחקים האחרונים שלי בדירוג 7 ומעלה${lo ? `, ${lo} מתחת ל-6` : ''}`;
+    const L = HB().RATING_LINES; /* version 9 lines: a good match from L.good, a weak one under L.low */
+    const N = ten.length; const hi = ten.filter((x) => x.p.rating >= L.good).length; const lo = ten.filter((x) => x.p.rating < L.low).length;
+    const tail = `${hi} מתוך ${N} המשחקים האחרונים שלי בדירוג ${L.good} ומעלה${lo ? `, ${lo} מתחת ל-${L.low}` : ''}`;
     const steady = N < 5 ? '' : hi >= 0.7 * N && lo <= 1 ? `רמה גבוהה ויציבה: ${tail}`
-      : a10 >= 7 || hi >= 0.6 * N ? `רמה גבוהה עם עליות וירידות: ${tail}`
+      : a10 >= L.good || hi >= 0.6 * N ? `רמה גבוהה עם עליות וירידות: ${tail}`
         : hi >= 0.4 * N ? `משחקים טובים לצד משחקים חלשים: ${tail}`
           : lo <= 1 ? `רמה קבועה סביב ${fmt1(a10)}: ${tail}`
             : `תקופה פחות טובה: ${tail}, ממוצע ${fmt1(a10)}`;
-    const steadyCmp = N >= 5 && prev.length >= 5 ? `. ב-${prev.length} המשחקים שלפני: ${prev.filter((x) => x.p.rating >= 7).length} בדירוג 7 ומעלה` : '';
+    const steadyCmp = N >= 5 && prev.length >= 5 ? `. ב-${prev.length} המשחקים שלפני: ${prev.filter((x) => x.p.rating >= L.good).length} בדירוג ${L.good} ומעלה` : '';
     const by = ten.slice().sort((x, y) => y.p.rating - x.p.rating);
     const one = (x, t) => `<a class="ixme-bw" href="#match-${x.m.id}" data-open-match="${x.m.id}"><small>${t}</small><b>${fmt1(x.p.rating)}</b><span>${esc(x.m.resultLabel)} ${x.m.gf}–${x.m.ga} מול <bdi lang="en">${esc(x.m.opponent)}</bdi> · ${esc(x.m.short)}</span></a>`;
     return card('form', 'pulse', 'הכושר שלי', `
@@ -742,7 +745,7 @@
         <p><b>${fmt1(a5)}</b><span>ממוצע ${Math.min(5, ten.length)} אחרונים</span></p>
         <p><b>${fmt1(a10)}</b><span>ממוצע ${ten.length} אחרונים</span></p>
         <p><b>${ap === null ? '—' : fmt1(ap)}</b><span>${ap === null ? 'אין עוד 10 משחקים קודמים להשוואה' : `ממוצע ${prev.length} המשחקים שלפני`}</span>
-          ${d === null ? '' : Math.abs(d) < 0.05 ? '<em class="is-flat">ללא שינוי</em>' : `<em class="${Math.abs(d) < 0.5 || (d < 0 && a10 >= 7) ? 'is-flat' : d > 0 ? 'is-up' : 'is-down'}"><bdi dir="ltr">${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}</bdi></em>`}</p>
+          ${d === null ? '' : Math.abs(d) < 0.05 ? '<em class="is-flat">ללא שינוי</em>' : `<em class="${Math.abs(d) < L.trendStep || (d < 0 && a10 >= L.good) ? 'is-flat' : d > 0 ? 'is-up' : 'is-down'}"><bdi dir="ltr">${d > 0 ? '+' : '−'}${fmt1(Math.abs(d))}</bdi></em>`}</p>
       </div>
       ${ten.length >= 5 ? `<div class="ixme-bws">${one(by[0], `המשחק הכי טוב מ-${ten.length} האחרונים`)}${one(by[by.length - 1], `המשחק הכי חלש מ-${ten.length} האחרונים`)}</div>` : ''}
       ${steady ? `<p class="ixme-steady">${esc(steady + steadyCmp)}.</p>` : ''}`);
@@ -819,7 +822,7 @@
     const row = H.aggregateRecent(all, scope === 'all' ? null : scope).find((r) => r.name === tag);
     if (!row) return null;
     const rs = row.log.map((x) => H.toRating(H.performanceIndex(x.line, x.match).score));
-    return { row, games: row.games, min: (row.secondsPlayed || 0) / 60, rating: avg(rs), high: rs.filter((r) => r >= 7.5).length,
+    return { row, games: row.games, min: (row.secondsPlayed || 0) / 60, rating: avg(rs), high: rs.filter((r) => r >= H.RATING_LINES.high).length,
       winPct: row.games ? (100 * row.wins) / row.games : null };
   }
   function vsRoles(tag) {
@@ -869,7 +872,7 @@
       line('משחקים', A.games, B.games, { fmt: int, plain: true }),
       line('דקות', A.min, B.min, { fmt: int, plain: true }),
       line('ניצחונות', A.winPct, B.winPct, { fmt: pc, subA: `${A.row.wins} מתוך ${A.games}`, subB: `${B.row.wins} מתוך ${B.games}` }),
-      line('משחקים בדירוג 7.5 ומעלה', A.games ? (100 * A.high) / A.games : null, B.games ? (100 * B.high) / B.games : null, { fmt: pc, subA: `${A.high} משחקים`, subB: `${B.high} משחקים` }),
+      line(`משחקים בדירוג ${HB().RATING_LINES.high} ומעלה`, A.games ? (100 * A.high) / A.games : null, B.games ? (100 * B.high) / B.games : null, { fmt: pc, subA: `${A.high} משחקים`, subB: `${B.high} משחקים` }),
     ].join('');
     const groups = VS_GROUPS.map(([title, stats]) => `<h4 class="ixme-h4">${title}</h4><ul class="ixme-h2h">${stats.map((st) => {
       if (st.pct) return line(st.label, st.pct(A.row), st.pct(B.row), { fmt: pc, note: st.note });

@@ -9,11 +9,12 @@ import path from 'node:path';
 import { periodOutliers, TOTALS_HE } from './summary-prompts.mjs';
 import { root } from './load-model.mjs';
 import { playerStanding, STANDING_KEY, HIGH_GAME } from './player-standing.mjs';
+import { RATING_LINES } from './rating-lines.mjs';
 import { lossContext, lossHabits } from './loss-context.mjs';
 
 const RECENT_GAMES = 5;
 const ROLE_HE = { forward: 'חלוץ', midfielder: 'קשר', defender: 'מגן', goalkeeper: 'שוער' }; /* the "lately" window */
-const TREND_STEP = 0.5; /* change in the 1-10 rating (not index points) before the trend is called rising or falling */
+const TREND_STEP = RATING_LINES.trendStep; /* change in the 1-10 rating (not index points) before the trend is called rising or falling */
 const TREND_BACKED = 3; /* and this many of his last 5 matches must sit on that side of his rating before them */
 const FORM_GAMES = 10; /* consistency is said in counts over his last matches in the role, not as a spread */
 const OUTLIER_GAMES = 5; /* matches before a player is compared with the others in his role */
@@ -116,7 +117,7 @@ export function buildMemory(HB, matches, store, before = Infinity, rolesNow = {}
       'קידום המשחק (מסירות קדימה וכדורי עומק ל-90 דקות)': { 'אצלו': round1(mine90.progression), 'ממוצע': round1(peerAvg('progression')) },
       'יצירת מצבים (כדורי עומק, בישולים ובישולים שניים ל-90 דקות)': { 'אצלו': round1(mine90.creation), 'ממוצע': round1(peerAvg('creation')) },
       ...(mine90.riskEfficiency !== null ? { 'יעילות סיכון יצירתי (פעולות יצירה על כל איבוד באמצע או בהתקפה)': { 'אצלו': round1(mine90.riskEfficiency), 'ממוצע': round1(peerAvg('riskEfficiency')) } } : {}),
-      ...(form.length >= 5 ? { [`עקביות (${form.length} המשחקים האחרונים שלו בעמדה הזו)`]: { 'בדירוג 7 ומעלה': form.filter((x) => x >= 7).length, 'בדירוג מתחת ל-6': form.filter((x) => x < 6).length } } : {}),
+      ...(form.length >= 5 ? { [`עקביות (${form.length} המשחקים האחרונים שלו בעמדה הזו)`]: { [`בדירוג ${RATING_LINES.good} ומעלה`]: form.filter((x) => x >= RATING_LINES.good).length, [`בדירוג מתחת ל-${RATING_LINES.low}`]: form.filter((x) => x < RATING_LINES.low).length } } : {}),
     };
 
     /* Personal trends: stats that clearly moved in the last 5 matches against his own average before them (per match). */
