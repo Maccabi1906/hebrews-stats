@@ -871,3 +871,6 @@ span.rating.r-low { color: var(--ix-red); }
 .tp-ours { display: block; margin-top: 8px; font-size: 12px; color: var(--ix-text-2); }
 .tp-ours bdi { font-weight: 700; color: var(--ix-lime); }
 .tp-ours.is-neg bdi { color: var(--ix-red); }
+.m-dayplayers { list-style: none; margin: 4px 0 12px; }
+.m-dayplayers summary { cursor: pointer; padding: 10px 12px; border-radius: 10px; background: var(--ix-surface-2, #14181e); color: var(--ix-text); font-weight: 600; font-size: 14px; }
+.m-dayplayers details[open] summary { margin-bottom: 8px; }

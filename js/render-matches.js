@@ -157,9 +157,13 @@
     const list = matches.filter((m) => (filter.season === 'all' || (m.season || 3) === season) && (type === 'all' || m.type === type) && (day === 'all' || m.day === day));
     if (!list.length) { $('#match-list').innerHTML = '<li class="empty">אין משחקים כאלה בארכיון.</li>'; return; }
     const days = [...new Set(list.map((m) => m.day))];
-    $('#match-list').innerHTML = days.map((d) => {
+    /* Under each day's header, what every player did that day (owner, 2026-12-16: "הצגה פה של הנתונים של השחקנים"),
+       open for the newest day and folded for the others, so a long season list stays light. */
+    $('#match-list').innerHTML = days.map((d, i) => {
       const dl = list.filter((m) => m.day === d);
-      return dayHead(d, dl) + dl.map(matchItem).join('');
+      const cards = dayPlayerCards(dl, d);
+      const players = cards ? `<li class="m-dayplayers"><details${i === 0 ? ' open' : ''}><summary>השחקנים ביום הזה: שערים, בישולים, חטיפות ועוד</summary><p class="tp-sub">הדירוג הוא הממוצע שלו במשחקי הליגה והפלייאוף של היום, והמספרים הם סך הכל של היום.</p>${cards}</details></li>` : '';
+      return dayHead(d, dl) + players + dl.map(matchItem).join('');
     }).join('');
   }
   /* Seasons: chips only once there is more than one (Season 3 is the first we saved). */
@@ -317,6 +321,10 @@
   /* One light card per player who played that day (owner, 2026-12-16: "כרטיסייה לא עמוסה לכל שחקן ששיחק עם נתונים מרכזיים"):
      the day's average rating and seven key numbers from the league and playoff matches of the day. A click opens his profile of the day. */
   function todayPlayers(list, award) {
+    const cards = dayPlayerCards(list, award?.key);
+    return cards ? `<section class="tp" aria-label="השחקנים היום"><h4 class="tp-h">השחקנים היום</h4><p class="tp-sub">הדירוג הוא הממוצע שלו במשחקי הליגה והפלייאוף של היום, והמספרים הם סך הכל של היום.</p>${cards}</section>` : '';
+  }
+  function dayPlayerCards(list, dayKey) {
     const H = window.HB;
     const comp = H.competitive(list);
     if (!comp.length) return '';
@@ -325,13 +333,13 @@
     const cards = rows.map(({ r, rating }) => {
       const t = r.totals;
       const st = [[t.goals || 0, 'שערים'], [t.assists || 0, 'בישולים'], [`${t.shotsOn || 0}/${(t.shotsOn || 0) + (t.shotsOff || 0)}`, 'בעיטות למסגרת'], [t.throughBalls || 0, 'כדורי עומק'],
-        [`${t.passOk || 0}/${(t.passOk || 0) + (t.passFail || 0)}`, 'מסירות'], [(t.tacklesWon || 0) + (t.interceptions || 0), 'תיקולים וחטיפות'], [t.possessionLost || 0, 'איבודים']];
+        [`${t.passOk || 0}/${(t.passOk || 0) + (t.passFail || 0)}`, 'מסירות'], [t.tacklesWon || 0, 'תיקולים'], [t.interceptions || 0, 'חטיפות'], [t.possessionLost || 0, 'איבודים']];
       const ours = r.ours != null && Math.abs(r.ours) >= 0.05 ? `<span class="tp-ours ${r.ours < 0 ? 'is-neg' : ''}">מה רק אנחנו רואים <bdi dir="ltr">${r.ours > 0 ? '+' : '−'}${f1(Math.abs(r.ours))}</bdi> בממוצע</span>` : '';
-      return `<li><button class="tp-card" type="button" data-player="${esc(r.name)}" data-scope="day:${esc(award?.key || H.dayOf(comp[0]))}">
+      return `<li><button class="tp-card" type="button" data-player="${esc(r.name)}" data-scope="day:${esc(dayKey || H.dayOf(comp[0]))}">
         <span class="tp-top"><span class="tp-name"><bdi lang="en">${esc(H.displayName(r.name))}</bdi><small>${esc(posLabel(r.pos))} · ${fmt(r.games)} משחקים</small></span><b class="tp-r ${ratingClass(rating)}">${f1(rating)}</b></span>
         <span class="tp-st">${st.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</span>${ours}</button></li>`;
     }).join('');
-    return `<section class="tp" aria-label="השחקנים היום"><h4 class="tp-h">השחקנים היום</h4><p class="tp-sub">הדירוג הוא הממוצע שלו במשחקי הליגה והפלייאוף של היום, והמספרים הם סך הכל של היום.</p><ul class="tp-list">${cards}</ul></section>`;
+    return `<ul class="tp-list">${cards}</ul>`;
   }
 
   function setupMatchLinks(matches) {
