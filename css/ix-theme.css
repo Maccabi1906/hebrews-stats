@@ -867,7 +867,7 @@ span.rating.r-low { color: var(--ix-red); }
 .tp-name { display: grid; font-weight: 700; color: var(--ix-text); }
 .tp-name small { font-weight: 400; font-size: 12px; color: var(--ix-text-2); }
 .tp-r { font-size: 22px; font-variant-numeric: tabular-nums; }
-.tp-st { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; margin-top: 10px; text-align: center; }
+.tp-st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 4px; margin-top: 10px; text-align: center; }
 .tp-st b { display: block; font-size: 16px; color: var(--ix-text); font-variant-numeric: tabular-nums; }
 .tp-st small { display: block; font-size: 11px; line-height: 1.2; color: var(--ix-text-2); }
 .tp-ours { display: block; margin-top: 8px; font-size: 12px; color: var(--ix-text-2); }

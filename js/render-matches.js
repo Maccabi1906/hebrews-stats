@@ -332,7 +332,7 @@
     const rows = H.playerPeriod(comp).filter((r) => (r.totals.secondsPlayed || 0) > 0).map((r) => ({ r, rating: H.toRating(r.index) })).sort((a, b) => b.rating - a.rating);
     const cards = rows.map(({ r, rating }) => {
       const t = r.totals;
-      const st = [[t.goals || 0, 'שערים'], [t.assists || 0, 'בישולים'], [`${t.shotsOn || 0}/${(t.shotsOn || 0) + (t.shotsOff || 0)}`, 'בעיטות למסגרת'], [t.throughBalls || 0, 'כדורי עומק'],
+      const st = [[t.goals || 0, 'שערים'], [t.assists || 0, 'בישולים'], [t.secondAssists || 0, 'בישולים שניים'], [`${t.shotsOn || 0}/${(t.shotsOn || 0) + (t.shotsOff || 0)}`, 'בעיטות למסגרת'], [t.throughBalls || 0, 'כדורי עומק'],
         [`${t.passOk || 0}/${(t.passOk || 0) + (t.passFail || 0)}`, 'מסירות'], [t.tacklesWon || 0, 'תיקולים'], [t.interceptions || 0, 'חטיפות'], [t.possessionLost || 0, 'איבודים']];
       return `<li><button class="tp-card" type="button" data-player="${esc(r.name)}" data-scope="day:${esc(dayKey || H.dayOf(comp[0]))}">
         <span class="tp-top"><span class="tp-name"><bdi lang="en">${esc(H.displayName(r.name))}</bdi><small>${esc(posLabel(r.pos))} · ${fmt(r.games)} משחקים</small></span><b class="tp-r ${ratingClass(rating)}">${f1(rating)}</b></span>
