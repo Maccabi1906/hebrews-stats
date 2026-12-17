@@ -1,13 +1,17 @@
 {
   "offset": 732,
-  "knownMissing": 1,
+  "knownMissing": 2,
   "lost": [
     {
       "at": "2026-12-16T23:08:48.962Z",
       "matches": 1
+    },
+    {
+      "at": "2026-12-17T19:13:47.034Z",
+      "matches": 1
     }
   ],
-  "checkedAt": "2026-12-17T18:25:57.184Z",
-  "eaGames": 805,
+  "checkedAt": "2026-12-17T19:13:47.034Z",
+  "eaGames": 806,
   "saved": 72
 }
