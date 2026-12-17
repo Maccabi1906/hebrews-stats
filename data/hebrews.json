@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-17T22:47:07Z",
+  "fetchedAt": "2026-12-17T22:55:30Z",
   "sync": {
-    "checkedAt": "2026-12-17T22:47:07Z",
+    "checkedAt": "2026-12-17T22:55:30Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,7 +489,7 @@
         "matchId": "259930103660184",
         "timestamp": 1797547006,
         "timeAgo": {
-          "number": 10,
+          "number": 18,
           "unit": "minutes"
         },
         "clubs": {
@@ -1050,7 +1050,7 @@
         "matchId": "259862097650158",
         "timestamp": 1797545750,
         "timeAgo": {
-          "number": 31,
+          "number": 39,
           "unit": "minutes"
         },
         "clubs": {
@@ -1652,7 +1652,7 @@
         "matchId": "259460932590191",
         "timestamp": 1797544563,
         "timeAgo": {
-          "number": 51,
+          "number": 59,
           "unit": "minutes"
         },
         "clubs": {
@@ -6334,13 +6334,13 @@
         "rank": 1,
         "clubId": "1233654",
         "clubName": "123edc",
-        "skillRating": "2167",
+        "skillRating": "2116",
         "wins": "2239",
         "ties": "4",
-        "losses": "18",
-        "gamesPlayed": "2261",
+        "losses": "19",
+        "gamesPlayed": "2262",
         "goals": "8869",
-        "goalsAgainst": "87",
+        "goalsAgainst": "90",
         "currentDivision": "1",
         "regionId": 4543827,
         "crest": "99160111"
@@ -6512,6 +6512,21 @@
       },
       {
         "rank": 13,
+        "clubId": "2475353",
+        "clubName": "Hong888",
+        "skillRating": "1409",
+        "wins": "765",
+        "ties": "3",
+        "losses": "794",
+        "gamesPlayed": "1562",
+        "goals": "2295",
+        "goalsAgainst": "2382",
+        "currentDivision": "4",
+        "regionId": 4281153,
+        "crest": "99160926"
+      },
+      {
+        "rank": 14,
         "clubId": "1200788",
         "clubName": "Hero Call",
         "skillRating": "1042",
@@ -6526,31 +6541,16 @@
         "crest": "99161026"
       },
       {
-        "rank": 14,
-        "clubId": "2475353",
-        "clubName": "Hong888",
-        "skillRating": "1395",
-        "wins": "763",
-        "ties": "3",
-        "losses": "792",
-        "gamesPlayed": "1558",
-        "goals": "2289",
-        "goalsAgainst": "2376",
-        "currentDivision": "3",
-        "regionId": 4281153,
-        "crest": "99160926"
-      },
-      {
         "rank": 15,
         "clubId": "2649277",
         "clubName": "GZ222",
-        "skillRating": "1400",
-        "wins": "743",
+        "skillRating": "1386",
+        "wins": "745",
         "ties": "3",
-        "losses": "808",
-        "gamesPlayed": "1554",
-        "goals": "2229",
-        "goalsAgainst": "2424",
+        "losses": "810",
+        "gamesPlayed": "1558",
+        "goals": "2235",
+        "goalsAgainst": "2430",
         "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160503"
@@ -7881,13 +7881,13 @@
         "rank": 4,
         "clubId": "24984",
         "clubName": "Venari City",
-        "skillRating": "2707",
+        "skillRating": "2702",
         "wins": "279",
-        "ties": "17",
+        "ties": "18",
         "losses": "14",
-        "gamesPlayed": "310",
-        "goals": "1119",
-        "goalsAgainst": "143",
+        "gamesPlayed": "311",
+        "goals": "1120",
+        "goalsAgainst": "144",
         "currentDivision": "1",
         "regionId": 4344147,
         "crest": "99160401"
@@ -7957,11 +7957,11 @@
         "clubId": "1482566",
         "clubName": "DROIT0BUT",
         "skillRating": "2619",
-        "wins": "532",
+        "wins": "533",
         "ties": "111",
         "losses": "186",
-        "gamesPlayed": "829",
-        "goals": "2226",
+        "gamesPlayed": "830",
+        "goals": "2229",
         "goalsAgainst": "1102",
         "currentDivision": "1",
         "regionId": 5457237,
@@ -8059,6 +8059,21 @@
       },
       {
         "rank": 16,
+        "clubId": "26940",
+        "clubName": "AC WeOwning",
+        "skillRating": "2581",
+        "wins": "292",
+        "ties": "44",
+        "losses": "58",
+        "gamesPlayed": "394",
+        "goals": "1110",
+        "goalsAgainst": "416",
+        "currentDivision": "2",
+        "regionId": 4344147,
+        "crest": "99160725"
+      },
+      {
+        "rank": 17,
         "clubId": "1008201",
         "clubName": "xRocinha",
         "skillRating": "2580",
@@ -8071,21 +8086,6 @@
         "currentDivision": "4",
         "regionId": 5457237,
         "crest": "99160501"
-      },
-      {
-        "rank": 17,
-        "clubId": "26940",
-        "clubName": "AC WeOwning",
-        "skillRating": "2576",
-        "wins": "292",
-        "ties": "43",
-        "losses": "58",
-        "gamesPlayed": "393",
-        "goals": "1109",
-        "goalsAgainst": "415",
-        "currentDivision": "2",
-        "regionId": 4344147,
-        "crest": "99160725"
       },
       {
         "rank": 18,
