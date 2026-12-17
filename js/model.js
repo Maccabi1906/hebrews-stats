@@ -354,8 +354,13 @@
       return [(Xty[0] * XtX[1][1] - XtX[0][1] * Xty[1]) / det, (XtX[0][0] * Xty[1] - XtX[1][0] * Xty[0]) / det, 0];
     })();
     if (!coef || coef[0] <= 0) return { measuring: true, wins, since: log[0]?.t || null };
-    const games = club.wins + club.losses + club.ties;
-    const perMatch = games ? (club.wins * coef[0] + club.losses * coef[1] + club.ties * coef[2]) / games : 0;
+    /* The pace is this season's mix of wins, losses and draws (owner, 2026-12-17): the club's all-time mix was
+       kinder than this season and gave a too-optimistic number of matches. Before a season has games, all-time. */
+    const s = club.season || {};
+    const sw = num(s.wins), sl = num(s.losses), sd = num(s.ties);
+    const mix = sw + sl + sd > 0 ? [sw, sl, sd] : [club.wins, club.losses, club.ties];
+    const games = mix[0] + mix[1] + mix[2];
+    const perMatch = games ? (mix[0] * coef[0] + mix[1] * coef[1] + mix[2] * coef[2]) / games : 0;
     return { measuring: false, perWin: coef[0], perLoss: coef[1], perDraw: coef[2], perMatch, winsLogged: wins };
   }
 
