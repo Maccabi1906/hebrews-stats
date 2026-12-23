@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-23T20:15:10Z",
+  "fetchedAt": "2026-12-23T20:55:17Z",
   "sync": {
-    "checkedAt": "2026-12-23T20:15:10Z",
+    "checkedAt": "2026-12-23T20:55:17Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -1447,7 +1447,7 @@
         "matchId": "272074903650490",
         "timestamp": 1797975522,
         "timeAgo": {
-          "number": 22,
+          "number": 23,
           "unit": "hours"
         },
         "clubs": {
@@ -1967,7 +1967,7 @@
         "matchId": "272390047940397",
         "timestamp": 1797974466,
         "timeAgo": {
-          "number": 22,
+          "number": 23,
           "unit": "hours"
         },
         "clubs": {
@@ -2843,8 +2843,8 @@
         "matchId": "272050600700325",
         "timestamp": 1797972052,
         "timeAgo": {
-          "number": 23,
-          "unit": "hours"
+          "number": 1,
+          "unit": "days"
         },
         "clubs": {
           "33582": {
@@ -3240,8 +3240,8 @@
         "matchId": "272166266970235",
         "timestamp": 1797970973,
         "timeAgo": {
-          "number": 23,
-          "unit": "hours"
+          "number": 1,
+          "unit": "days"
         },
         "clubs": {
           "107306": {
@@ -5406,12 +5406,12 @@
         "rank": 2,
         "clubId": "2351958",
         "clubName": "we767",
-        "skillRating": "1525",
-        "wins": "2447",
+        "skillRating": "1538",
+        "wins": "2448",
         "ties": "13",
         "losses": "2513",
-        "gamesPlayed": "4973",
-        "goals": "7342",
+        "gamesPlayed": "4974",
+        "goals": "7345",
         "goalsAgainst": "7545",
         "currentDivision": "4",
         "regionId": 4281153,
@@ -6036,13 +6036,13 @@
         "rank": 44,
         "clubId": "2448053",
         "clubName": "Xiao Sao Bi",
-        "skillRating": "1345",
+        "skillRating": "1332",
         "wins": "502",
         "ties": "4",
-        "losses": "522",
-        "gamesPlayed": "1028",
+        "losses": "523",
+        "gamesPlayed": "1029",
         "goals": "1506",
-        "goalsAgainst": "1566",
+        "goalsAgainst": "1569",
         "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160620"
@@ -6201,13 +6201,13 @@
         "rank": 55,
         "clubId": "135986",
         "clubName": "maomao",
-        "skillRating": "1352",
+        "skillRating": "1356",
         "wins": "433",
-        "ties": "35",
-        "losses": "469",
-        "gamesPlayed": "937",
-        "goals": "1472",
-        "goalsAgainst": "1552",
+        "ties": "36",
+        "losses": "470",
+        "gamesPlayed": "939",
+        "goals": "1479",
+        "goalsAgainst": "1560",
         "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160126"
@@ -7073,13 +7073,13 @@
         "rank": 13,
         "clubId": "421098",
         "clubName": "S P U R S",
-        "skillRating": "2613",
-        "wins": "208",
+        "skillRating": "2620",
+        "wins": "209",
         "ties": "27",
         "losses": "42",
-        "gamesPlayed": "277",
-        "goals": "875",
-        "goalsAgainst": "341",
+        "gamesPlayed": "278",
+        "goals": "880",
+        "goalsAgainst": "343",
         "currentDivision": "1",
         "regionId": 1296384306,
         "crest": "99160829"
@@ -8033,13 +8033,13 @@
         "rank": 77,
         "clubId": "144419",
         "clubName": "Türkspor Berlin",
-        "skillRating": "2490",
-        "wins": "292",
+        "skillRating": "2489",
+        "wins": "293",
         "ties": "28",
-        "losses": "81",
-        "gamesPlayed": "401",
-        "goals": "1876",
-        "goalsAgainst": "1014",
+        "losses": "82",
+        "gamesPlayed": "403",
+        "goals": "1884",
+        "goalsAgainst": "1021",
         "currentDivision": "2",
         "regionId": 4539733,
         "crest": "99070504"
@@ -8211,6 +8211,21 @@
       },
       {
         "rank": 89,
+        "clubId": "1609523",
+        "clubName": "xv112",
+        "skillRating": "2475",
+        "wins": "115",
+        "ties": "6",
+        "losses": "11",
+        "gamesPlayed": "132",
+        "goals": "593",
+        "goalsAgainst": "167",
+        "currentDivision": "1",
+        "regionId": 5719381,
+        "crest": "99100113"
+      },
+      {
+        "rank": 90,
         "clubId": "72401",
         "clubName": "AL7OT",
         "skillRating": "2475",
@@ -8225,7 +8240,7 @@
         "crest": "99161120"
       },
       {
-        "rank": 90,
+        "rank": 91,
         "clubId": "49484",
         "clubName": "I CAPITANI",
         "skillRating": "2475",
@@ -8238,21 +8253,6 @@
         "currentDivision": "2",
         "regionId": 4543827,
         "crest": "99161124"
-      },
-      {
-        "rank": 91,
-        "clubId": "1609523",
-        "clubName": "xv112",
-        "skillRating": "2474",
-        "wins": "114",
-        "ties": "5",
-        "losses": "11",
-        "gamesPlayed": "130",
-        "goals": "587",
-        "goalsAgainst": "162",
-        "currentDivision": "1",
-        "regionId": 5719381,
-        "crest": "99100113"
       },
       {
         "rank": 92,
