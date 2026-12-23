@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-23T21:27:54Z",
+  "fetchedAt": "2026-12-23T22:06:26Z",
   "sync": {
-    "checkedAt": "2026-12-23T21:27:54Z",
+    "checkedAt": "2026-12-23T22:06:26Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -927,8 +927,8 @@
         "matchId": "272412247190019",
         "timestamp": 1797976631,
         "timeAgo": {
-          "number": 23,
-          "unit": "hours"
+          "number": 1,
+          "unit": "days"
         },
         "clubs": {
           "482660": {
@@ -1447,8 +1447,8 @@
         "matchId": "272074903650490",
         "timestamp": 1797975522,
         "timeAgo": {
-          "number": 23,
-          "unit": "hours"
+          "number": 1,
+          "unit": "days"
         },
         "clubs": {
           "482660": {
@@ -3678,7 +3678,7 @@
         "matchId": "267388160600387",
         "timestamp": 1797802836,
         "timeAgo": {
-          "number": 2,
+          "number": 3,
           "unit": "days"
         },
         "clubs": {
@@ -5406,14 +5406,14 @@
         "rank": 2,
         "clubId": "2351958",
         "clubName": "we767",
-        "skillRating": "1538",
+        "skillRating": "1425",
         "wins": "2448",
         "ties": "13",
-        "losses": "2513",
-        "gamesPlayed": "4974",
+        "losses": "2518",
+        "gamesPlayed": "4979",
         "goals": "7345",
-        "goalsAgainst": "7545",
-        "currentDivision": "4",
+        "goalsAgainst": "7560",
+        "currentDivision": "5",
         "regionId": 4281153,
         "crest": "99160624"
       },
@@ -7374,11 +7374,11 @@
         "clubId": "159947",
         "clubName": "CT FC",
         "skillRating": "2553",
-        "wins": "259",
+        "wins": "260",
         "ties": "49",
         "losses": "88",
-        "gamesPlayed": "396",
-        "goals": "1040",
+        "gamesPlayed": "397",
+        "goals": "1048",
         "goalsAgainst": "437",
         "currentDivision": "3",
         "regionId": 1112101682,
@@ -7446,6 +7446,21 @@
       },
       {
         "rank": 38,
+        "clubId": "388124",
+        "clubName": "NYCTO",
+        "skillRating": "2536",
+        "wins": "338",
+        "ties": "68",
+        "losses": "74",
+        "gamesPlayed": "480",
+        "goals": "1171",
+        "goalsAgainst": "356",
+        "currentDivision": "1",
+        "regionId": 5457237,
+        "crest": "99080104"
+      },
+      {
+        "rank": 39,
         "clubId": "1836457",
         "clubName": "VINDICTA",
         "skillRating": "2535",
@@ -7460,7 +7475,22 @@
         "crest": "99150509"
       },
       {
-        "rank": 39,
+        "rank": 40,
+        "clubId": "2260207",
+        "clubName": "a a j",
+        "skillRating": "2533",
+        "wins": "420",
+        "ties": "79",
+        "losses": "164",
+        "gamesPlayed": "663",
+        "goals": "1911",
+        "goalsAgainst": "1056",
+        "currentDivision": "1",
+        "regionId": 1296384306,
+        "crest": "99160522"
+      },
+      {
+        "rank": 41,
         "clubId": "15615",
         "clubName": "AL frsan13",
         "skillRating": "2532",
@@ -7475,7 +7505,7 @@
         "crest": "99161123"
       },
       {
-        "rank": 40,
+        "rank": 42,
         "clubId": "13745",
         "clubName": "B S II",
         "skillRating": "2532",
@@ -7490,7 +7520,7 @@
         "crest": "99160204"
       },
       {
-        "rank": 41,
+        "rank": 43,
         "clubId": "2162010",
         "clubName": "Mad Ea",
         "skillRating": "2530",
@@ -7505,22 +7535,7 @@
         "crest": "99160703"
       },
       {
-        "rank": 42,
-        "clubId": "388124",
-        "clubName": "NYCTO",
-        "skillRating": "2530",
-        "wins": "337",
-        "ties": "68",
-        "losses": "74",
-        "gamesPlayed": "479",
-        "goals": "1168",
-        "goalsAgainst": "354",
-        "currentDivision": "1",
-        "regionId": 5457237,
-        "crest": "99080104"
-      },
-      {
-        "rank": 43,
+        "rank": 44,
         "clubId": "369762",
         "clubName": "A MONACO DOOM",
         "skillRating": "2530",
@@ -7535,7 +7550,7 @@
         "crest": "99160311"
       },
       {
-        "rank": 44,
+        "rank": 45,
         "clubId": "295434",
         "clubName": "onze mundial PT",
         "skillRating": "2527",
@@ -7548,21 +7563,6 @@
         "currentDivision": "1",
         "regionId": 1397052723,
         "crest": "99160810"
-      },
-      {
-        "rank": 45,
-        "clubId": "2260207",
-        "clubName": "a a j",
-        "skillRating": "2525",
-        "wins": "419",
-        "ties": "79",
-        "losses": "164",
-        "gamesPlayed": "662",
-        "goals": "1909",
-        "goalsAgainst": "1055",
-        "currentDivision": "1",
-        "regionId": 1296384306,
-        "crest": "99160522"
       },
       {
         "rank": 46,
