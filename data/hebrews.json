@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-25T19:52:34Z",
+  "fetchedAt": "2026-12-25T20:25:50Z",
   "sync": {
-    "checkedAt": "2026-12-25T19:52:34Z",
+    "checkedAt": "2026-12-25T20:25:50Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,7 +489,7 @@
         "matchId": "278258874520111",
         "timestamp": 1798160688,
         "timeAgo": {
-          "number": 18,
+          "number": 19,
           "unit": "hours"
         },
         "clubs": {
@@ -3130,7 +3130,7 @@
         "matchId": "278130590200490",
         "timestamp": 1798153811,
         "timeAgo": {
-          "number": 20,
+          "number": 21,
           "unit": "hours"
         },
         "clubs": {
@@ -4608,7 +4608,7 @@
         "matchId": "278016526720158",
         "timestamp": 1798150048,
         "timeAgo": {
-          "number": 21,
+          "number": 22,
           "unit": "hours"
         },
         "clubs": {
@@ -5087,7 +5087,7 @@
         "matchId": "278060343080214",
         "timestamp": 1798149187,
         "timeAgo": {
-          "number": 21,
+          "number": 22,
           "unit": "hours"
         },
         "clubs": {
@@ -5760,12 +5760,12 @@
         "rank": 1,
         "clubId": "1233654",
         "clubName": "123edc",
-        "skillRating": "2139",
-        "wins": "3659",
+        "skillRating": "2140",
+        "wins": "3660",
         "ties": "6",
         "losses": "29",
-        "gamesPlayed": "3694",
-        "goals": "15042",
+        "gamesPlayed": "3695",
+        "goals": "15093",
         "goalsAgainst": "157",
         "currentDivision": "1",
         "regionId": 4539733,
@@ -5850,14 +5850,14 @@
         "rank": 7,
         "clubId": "48412",
         "clubName": "XOXOX",
-        "skillRating": "1531",
-        "wins": "1471",
+        "skillRating": "1515",
+        "wins": "1479",
         "ties": "6",
-        "losses": "1583",
-        "gamesPlayed": "3060",
-        "goals": "4415",
-        "goalsAgainst": "4760",
-        "currentDivision": "5",
+        "losses": "1590",
+        "gamesPlayed": "3075",
+        "goals": "4439",
+        "goalsAgainst": "4781",
+        "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99020203"
       },
@@ -5955,13 +5955,13 @@
         "rank": 14,
         "clubId": "93011",
         "clubName": "KONGER",
-        "skillRating": "1267",
-        "wins": "1221",
+        "skillRating": "1263",
+        "wins": "1223",
         "ties": "10",
-        "losses": "1221",
-        "gamesPlayed": "2452",
-        "goals": "3682",
-        "goalsAgainst": "3670",
+        "losses": "1228",
+        "gamesPlayed": "2461",
+        "goals": "3688",
+        "goalsAgainst": "3691",
         "currentDivision": "6",
         "regionId": 4281153,
         "crest": "99160429"
@@ -6210,14 +6210,14 @@
         "rank": 31,
         "clubId": "1822475",
         "clubName": "jjjjm",
-        "skillRating": "1363",
-        "wins": "693",
+        "skillRating": "1435",
+        "wins": "701",
         "ties": "3",
-        "losses": "702",
-        "gamesPlayed": "1398",
-        "goals": "2092",
-        "goalsAgainst": "2115",
-        "currentDivision": "5",
+        "losses": "708",
+        "gamesPlayed": "1412",
+        "goals": "2116",
+        "goalsAgainst": "2133",
+        "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160615"
       },
@@ -6240,13 +6240,13 @@
         "rank": 33,
         "clubId": "2420385",
         "clubName": "Cyber Force",
-        "skillRating": "1482",
+        "skillRating": "1474",
         "wins": "654",
         "ties": "52",
-        "losses": "645",
-        "gamesPlayed": "1351",
-        "goals": "2178",
-        "goalsAgainst": "2106",
+        "losses": "646",
+        "gamesPlayed": "1352",
+        "goals": "2182",
+        "goalsAgainst": "2111",
         "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160127"
@@ -6433,6 +6433,21 @@
       },
       {
         "rank": 46,
+        "clubId": "5932",
+        "clubName": "SEA KING",
+        "skillRating": "1569",
+        "wins": "506",
+        "ties": "2",
+        "losses": "513",
+        "gamesPlayed": "1021",
+        "goals": "1517",
+        "goalsAgainst": "1541",
+        "currentDivision": "3",
+        "regionId": 4281153,
+        "crest": "99160109"
+      },
+      {
+        "rank": 47,
         "clubId": "2485697",
         "clubName": "Thoat Vi FC",
         "skillRating": "1444",
@@ -6447,7 +6462,7 @@
         "crest": "99160126"
       },
       {
-        "rank": 47,
+        "rank": 48,
         "clubId": "879709",
         "clubName": "Stellar United",
         "skillRating": "1471",
@@ -6462,7 +6477,7 @@
         "crest": "99161011"
       },
       {
-        "rank": 48,
+        "rank": 49,
         "clubId": "2448053",
         "clubName": "Xiao Sao Bi",
         "skillRating": "1332",
@@ -6477,7 +6492,7 @@
         "crest": "99160620"
       },
       {
-        "rank": 49,
+        "rank": 50,
         "clubId": "135986",
         "clubName": "maomao",
         "skillRating": "1513",
@@ -6492,7 +6507,7 @@
         "crest": "99160126"
       },
       {
-        "rank": 50,
+        "rank": 51,
         "clubId": "70655",
         "clubName": "ziqie3",
         "skillRating": "1653",
@@ -6507,7 +6522,7 @@
         "crest": "99160104"
       },
       {
-        "rank": 51,
+        "rank": 52,
         "clubId": "1826975",
         "clubName": "iop888",
         "skillRating": "1758",
@@ -6520,21 +6535,6 @@
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99010216"
-      },
-      {
-        "rank": 52,
-        "clubId": "5932",
-        "clubName": "SEA KING",
-        "skillRating": "1460",
-        "wins": "497",
-        "ties": "2",
-        "losses": "509",
-        "gamesPlayed": "1008",
-        "goals": "1490",
-        "goalsAgainst": "1529",
-        "currentDivision": "4",
-        "regionId": 4281153,
-        "crest": "99160109"
       },
       {
         "rank": 53,
@@ -6660,14 +6660,14 @@
         "rank": 61,
         "clubId": "802261",
         "clubName": "heiqie1",
-        "skillRating": "1670",
-        "wins": "451",
+        "skillRating": "1591",
+        "wins": "454",
         "ties": "0",
-        "losses": "488",
-        "gamesPlayed": "939",
-        "goals": "1353",
-        "goalsAgainst": "1464",
-        "currentDivision": "2",
+        "losses": "492",
+        "gamesPlayed": "946",
+        "goals": "1362",
+        "goalsAgainst": "1476",
+        "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160518"
       },
@@ -6915,13 +6915,13 @@
         "rank": 78,
         "clubId": "1749",
         "clubName": "Night King",
-        "skillRating": "1855",
-        "wins": "383",
+        "skillRating": "1891",
+        "wins": "384",
         "ties": "36",
         "losses": "369",
-        "gamesPlayed": "788",
-        "goals": "1323",
-        "goalsAgainst": "1212",
+        "gamesPlayed": "789",
+        "goals": "1326",
+        "goalsAgainst": "1213",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160622"
@@ -7337,13 +7337,13 @@
         "rank": 6,
         "clubId": "1482566",
         "clubName": "DROIT0BUT",
-        "skillRating": "2661",
-        "wins": "543",
+        "skillRating": "2663",
+        "wins": "544",
         "ties": "111",
         "losses": "186",
-        "gamesPlayed": "840",
-        "goals": "2264",
-        "goalsAgainst": "1103",
+        "gamesPlayed": "841",
+        "goals": "2268",
+        "goalsAgainst": "1105",
         "currentDivision": "1",
         "regionId": 5457237,
         "crest": "99161115"
@@ -7905,6 +7905,21 @@
       },
       {
         "rank": 44,
+        "clubId": "388124",
+        "clubName": "NYCTO",
+        "skillRating": "2528",
+        "wins": "343",
+        "ties": "69",
+        "losses": "76",
+        "gamesPlayed": "488",
+        "goals": "1189",
+        "goalsAgainst": "362",
+        "currentDivision": "1",
+        "regionId": 5457237,
+        "crest": "99080104"
+      },
+      {
+        "rank": 45,
         "clubId": "295434",
         "clubName": "onze mundial PT",
         "skillRating": "2527",
@@ -7915,11 +7930,11 @@
         "goals": "1169",
         "goalsAgainst": "433",
         "currentDivision": "1",
-        "regionId": 1397052723,
+        "regionId": 1397052722,
         "crest": "99160810"
       },
       {
-        "rank": 45,
+        "rank": 46,
         "clubId": "243972",
         "clubName": "Saonice",
         "skillRating": "2525",
@@ -7934,7 +7949,7 @@
         "crest": "99160108"
       },
       {
-        "rank": 46,
+        "rank": 47,
         "clubId": "18115",
         "clubName": "Ju We Love Cong",
         "skillRating": "2525",
@@ -7949,7 +7964,7 @@
         "crest": "99160110"
       },
       {
-        "rank": 47,
+        "rank": 48,
         "clubId": "6087",
         "clubName": "ON9 EA",
         "skillRating": "2525",
@@ -7964,7 +7979,7 @@
         "crest": "99160518"
       },
       {
-        "rank": 48,
+        "rank": 49,
         "clubId": "843863",
         "clubName": "Aetheria FC 2",
         "skillRating": "2524",
@@ -7979,7 +7994,7 @@
         "crest": "99031138"
       },
       {
-        "rank": 49,
+        "rank": 50,
         "clubId": "471578",
         "clubName": "FC EXCEPTION",
         "skillRating": "2524",
@@ -7994,7 +8009,7 @@
         "crest": "99031116"
       },
       {
-        "rank": 50,
+        "rank": 51,
         "clubId": "1579649",
         "clubName": "CARTON BLEU",
         "skillRating": "2522",
@@ -8009,7 +8024,7 @@
         "crest": "99161110"
       },
       {
-        "rank": 51,
+        "rank": 52,
         "clubId": "977591",
         "clubName": "Ariana Grande",
         "skillRating": "2521",
@@ -8024,7 +8039,7 @@
         "crest": "99160808"
       },
       {
-        "rank": 52,
+        "rank": 53,
         "clubId": "8821",
         "clubName": "NM Burner",
         "skillRating": "2520",
@@ -8037,21 +8052,6 @@
         "currentDivision": "3",
         "regionId": 4543827,
         "crest": "99160407"
-      },
-      {
-        "rank": 53,
-        "clubId": "388124",
-        "clubName": "NYCTO",
-        "skillRating": "2517",
-        "wins": "342",
-        "ties": "69",
-        "losses": "76",
-        "gamesPlayed": "487",
-        "goals": "1186",
-        "goalsAgainst": "362",
-        "currentDivision": "1",
-        "regionId": 5457237,
-        "crest": "99080104"
       },
       {
         "rank": 54,
@@ -8085,21 +8085,6 @@
       },
       {
         "rank": 56,
-        "clubId": "1682245",
-        "clubName": "Flasche Sitzen",
-        "skillRating": "2516",
-        "wins": "196",
-        "ties": "31",
-        "losses": "46",
-        "gamesPlayed": "273",
-        "goals": "990",
-        "goalsAgainst": "489",
-        "currentDivision": "1",
-        "regionId": 4539733,
-        "crest": "99160109"
-      },
-      {
-        "rank": 57,
         "clubId": "33613",
         "clubName": "A1Touch",
         "skillRating": "2513",
@@ -8114,7 +8099,7 @@
         "crest": "99160120"
       },
       {
-        "rank": 58,
+        "rank": 57,
         "clubId": "246657",
         "clubName": "II FR4NCE II",
         "skillRating": "2512",
@@ -8129,7 +8114,7 @@
         "crest": "99160213"
       },
       {
-        "rank": 59,
+        "rank": 58,
         "clubId": "15841",
         "clubName": "Aetheria FC",
         "skillRating": "2509",
@@ -8144,7 +8129,7 @@
         "crest": "99031138"
       },
       {
-        "rank": 60,
+        "rank": 59,
         "clubId": "612330",
         "clubName": "Team Zidane",
         "skillRating": "2508",
@@ -8159,7 +8144,7 @@
         "crest": "99160212"
       },
       {
-        "rank": 61,
+        "rank": 60,
         "clubId": "1479499",
         "clubName": "x DRACO x",
         "skillRating": "2507",
@@ -8174,7 +8159,7 @@
         "crest": "99160307"
       },
       {
-        "rank": 62,
+        "rank": 61,
         "clubId": "566219",
         "clubName": "Little Bang TR",
         "skillRating": "2507",
@@ -8187,6 +8172,21 @@
         "currentDivision": "1",
         "regionId": 1397052722,
         "crest": "99161007"
+      },
+      {
+        "rank": 62,
+        "clubId": "1682245",
+        "clubName": "Flasche Sitzen",
+        "skillRating": "2505",
+        "wins": "197",
+        "ties": "32",
+        "losses": "46",
+        "gamesPlayed": "275",
+        "goals": "999",
+        "goalsAgainst": "493",
+        "currentDivision": "1",
+        "regionId": 4539733,
+        "crest": "99160109"
       },
       {
         "rank": 63,
