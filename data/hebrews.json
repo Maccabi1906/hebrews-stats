@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-26T21:16:37Z",
+  "fetchedAt": "2026-12-26T21:23:15Z",
   "sync": {
-    "checkedAt": "2026-12-26T21:16:37Z",
+    "checkedAt": "2026-12-26T21:23:15Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,7 +489,7 @@
         "matchId": "283428970080353",
         "timestamp": 1798319454,
         "timeAgo": {
-          "number": 3,
+          "number": 12,
           "unit": "minutes"
         },
         "clubs": {
@@ -1132,7 +1132,7 @@
         "matchId": "283580427500382",
         "timestamp": 1798318637,
         "timeAgo": {
-          "number": 16,
+          "number": 25,
           "unit": "minutes"
         },
         "clubs": {
@@ -1652,7 +1652,7 @@
         "matchId": "283472552880292",
         "timestamp": 1798317540,
         "timeAgo": {
-          "number": 35,
+          "number": 44,
           "unit": "minutes"
         },
         "clubs": {
@@ -2172,8 +2172,8 @@
         "matchId": "283270994180410",
         "timestamp": 1798316428,
         "timeAgo": {
-          "number": 53,
-          "unit": "minutes"
+          "number": 1,
+          "unit": "hours"
         },
         "clubs": {
           "152883": {
@@ -5679,11 +5679,11 @@
         "clubId": "1233654",
         "clubName": "123edc",
         "skillRating": "2173",
-        "wins": "3918",
+        "wins": "3920",
         "ties": "6",
         "losses": "32",
-        "gamesPlayed": "3956",
-        "goals": "16442",
+        "gamesPlayed": "3958",
+        "goals": "16450",
         "goalsAgainst": "183",
         "currentDivision": "1",
         "regionId": 4539733,
@@ -7973,6 +7973,21 @@
       },
       {
         "rank": 54,
+        "clubId": "388124",
+        "clubName": "NYCTO",
+        "skillRating": "2518",
+        "wins": "347",
+        "ties": "73",
+        "losses": "77",
+        "gamesPlayed": "497",
+        "goals": "1207",
+        "goalsAgainst": "368",
+        "currentDivision": "1",
+        "regionId": 5457237,
+        "crest": "99080104"
+      },
+      {
+        "rank": 55,
         "clubId": "63994",
         "clubName": "Super Saiyans",
         "skillRating": "2517",
@@ -7987,7 +8002,7 @@
         "crest": "99160613"
       },
       {
-        "rank": 55,
+        "rank": 56,
         "clubId": "2326100",
         "clubName": "CT FC A",
         "skillRating": "2516",
@@ -8002,7 +8017,7 @@
         "crest": "99160903"
       },
       {
-        "rank": 56,
+        "rank": 57,
         "clubId": "33613",
         "clubName": "A1Touch",
         "skillRating": "2513",
@@ -8017,7 +8032,7 @@
         "crest": "99160120"
       },
       {
-        "rank": 57,
+        "rank": 58,
         "clubId": "246657",
         "clubName": "II FR4NCE II",
         "skillRating": "2512",
@@ -8032,7 +8047,7 @@
         "crest": "99160213"
       },
       {
-        "rank": 58,
+        "rank": 59,
         "clubId": "225170",
         "clubName": "Master EC",
         "skillRating": "2512",
@@ -8047,7 +8062,7 @@
         "crest": "99160309"
       },
       {
-        "rank": 59,
+        "rank": 60,
         "clubId": "15841",
         "clubName": "Aetheria FC",
         "skillRating": "2509",
@@ -8062,7 +8077,7 @@
         "crest": "99031138"
       },
       {
-        "rank": 60,
+        "rank": 61,
         "clubId": "612330",
         "clubName": "Team Zidane",
         "skillRating": "2508",
@@ -8075,21 +8090,6 @@
         "currentDivision": "1",
         "regionId": 1397052722,
         "crest": "99160212"
-      },
-      {
-        "rank": 61,
-        "clubId": "388124",
-        "clubName": "NYCTO",
-        "skillRating": "2508",
-        "wins": "346",
-        "ties": "73",
-        "losses": "77",
-        "gamesPlayed": "496",
-        "goals": "1205",
-        "goalsAgainst": "368",
-        "currentDivision": "1",
-        "regionId": 5457237,
-        "crest": "99080104"
       },
       {
         "rank": 62,
