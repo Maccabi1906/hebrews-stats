@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-29T22:38:02Z",
+  "fetchedAt": "2026-12-29T22:48:53Z",
   "sync": {
-    "checkedAt": "2026-12-29T22:38:02Z",
+    "checkedAt": "2026-12-29T22:48:53Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,8 +489,8 @@
         "matchId": "292990572980450",
         "timestamp": 1798583850,
         "timeAgo": {
-          "number": 28,
-          "unit": "seconds"
+          "number": 11,
+          "unit": "minutes"
         },
         "clubs": {
           "482660": {
@@ -927,7 +927,7 @@
         "matchId": "293168130310065",
         "timestamp": 1798582774,
         "timeAgo": {
-          "number": 18,
+          "number": 29,
           "unit": "minutes"
         },
         "clubs": {
@@ -1365,7 +1365,7 @@
         "matchId": "293056251960129",
         "timestamp": 1798581908,
         "timeAgo": {
-          "number": 32,
+          "number": 43,
           "unit": "minutes"
         },
         "clubs": {
@@ -1967,8 +1967,8 @@
         "matchId": "292766604630323",
         "timestamp": 1798580859,
         "timeAgo": {
-          "number": 50,
-          "unit": "minutes"
+          "number": 1,
+          "unit": "hours"
         },
         "clubs": {
           "356423": {
@@ -5087,7 +5087,7 @@
         "matchId": "284038192330490",
         "timestamp": 1798325147,
         "timeAgo": {
-          "number": 2,
+          "number": 3,
           "unit": "days"
         },
         "clubs": {
@@ -5719,12 +5719,12 @@
         "rank": 1,
         "clubId": "1233654",
         "clubName": "123edc",
-        "skillRating": "2213",
-        "wins": "4712",
+        "skillRating": "2214",
+        "wins": "4717",
         "ties": "7",
         "losses": "33",
-        "gamesPlayed": "4752",
-        "goals": "20691",
+        "gamesPlayed": "4757",
+        "goals": "20706",
         "goalsAgainst": "193",
         "currentDivision": "1",
         "regionId": 4539733,
@@ -5794,14 +5794,14 @@
         "rank": 6,
         "clubId": "2649277",
         "clubName": "GZ222",
-        "skillRating": "1242",
-        "wins": "2055",
+        "skillRating": "1299",
+        "wins": "2057",
         "ties": "9",
-        "losses": "2120",
-        "gamesPlayed": "4184",
-        "goals": "6165",
-        "goalsAgainst": "6360",
-        "currentDivision": "6",
+        "losses": "2122",
+        "gamesPlayed": "4188",
+        "goals": "6171",
+        "goalsAgainst": "6366",
+        "currentDivision": "5",
         "regionId": 4281153,
         "crest": "99160503"
       },
@@ -6394,13 +6394,13 @@
         "rank": 46,
         "clubId": "5932",
         "clubName": "SEA KING",
-        "skillRating": "1661",
+        "skillRating": "1513",
         "wins": "608",
         "ties": "3",
-        "losses": "634",
-        "gamesPlayed": "1245",
+        "losses": "638",
+        "gamesPlayed": "1249",
         "goals": "1828",
-        "goalsAgainst": "1907",
+        "goalsAgainst": "1919",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160109"
@@ -6947,6 +6947,21 @@
       },
       {
         "rank": 83,
+        "clubId": "2949024",
+        "clubName": "ssrqie",
+        "skillRating": "1585",
+        "wins": "398",
+        "ties": "1",
+        "losses": "404",
+        "gamesPlayed": "803",
+        "goals": "1194",
+        "goalsAgainst": "1212",
+        "currentDivision": "3",
+        "regionId": 4281153,
+        "crest": "99160716"
+      },
+      {
+        "rank": 84,
         "clubId": "825224",
         "clubName": "HW KK PARK",
         "skillRating": "1772",
@@ -6959,21 +6974,6 @@
         "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160313"
-      },
-      {
-        "rank": 84,
-        "clubId": "2949024",
-        "clubName": "ssrqie",
-        "skillRating": "1493",
-        "wins": "394",
-        "ties": "1",
-        "losses": "403",
-        "gamesPlayed": "798",
-        "goals": "1182",
-        "goalsAgainst": "1209",
-        "currentDivision": "3",
-        "regionId": 4281153,
-        "crest": "99160716"
       },
       {
         "rank": 85,
