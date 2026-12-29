@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-29T23:41:41Z",
+  "fetchedAt": "2026-12-29T23:47:14Z",
   "sync": {
-    "checkedAt": "2026-12-29T23:41:41Z",
+    "checkedAt": "2026-12-29T23:47:14Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,7 +489,7 @@
         "matchId": "293258448460239",
         "timestamp": 1798587125,
         "timeAgo": {
-          "number": 8,
+          "number": 15,
           "unit": "minutes"
         },
         "clubs": {
@@ -968,7 +968,7 @@
         "matchId": "293076756900300",
         "timestamp": 1798586287,
         "timeAgo": {
-          "number": 22,
+          "number": 29,
           "unit": "minutes"
         },
         "clubs": {
@@ -1037,10 +1037,10 @@
               "name": "ULTIME SQUAD",
               "clubId": 1228857,
               "regionId": 5457237,
-              "teamId": 753,
+              "teamId": 113301,
               "customKit": {
                 "stadName": "Estadio de la C",
-                "kitId": "6168577",
+                "kitId": "928161792",
                 "seasonalTeamId": "131914",
                 "seasonalKitId": "1080639488",
                 "selectedKitType": "0",
@@ -1529,7 +1529,7 @@
         "matchId": "293244175600073",
         "timestamp": 1798585083,
         "timeAgo": {
-          "number": 42,
+          "number": 49,
           "unit": "minutes"
         },
         "clubs": {
@@ -5320,10 +5320,10 @@
               "name": "ULTIME SQUAD",
               "clubId": 1228857,
               "regionId": 5457237,
-              "teamId": 753,
+              "teamId": 113301,
               "customKit": {
                 "stadName": "Estadio de la C",
-                "kitId": "6168577",
+                "kitId": "928161792",
                 "seasonalTeamId": "131914",
                 "seasonalKitId": "1080639488",
                 "selectedKitType": "0",
@@ -6122,12 +6122,12 @@
         "rank": 6,
         "clubId": "2649277",
         "clubName": "GZ222",
-        "skillRating": "1493",
-        "wins": "2071",
+        "skillRating": "1536",
+        "wins": "2073",
         "ties": "9",
         "losses": "2132",
-        "gamesPlayed": "4212",
-        "goals": "6213",
+        "gamesPlayed": "4214",
+        "goals": "6219",
         "goalsAgainst": "6396",
         "currentDivision": "4",
         "regionId": 4281153,
@@ -6707,13 +6707,13 @@
         "rank": 45,
         "clubId": "5932",
         "clubName": "SEA KING",
-        "skillRating": "1496",
-        "wins": "625",
+        "skillRating": "1487",
+        "wins": "626",
         "ties": "3",
-        "losses": "652",
-        "gamesPlayed": "1280",
-        "goals": "1879",
-        "goalsAgainst": "1961",
+        "losses": "653",
+        "gamesPlayed": "1282",
+        "goals": "1882",
+        "goalsAgainst": "1964",
         "currentDivision": "2",
         "regionId": 4281153,
         "crest": "99160109"
@@ -7247,13 +7247,13 @@
         "rank": 81,
         "clubId": "2949024",
         "clubName": "ssrqie",
-        "skillRating": "1436",
-        "wins": "411",
+        "skillRating": "1419",
+        "wins": "412",
         "ties": "1",
-        "losses": "416",
-        "gamesPlayed": "828",
-        "goals": "1233",
-        "goalsAgainst": "1248",
+        "losses": "418",
+        "gamesPlayed": "831",
+        "goals": "1236",
+        "goalsAgainst": "1254",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160716"
