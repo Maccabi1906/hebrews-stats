@@ -223,6 +223,12 @@ export function absenceChecks(data, body) {
     if (!AWAY_WORDS.test(text)) out.push(`${x['שם לפנייה'] || p.name} לא שיחק ${n} משחקים ברצף, והטקסט שלו לא אומר את זה. אמור שהוא חסר בתקופה האחרונה, מה הוא נותן כשהוא משחק ומה מחכה לו כשיחזור`);
     if (/בחמשת המשחקים האחרונים|במשחקים האחרונים|בתקופה האחרונה (?:עלית|ירדת|איבדת|כבשת)|לאחרונה (?:עלית|ירדת|איבדת|כבשת)/.test(text) && !/לפני (?:ש|ה)/.test(text)) out.push(`${x['שם לפנייה'] || p.name} לא משחק כרגע, ו"המשחקים האחרונים" שלו הם מלפני ההיעדרות. מחק את המגמה או אמור שזה היה לפני שהפסיק לשחק`);
   });
+  /* The plan says what we do without every regular (an occasional player's presence carries his match count, a regular's does not). */
+  if (Array.isArray(data?.withoutPlayers)) {
+    const covered = new Set(data.withoutPlayers.map((x) => x.name));
+    const left = (body?.['שחקנים'] || []).filter((x) => x[ABSENCE_KEY] && !('משחקים בסך הכל' in x[ABSENCE_KEY]) && ![x['שם'], x['שם לפנייה'], x['שם במשחק']].some((n) => covered.has(n)));
+    if (left.length) out.push(`ב"מה עושים כשמישהו חסר" אין התייחסות אל ${left.map((x) => `${x['שם לפנייה'] || x['שם']} (${x['שם']})`).join(', ')}. הוסף לכל אחד מי לוקח את התפקיד שלו ומה אנחנו משנים`);
+  }
   const all = JSON.stringify(data || '');
   if (BLAME.test(all)) out.push('אל תכתוב שעדיף בלי שחקן, ואל תרמוז שהוא לא מחויב. אמור מה עבד בתקופה הזאת, ואיך משלבים אותו כשהוא חוזר');
   if (NO_CAUSE.test(all)) out.push('היעדרות של שחקן היא לא סיבה מוכחת לתוצאה. כתוב "כשהוא לא שיחק", לא "בגלל שהוא לא שיחק"');

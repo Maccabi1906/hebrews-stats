@@ -30,7 +30,7 @@ import { REVIEW_SYSTEM, ReviewSchema, reviewPrompt, reviewNotes, praiseCheck, to
 import { dayOver } from './day-over.mjs';
 import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH_REPLY, PlanReplySchema, PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, PLAN_COACH_DECIDE, PlanSchema } from './game-plan.mjs';
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
-import { positionCompare, partnerships, lineupShapes, pairChecks, obviousChecks } from './position-compare.mjs';
+import { positionCompare, partnerships, lineupShapes, SHAPES_KEY, pairChecks, obviousChecks } from './position-compare.mjs';
 import { goalMenu, goalCheck, goalChecks, measureNow, weeklyMissions } from './period-goals.mjs';
 import { absenceChecks, buildAbsences, missingNow, withAbsences } from './absences.mjs';
 import { SUMMARY_MODEL, ANALYSIS_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames, onHold, FAIL_MAX, FAIL_WAIT_H } from './summary-core.mjs';
@@ -68,7 +68,7 @@ async function main() {
   const HB = loadModel();
   const matches = loadMatches(HB);
   /* Fair comparison within each position (weighted by matches played) and partnerships, for the profiles and the game plan. */
-  const fairCompare = (ms) => ({ 'השוואה בתוך העמדה (משוקלל לפי מספר המשחקים)': positionCompare(HB, ms), 'שיתופי פעולה (זוגות ששיחקו יחד)': partnerships(HB, ms, 3, callName, proName), 'הרכבים שחזרו (מי מהקבועים שיחק איפה, מ-3 משחקים)': lineupShapes(HB, ms, callName) });
+  const fairCompare = (ms) => ({ 'השוואה בתוך העמדה (משוקלל לפי מספר המשחקים)': positionCompare(HB, ms), 'שיתופי פעולה (זוגות ששיחקו יחד)': partnerships(HB, ms, 3, callName, proName), [SHAPES_KEY]: lineupShapes(HB, ms, callName) });
   const periodChecks = (data, menu) => {
     const out = [];
     if (/(?:ב|ל)?משחק(?:ים)? (?:הבא|הקרוב|הבאים)/.test(JSON.stringify(data))) out.push('זו הערכה של תקופה: אין "במשחק הבא" או "במשחק הקרוב". כתוב מגמה ויעד עד ההערכה הבאה');

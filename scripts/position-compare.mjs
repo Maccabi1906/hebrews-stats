@@ -198,24 +198,36 @@ export function partnerships(HB, matches, minGames = 3, call = (n) => n, pro = (
 }
 
 /** The lineups that came back: which regulars played where, and how those matches went against the same expectation. */
+export const TOGETHER_ALL = 'כל המשחקים שלהם יחד בעמדות האלה, גם כשעוד קבועים שיחקו';
+export const SHAPES_KEY = 'הרכבים שחזרו (מי מהקבועים שיחק איפה, מ-3 משחקים)';
 export function lineupShapes(HB, matches, call = (n) => n, minGames = 3) {
   const regular = new Set([...new Set(matches.flatMap((m) => m.ourPlayers.map((p) => p.name)))]
     .filter((n) => matches.filter((m) => lineOf(m, n)).length >= 5));
   const share = (ms) => (ms.length ? ms.filter((m) => m.result === 'W').length / ms.length : 0);
   const base = { hard: share(matches.filter(hardMatch)), normal: share(matches.filter((m) => !hardMatch(m))) };
-  const shapes = {};
+  const shapes = {}, who = {};
   for (const m of matches) {
-    const parts = m.ourPlayers.filter((p) => p.secondsPlayed > 0 && regular.has(p.name))
-      .map((p) => `${call(p.name)} ${ROLE_HE[HB.roleOf(p)]}`).sort();
+    const own = m.ourPlayers.filter((p) => p.secondsPlayed > 0 && regular.has(p.name));
+    const parts = own.map((p) => `${call(p.name)} ${ROLE_HE[HB.roleOf(p)]}`).sort();
     if (parts.length < 2) continue;
-    (shapes[parts.join(', ')] ||= []).push(m);
+    const key = parts.join(', ');
+    who[key] ||= own.map((p) => [p.name, HB.roleOf(p)]);
+    (shapes[key] ||= []).push(m);
   }
+  /* The same players in the same positions, whoever else played: the exact lineup alone read like their whole record together. */
+  const alsoWithOthers = (key) => {
+    const all = matches.filter((m) => who[key].every(([n, r]) => { const l = lineOf(m, n); return l && l.secondsPlayed > 0 && HB.roleOf(l) === r; }));
+    return { 'משחקים': all.length, 'ניצחונות': all.filter((m) => m.result === 'W').length };
+  };
   return Object.entries(shapes).filter(([, ms]) => ms.length >= minGames).sort((x, y) => y[1].length - x[1].length).map(([k, ms]) => {
     const wins = ms.filter((m) => m.result === 'W').length;
     const expected = ms.reduce((n, m) => n + (hardMatch(m) ? base.hard : base.normal), 0);
     const edge = (wins - expected) / ms.length;
     return {
       'הרכב (רק השחקנים הקבועים)': k,
+      'שמות בנתונים': who[k].map(([n]) => n),
+      [TOGETHER_ALL]: alsoWithOthers(k),
+      'שים לב': 'המספרים מכאן והלאה הם רק מהמשחקים שבהם שיחקו בדיוק השחקנים האלה מהקבועים',
       'משחקים': ms.length, 'ניצחונות': wins, 'הפסדים': ms.filter((m) => m.result === 'L').length,
       'משחקים קשים': ms.filter(hardMatch).length, 'ניצחונות צפויים': round1(expected),
       'הערכה': ms.length < PAIR_FIRST ? 'ניסיון' : edge >= PAIR_EDGE ? 'עובד' : edge <= -PAIR_EDGE ? 'חלש' : 'כמו הרגיל',
@@ -259,6 +271,7 @@ export const PAIRS_JUDGE = `מי משחק טוב ליד מי, איך שופטי�
 - כל צמד נשפט לפי שילוב העמדות ששניהם שיחקו בו ("לפי שילוב העמדות"), ולא לפי כל המשחקים יחד. "נועם חלוץ ושלומי קשר" ו"נועם ושלומי שני חלוצים" הם שני דברים שונים, ולכל אחד ההערכה שלו. כל משפט על צמד אומר על איזה שילוב הוא מדבר, בשמות ובעמדות. לא כותבים "באותה עמדה" בלי לומר איזו.
 - ההערכה ("עובד", "כמו הרגיל אצלנו", "חלש", "ניסיון") חושבה בקוד: מספר הניצחונות מול מה שאנחנו מקבלים בדרך כלל ממשחקים קשים ורגילים כמו אלה (יריבה חזקה או חסרים שניים). הולכים לפי ההערכה ולא לפי תחושה מהמאזן. לא קוראים לצמד "עובד" כשההערכה "כמו הרגיל", ולא לצמד "חלש" כשרוב המשחקים שלו היו קשים וההערכה "כמו הרגיל".
 - מה כל שדה אומר: "משחקים קשים" הם מול יריבה חזקה מאיתנו או כשחסרו לנו שניים ומעלה. "ניצחונות צפויים" הם כמה ניצחונות אנחנו מקבלים בדרך כלל ממשחקים קשים ורגילים כאלה. "משחקים חזקים וחלשים" נספרים לפי קווי הדירוג של היום (משחק חזק מ-${RATING_LINES.high}, חלש מתחת ל-${RATING_LINES.low}). "רק אנחנו רואים" הוא החלק בדירוג שבא מהנתונים שרק אנחנו סופרים (איבודים, חטיפות, כדורי עומק, מסירות לא נכונות, חוזק היריבה), עם הסיבות שחזרו כשהוא העלה וכשהוא הוריד: בסיס לאבחנה, לא כותבים אותו כמספר. "איבודים כחלוץ בהקשר" סופר את ההערכה של כל משחק (בטוב, סביר, גבוה גם בהתחשב במשחק), מול החברים ואופי המשחק, כמו בכלל האיבודים של חלוץ.
+- שלושה שחקנים יחד: ב"הרכבים שחזרו" יש שני מאזנים. כשכותבים כמה ניצחו "יחד", כותבים את "כל המשחקים שלהם יחד בעמדות האלה". המאזן של ההרכב המדויק נכתב רק עם המילים "כשרק שלושתם שיחקו".
 - "עוד לא ראינו" או "לא שיחקו ככה" רק כשבשילוב הזה יש פחות מחמישה משחקים (הערכה "ניסיון"). כשיש חמישה ומעלה, אומרים מה ראינו.
 - שילוב עם הערכה "חלש" מחמישה משחקים ומעלה לא מומלץ בלי סיבה מהנתונים, ואומרים מה צריך לראות כדי לנסות אותו שוב. שילוב "עובד" הוא בסיס להרכב, אלא אם יש סיבה מהנתונים שלא.
 - מה קורה לכל אחד: "כשהם יחד בשילוב הזה" מול "באותה עמדה בלי השני" (דירוג, שערים ובישולים, כדורי עומק ואיבודים ל-90 דקות). משווים רק בתוך אותה עמדה. שחקן שכובש פחות כשהוא חלוץ ליד חלוץ אחר זה נתון על השילוב, לא ירידה שלו.
@@ -277,6 +290,22 @@ const PAIR_JARGON = ['הצמד הזה', 'בכללה', 'מדגם', 'בזהירו�
 
 /** Pair lines (plan partnerships, profile identity.pairs) that break PAIRS_PLAIN or PAIRS_JUDGE, as rewrite reasons.
     With the payload, the numbers in a line are held to the pair's own combinations. */
+/** Three players: their numbers are every match they shared in those positions, or the exact lineup when the line says only they played. */
+function trioChecks(players, lines, pairs, shapes, claims) {
+  const idOf = (n) => { for (const p of pairs) for (const i of [0, 1]) if ([p['זוג'][i], p['שמות לפנייה']?.[i], p['שמות במשחק']?.[i]].includes(n)) return p['זוג'][i]; return n; };
+  const ids = players.map(idOf);
+  const rows = shapes.filter((r) => (r['שמות בנתונים'] || []).length === ids.length && ids.every((n) => r['שמות בנתונים'].includes(n)));
+  const as = (r) => `${r['ניצחונות']}/${r['משחקים']}`;
+  const whole = new Set(rows.map((r) => as(r[TOGETHER_ALL]))), exact = new Set(rows.map(as));
+  const bad = [];
+  lines.forEach((t) => claims(t).forEach((c) => {
+    if (whole.has(c) || (exact.has(c) && /רק (?:שלושת|השלושה|הם)/.test(t))) return;
+    const right = rows.map((r) => `${r['הרכב (רק השחקנים הקבועים)']}: ${r[TOGETHER_ALL]['ניצחונות']} ניצחונות ב-${r[TOGETHER_ALL]['משחקים']} משחקים`).join('; ');
+    bad.push(`ב"מי משחק טוב ליד מי" על ${players.join(', ')} כתבת ${c.replace('/', ' מתוך ')}, וזה לא המאזן של כל המשחקים שלהם יחד. ${right ? `כתוב את המספר המלא (${right})` : 'אין לשלישייה הזאת מאזן בנתונים, כתוב על צמד מהנתונים'}`);
+  }));
+  return bad;
+}
+
 export function pairChecks(data, body) {
   const planPairs = ((data && data.partnerships) || []).map((x) => ({ players: x.players || [], lines: [x.seen, x.use].filter((t) => typeof t === 'string') }));
   const lines = [
@@ -300,6 +329,7 @@ export function pairChecks(data, body) {
     const claims = (t) => [...t.matchAll(/(\d+)\s*(?:ניצחונות|ניצחון|הפסדים|הפסד|משחקים)?\s*(?:ב-?|מתוך)\s*(\d+)/g)].map((m) => `${m[1]}/${m[2]}`);
     const findPair = (players) => all.find((p) => players.length >= 2 && players.every((n) => [...p['זוג'], ...(p['שמות לפנייה'] || []), ...(p['שמות במשחק'] || [])].includes(n)));
     planPairs.forEach(({ players, lines: ls }) => {
+      if (players.length >= 3) { trioChecks(players, ls, all, body[SHAPES_KEY] || [], claims).forEach((b) => bad.push(b)); return; }
       const pair = findPair(players);
       if (!pair) { if (players.length === 2) bad.push(`ב"מי משחק טוב ליד מי" יש צמד שלא מופיע ב"שיתופי פעולה" (${players.join(' ו')}). בחר צמד מהנתונים`); return; }
       const mine = known([pair]);
