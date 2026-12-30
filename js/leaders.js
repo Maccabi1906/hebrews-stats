@@ -108,7 +108,7 @@
     return { cards: cards.filter(Boolean), minGames };
   }
 
-  /* Our own performance index over the stored matches, weighted the same way as the week's standout. */
+  /* Our own performance index over the stored matches, pulled toward the average by a fixed number of matches. */
   function recentIndexCard(squad, matches) {
     const rows = window.HB.playerPeriod(matches || []);
     if (!rows.length) return null;

@@ -47,6 +47,10 @@
   const DAY_MIN_MATCHES = 6;       /* a day has a standout only with more than 5 matches */
   const DAY_MIN_SHARE = 0.5;       /* and only for a player who played at least half of them (owner, 2026-12-13) */
   const WEEK_PRIOR_GAMES = 5;      /* week: every player starts with 5 "team-average" matches, so few games can't win on luck */
+  /* From this week on (owner, 2026-12-30: T. GARZEN won a 52-match week with 15 matches) the pull grows with how much the others played:
+     a player starts with as many "team-average" matches as the other players' average, never fewer than WEEK_PRIOR_GAMES.
+     Weeks before it keep the fixed 5, so standouts already declared stay. */
+  const WEEK_RELATIVE_FROM = '2026-12-27';
 
   /* The 1-10 rating readers see: 0 points or less is a 1, 22 points or more is a 10, and it is a straight line in between.
    22 is a very good match, so an average player lands around 6.5 and a very good week around 7.5. */
@@ -473,8 +477,9 @@
    * The standout of a set of matches, by rule:
    *   day   - only when the day had more than 5 matches, among players who played at least half of them, ranked by the same
    *           weighted index as the week (toward the day's team average);
-   *   week  - every match of the week, ranked by a weighted index: (sum of match indexes + 5 x team average)
-   *           / (matches played + 5), so a player with few matches is pulled toward the team average;
+   *   week  - every match of the week, ranked by a weighted index: (sum of match indexes + prior x team average)
+   *           / (matches played + prior), so a player with few matches is pulled toward the team average. The prior is the average
+   *           number of matches the other players played, at least 5 (weeks before WEEK_RELATIVE_FROM: always 5);
    *   block - at least half the matches.
    * winner is null when nobody qualifies; reason says why.
    */
@@ -485,10 +490,13 @@
     if (rule === 'week') {
       const games = base.reduce((s, r) => s + r.games, 0);
       const teamAvg = games ? base.reduce((s, r) => s + r.index * r.games, 0) / games : 0;
-      const rows = base.map((r) => ({
-        ...r, weighted: round1((r.index * r.games + WEEK_PRIOR_GAMES * teamAvg) / (r.games + WEEK_PRIOR_GAMES)),
-      })).sort((a, b) => b.weighted - a.weighted || b.games - a.games);
-      return { winner: rows[0] || null, rows, matches: n, rule, teamAvg: round1(teamAvg), priorGames: WEEK_PRIOR_GAMES };
+      const relative = weekStart(matches[0].day || gamingDay(matches[0].timestamp)) >= WEEK_RELATIVE_FROM;
+      const priorOf = (r) => (relative && base.length > 1 ? Math.max(WEEK_PRIOR_GAMES, (games - r.games) / (base.length - 1)) : WEEK_PRIOR_GAMES);
+      const rows = base.map((r) => {
+        const prior = priorOf(r);
+        return { ...r, priorGames: round1(prior), weighted: round1((r.index * r.games + prior * teamAvg) / (r.games + prior)) };
+      }).sort((a, b) => b.weighted - a.weighted || b.games - a.games);
+      return { winner: rows[0] || null, rows, matches: n, rule, teamAvg: round1(teamAvg), relative };
     }
     if (rule === 'day') {
       if (n < DAY_MIN_MATCHES) return { winner: null, reason: 'few-matches', rows: base, matches: n, rule, minMatches: DAY_MIN_MATCHES };
