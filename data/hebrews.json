@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-30T00:17:36Z",
+  "fetchedAt": "2026-12-30T00:29:34Z",
   "sync": {
-    "checkedAt": "2026-12-30T00:17:36Z",
+    "checkedAt": "2026-12-30T00:29:34Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,7 +489,7 @@
         "matchId": "293316381710248",
         "timestamp": 1798588298,
         "timeAgo": {
-          "number": 25,
+          "number": 37,
           "unit": "minutes"
         },
         "clubs": {
@@ -1050,7 +1050,7 @@
         "matchId": "293258448460239",
         "timestamp": 1798587125,
         "timeAgo": {
-          "number": 45,
+          "number": 57,
           "unit": "minutes"
         },
         "clubs": {
@@ -1529,8 +1529,8 @@
         "matchId": "293076756900300",
         "timestamp": 1798586287,
         "timeAgo": {
-          "number": 59,
-          "unit": "minutes"
+          "number": 1,
+          "unit": "hours"
         },
         "clubs": {
           "482660": {
@@ -3048,7 +3048,7 @@
         "matchId": "293168130310065",
         "timestamp": 1798582774,
         "timeAgo": {
-          "number": 1,
+          "number": 2,
           "unit": "hours"
         },
         "clubs": {
@@ -4690,7 +4690,7 @@
         "matchId": "292632717410227",
         "timestamp": 1798579735,
         "timeAgo": {
-          "number": 2,
+          "number": 3,
           "unit": "hours"
         },
         "clubs": {
@@ -6081,13 +6081,13 @@
         "rank": 6,
         "clubId": "2649277",
         "clubName": "GZ222",
-        "skillRating": "1458",
-        "wins": "2081",
+        "skillRating": "1482",
+        "wins": "2084",
         "ties": "9",
-        "losses": "2139",
-        "gamesPlayed": "4229",
-        "goals": "6243",
-        "goalsAgainst": "6417",
+        "losses": "2141",
+        "gamesPlayed": "4234",
+        "goals": "6252",
+        "goalsAgainst": "6423",
         "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160503"
@@ -6636,14 +6636,14 @@
         "rank": 43,
         "clubId": "5932",
         "clubName": "SEA KING",
-        "skillRating": "1431",
-        "wins": "635",
+        "skillRating": "1439",
+        "wins": "637",
         "ties": "3",
-        "losses": "661",
-        "gamesPlayed": "1299",
-        "goals": "1909",
-        "goalsAgainst": "1988",
-        "currentDivision": "3",
+        "losses": "662",
+        "gamesPlayed": "1302",
+        "goals": "1915",
+        "goalsAgainst": "1991",
+        "currentDivision": "4",
         "regionId": 4281153,
         "crest": "99160109"
       },
@@ -7176,13 +7176,13 @@
         "rank": 79,
         "clubId": "2949024",
         "clubName": "ssrqie",
-        "skillRating": "1559",
-        "wins": "424",
+        "skillRating": "1534",
+        "wins": "425",
         "ties": "1",
-        "losses": "424",
-        "gamesPlayed": "849",
-        "goals": "1272",
-        "goalsAgainst": "1272",
+        "losses": "425",
+        "gamesPlayed": "851",
+        "goals": "1275",
+        "goalsAgainst": "1275",
         "currentDivision": "3",
         "regionId": 4281153,
         "crest": "99160716"
@@ -7553,12 +7553,12 @@
         "rank": 4,
         "clubId": "24984",
         "clubName": "Venari City",
-        "skillRating": "2723",
-        "wins": "291",
+        "skillRating": "2726",
+        "wins": "292",
         "ties": "22",
         "losses": "14",
-        "gamesPlayed": "327",
-        "goals": "1164",
+        "gamesPlayed": "328",
+        "goals": "1169",
         "goalsAgainst": "157",
         "currentDivision": "1",
         "regionId": 4344147,
@@ -7778,13 +7778,13 @@
         "rank": 19,
         "clubId": "370168",
         "clubName": "Wingus FC",
-        "skillRating": "2591",
-        "wins": "172",
+        "skillRating": "2595",
+        "wins": "173",
         "ties": "7",
         "losses": "7",
-        "gamesPlayed": "186",
-        "goals": "720",
-        "goalsAgainst": "89",
+        "gamesPlayed": "187",
+        "goals": "724",
+        "goalsAgainst": "90",
         "currentDivision": "2",
         "regionId": 1112101682,
         "crest": "99160515"
