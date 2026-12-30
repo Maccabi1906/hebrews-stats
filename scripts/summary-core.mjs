@@ -12,9 +12,11 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { root } from './load-model.mjs';
 
 export const MODELS = { sonnet: 'claude-sonnet-5-5', haiku: 'claude-haiku-5-5' };
-/* Which model writes the summaries: Haiku for everything, to save cost, until the project owner says otherwise.
-   Switch back by changing this one line. */
+/* Which model writes what. SUMMARY_MODEL: the match summaries, the standouts, the staff meeting, the assistant coach and the
+   plan's internal discussion. ANALYSIS_MODEL (owner, 2026-12-30): what the coach says about the team and the players over time,
+   the profile ("דברי המאמן" with the team identity), the decided game plan and the day summary. Each is one line to change. */
 export const SUMMARY_MODEL = MODELS.haiku;
+export const ANALYSIS_MODEL = MODELS.sonnet;
 /* The weekly cap counts tokens at what they cost relative to Sonnet, so cheap Haiku tokens use little of it. */
 const COST_WEIGHT = { [MODELS.sonnet]: 1, [MODELS.haiku]: 0.05 };
 export const WEEKLY_TOKEN_CAP = Number(process.env.WEEKLY_TOKEN_CAP) || 570000;
@@ -46,7 +48,7 @@ function callSubscription({ model, effort, system, schema, prompt }) {
   const run = spawnSync('claude', [
     '-p', '--model', model, '--effort', effort, '--output-format', 'json', '--tools', '', '--no-session-persistence',
     '--system-prompt', system, '--json-schema', JSON.stringify(plain),
-  ], { input: prompt, cwd: cliDir(), env: subscriptionEnv(), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: 8 * 60 * 1000 });
+  ], { input: prompt, cwd: cliDir(), env: subscriptionEnv(), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: 15 * 60 * 1000 });
   if (run.error) throw new Error(`Could not run the claude CLI: ${run.error.message}`);
   let out;
   try {

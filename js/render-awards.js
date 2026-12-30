@@ -282,7 +282,8 @@
         <div class="ixc-two">${pts('החוזקות שלנו', id.strengths, 'aw-plus')}${pts('חולשות שחוזרות', id.weaknesses, 'aw-minus')}</div>
         <div class="cp-build">${line('כך נראים הניצחונות שלנו', id.winsLookLike)}${line('כך נראים ההפסדים שלנו', id.lossesLookLike)}</div>
         ${line('ההמלצה שלי לקבוצה', id.advice) ? `<div class="cp-build">${line('ההמלצה שלי לקבוצה', id.advice)}</div>` : ''}
-        <div class="cp-build">${line('תלות בשחקנים', id.dependency)}${line('יציבות', id.stability)}</div>`
+        <div class="cp-build">${line('תלות בשחקנים', id.dependency)}${line('יציבות', id.stability)}</div>
+        ${id.leaders || id.absences ? `<div class="cp-build">${line('מי פורח ומי לוקח אחריות', id.leaders)}${line('כשמישהו חסר', id.absences)}</div>` : ''}`
       : pts('המסקנות שלי', pr.conclusions, 'cp-conc');
     const period = pr.period ? `<div class="cp-pts cp-conc pg-period"><h5>מה אני רוצה לראות עד ההערכה הבאה (אחרי ${nextAt} משחקים)</h5><p>${esc(pr.period.trend || '')}</p>${goalList(pr.period.teamGoals)}</div>` : '';
     root.innerHTML = `${window.HB.coachByline()}
@@ -309,6 +310,7 @@
         <div><h5>ניהול ההגנה</h5><p>${esc(pl.defense || '')}</p></div>
       </div>
       ${pairs ? `<div class="cp-pts pl-pairs"><h5>מי משחק טוב ליד מי</h5><ul>${pairs}</ul></div>` : ''}
+      ${pl.withoutPlayers?.length ? `<div class="cp-pts pl-pairs"><h5>מה עושים כשמישהו חסר</h5><ul>${pl.withoutPlayers.map((x) => `<li><b>${playerBtn(squad, x.name)}:</b> ${esc(x.plan)}</li>`).join('')}</ul></div>` : ''}
       ${pl.explanation ? `<details class="cs-rank"><summary>למה החלטנו כך</summary><p>${esc(pl.explanation)}</p><p class="aw-small">${esc(pl.sample || '')}</p></details>` : ''}
       <p class="aw-small">${window.HB.staffNote(pl.model, 'מתוך כל המשחקים השמורים')}</p>`;
   }

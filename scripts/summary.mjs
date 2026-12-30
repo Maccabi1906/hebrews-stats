@@ -1,5 +1,5 @@
 /*
- * Writes Hebrew summaries with SUMMARY_MODEL (summary-core.mjs, Haiku for now) from our own performance index:
+ * Writes Hebrew summaries with SUMMARY_MODEL (matches, standouts, staff) and ANALYSIS_MODEL (day, profile, plan; summary-core.mjs) from our own performance index:
  *   - one per finished block of 10 matches (matches 1-10, 11-20, ...): per player, conclusion, stats, strengths, critique, focus;
  *   - one per match, from the 5 newest matches when this started and every match after them: why the result, per-player critique;
  *   - the day and week standouts' write-ups;
@@ -32,10 +32,12 @@ import { planDue, planSheet, PLAN_ASSISTANT_OPEN, PlanProposalSchema, PLAN_COACH
 import { autoFix, learn, lessonsBlock } from './coach-lessons.mjs';
 import { positionCompare, partnerships, lineupShapes, pairChecks, obviousChecks } from './position-compare.mjs';
 import { goalMenu, goalCheck, goalChecks, measureNow, weeklyMissions } from './period-goals.mjs';
-import { SUMMARY_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames, onHold, FAIL_MAX, FAIL_WAIT_H } from './summary-core.mjs';
+import { absenceChecks, buildAbsences, missingNow, withAbsences } from './absences.mjs';
+import { SUMMARY_MODEL, ANALYSIS_MODEL, WEEKLY_TOKEN_CAP, REPORT_RESERVE, pickClient, callClaude, readStore, writeStore, addUsage, weekKey, withDisplayNames, onHold, FAIL_MAX, FAIL_WAIT_H } from './summary-core.mjs';
 
 const MODEL = SUMMARY_MODEL;
 const EFFORT = 'high'; /* more thinking before writing: better Hebrew and fewer slips, at a few more Haiku tokens */
+const ANALYSIS_EFFORT = 'medium'; /* Sonnet costs 20 times a Haiku token, so it thinks at medium */
 const MAX_BLOCKS_PER_RUN = 3;
 const MAX_MATCHES_PER_RUN = 12;
 const FIRST_MATCHES = 5; /* on the first run, summarize the 5 newest matches; after that every newer one */
@@ -113,7 +115,7 @@ async function main() {
   /* review: the assistant coach reads the draft before it is published. At the owner's request only for the bigger picture
      (the all-matches profiles and the 10-match blocks) and, since 2026-12-15, the day summary (owner: Avi and Yoav analyse the
      whole day together). Not for a single match. */
-  async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT, period = null, day = false } = {}) {
+  async function ask(system, schema, prompt, body = null, { review = false, effort = EFFORT, period = null, day = false, model = MODEL } = {}) {
     if (!client) {
       console.log(prompt + phraseBlock() + feedbackBlock());
       return null;
@@ -126,10 +128,10 @@ async function main() {
     for (let attempt = 1; ; attempt++) {
       const t0 = Date.now();
       /* The first draft thinks at full effort; a retry only fixes what was rejected, so it thinks less. */
-      const r = await callClaude(client, { model: MODEL, effort: attempt === 1 ? effort : 'low', system, schema, prompt: prompt + phrases + note });
+      const r = await callClaude(client, { model, effort: attempt === 1 ? effort : 'low', system, schema, prompt: prompt + phrases + note });
       const usage = r.usage;
       const data = autoFix(r.data);
-      store = addUsage(store, week, usage, MODEL);
+      store = addUsage(store, week, usage, model);
       const secs = Math.round((Date.now() - t0) / 1000);
       const tok = (usage?.input_tokens || 0) + (usage?.output_tokens || 0) + (usage?.cache_read_input_tokens || 0) + (usage?.cache_creation_input_tokens || 0);
       const bad = [...ratioClaims(data), ...hebrewTells(data), ...styleChecks(data, opponentNames), ...pairChecks(data, body), ...obviousChecks(data), ...feedbackChecks(data)];
@@ -143,6 +145,7 @@ async function main() {
         reviewChecks(data, body).forEach((u) => bad.push(u));
         praiseCheck(data, body).forEach((u) => bad.push(u));
         toneChecks(data, body).forEach((u) => bad.push(u));
+        absenceChecks(data, body).forEach((u) => bad.push(u));
         const wrong = misattributedNumbers(data, body);
         wrong.forEach((w) => bad.push(`אצל ${w.name} כתבת ${w.numbers.join(', ')}, מספרים שמופיעים רק בנתונים של שחקן אחר. השתמש רק במספרים מהנתונים של השחקן עצמו (כולל הממוצע והגבוה ביותר של שאר השחקנים שבמספרים החריגים שלו), או ציין בשם את השחקן האחר`));
       }
@@ -157,15 +160,15 @@ async function main() {
           bad.push(...notes);
         } catch (error) { console.log(`::warning::Assistant coach review skipped: ${error.message}`); }
       }
-      console.log(`  call ${attempt}: ${secs}s, ${tok} tokens (in ${usage?.input_tokens || 0}, cache write ${usage?.cache_creation_input_tokens || 0}, cache read ${usage?.cache_read_input_tokens || 0}, out ${usage?.output_tokens || 0}), system ${(system.length / 1000).toFixed(0)}k chars, prompt ${(prompt.length / 1000).toFixed(0)}k chars${bad.length ? `, rejected: ${bad.map((b) => b.slice(0, 80)).join(' | ')}` : ''}`);
+      console.log(`  call ${attempt} (${model}): ${secs}s, ${tok} tokens (in ${usage?.input_tokens || 0}, cache write ${usage?.cache_creation_input_tokens || 0}, cache read ${usage?.cache_read_input_tokens || 0}, out ${usage?.output_tokens || 0}), system ${(system.length / 1000).toFixed(0)}k chars, prompt ${(prompt.length / 1000).toFixed(0)}k chars${bad.length ? `, rejected: ${bad.map((b) => b.slice(0, 80)).join(' | ')}` : ''}`);
       /* A second try with the problem named; after that the text is kept (and the warning shows in the log). */
       rejected.push(...bad);
       if (!bad.length || attempt >= 3) {
         if (rejected.length) store.lessons = learn(store.lessons, rejected);
         if (bad.length) console.log(`::warning::Unverified wording kept after ${attempt} tries: ${bad.join(' | ')}`);
-        return { ...data, model: MODEL, generatedAt: new Date().toISOString() };
+        return { ...data, model, generatedAt: new Date().toISOString() };
       }
-      note = `\n\nזו הטיוטה שכתבת:\n${JSON.stringify(data)}\n\nהיא נפסלה בגלל: ${bad.map((b) => `"${b}"`).join(', ')}. אל תכתוב סיכום חדש: תקן רק את המשפטים שנפסלו, והשאר את כל השאר כמו שהוא. אסור לכתוב "פי", אסור לכתוב מספר שלא מופיע בנתונים, ואסור לטעון דבר שאין עליו נתון. החזר את כל ה-JSON המתוקן.`;
+      note = `\n\nזו הטיוטה שכתבת:\n${JSON.stringify(data)}\n\nהיא נפסלה בגלל: ${bad.map((b) => `"${b}"`).join(', ')}. אל תכתוב סיכום חדש: תקן רק את המשפטים שנפסלו, והשאר את כל השאר כמו שהוא. הערה של עוזר המאמן שלא מתאימה לנתונים: השאר את המשפט שלך. אסור לכתוב "פי", אסור לכתוב מספר שלא מופיע בנתונים, ואסור לטעון דבר שאין עליו נתון. החזר את כל ה-JSON המתוקן.`;
     }
   }
 
@@ -276,6 +279,8 @@ async function main() {
     if (held(`Match ${m.id}`)) continue;
     const teamBefore = buildTeamMemory(HB, matches, m.timestamp);
     const body = matchPayload(m, HB.performanceIndex, (name) => posByName[name], buildMemory(HB, matches, store, m.timestamp, Object.fromEntries(m.ourPlayers.map((p) => [p.name, HB.roleOf(p)]))), teamBefore && { memory: teamShown(teamBefore), context: matchInContext(HB, m, teamBefore) }, lossContext(HB, matches).byMatch[m.id] || {});
+    const missing = missingNow(HB, matches, [m], callName);
+    if (missing) body['מי חסר במשחק הזה'] = missing;
     try {
       /* Medium thinking for a single match and a day (owner's choice, for speed); the bigger summaries keep EFFORT. */
       const result = await ask(MATCH_SYSTEM, MatchSchema, `נתוני המשחק:\n${JSON.stringify(body)}`, body, { effort: 'medium' });
@@ -306,10 +311,10 @@ async function main() {
     const menu = goalMenu(HB, matches, PROFILE_EVERY);
     const check = goalCheck(HB, matches, prevProfile);
     const missions = weeklyMissions(HB, matches, prevProfile);
-    const body = { ...profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), ...fairCompare(matches),
+    const body = { ...withAbsences(profilesPayload(period, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), buildAbsences(HB, matches, Infinity, callName)), ...fairCompare(matches),
       [`יעדים אפשריים להערכה הבאה (אחרי עוד ${PROFILE_EVERY} משחקים)`]: menu, ...(check ? { 'היעדים מההערכה הקודמת': check } : {}), ...(missions ? { 'המשימות השבועיות (צעד שבועי אל כל יעד, מאז ההערכה הקודמת)': missions } : {}) };
     try {
-      const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body, { review: true, period: menu });
+      const result = await ask(PROFILES_SYSTEM, ProfilesSchema, `נתוני כל המשחקים:\n${JSON.stringify(body)}`, body, { review: true, period: menu, model: ANALYSIS_MODEL, effort: ANALYSIS_EFFORT });
       if (result) {
         /* Each target keeps where it started, so the next assessment can say how far it moved. */
         (result.players || []).forEach((p) => (p.goals || []).forEach((g) => { g.from = measureNow(menu, p.name, g.measure, g.role); }));
@@ -335,13 +340,13 @@ async function main() {
   if (planTodo && !late() && !held('Game plan')) {
     const team = buildTeamMemory(HB, matches);
     const rows = HB.playerPeriod(matches);
-    const base = { ...profilesPayload({ matches: matches.length, rows, winner: null }, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), ...fairCompare(matches) };
+    const base = { ...withAbsences(profilesPayload({ matches: matches.length, rows, winner: null }, buildMemory(HB, matches, store), team && { memory: teamShown(team), learned: learnedFindings() }), buildAbsences(HB, matches, Infinity, callName)), ...fairCompare(matches) };
     const sheet = `נתוני כל ${matches.length} המשחקים:\n${JSON.stringify(planSheet(base, store))}`;
     try {
       const proposal = await ask(PLAN_ASSISTANT_OPEN, PlanProposalSchema, sheet);
       const reply = proposal && await ask(PLAN_COACH_REPLY(PERSONA), PlanReplySchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}`);
       const rebuttal = reply && await ask(PLAN_ASSISTANT_REBUT, PlanRebuttalSchema, `${sheet}\n\nההצעה שלך:\n${JSON.stringify(proposal)}\n\nהתשובה של המאמן:\n${JSON.stringify(reply)}`);
-      const result = rebuttal && await ask(PLAN_COACH_DECIDE(PERSONA), PlanSchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}\n\nהתשובה שלך:\n${JSON.stringify(reply)}\n\nהתשובה של העוזר:\n${JSON.stringify(rebuttal)}`, base, { period: true });
+      const result = rebuttal && await ask(PLAN_COACH_DECIDE(PERSONA), PlanSchema, `${sheet}\n\nההצעה של עוזר המאמן:\n${JSON.stringify(proposal)}\n\nהתשובה שלך:\n${JSON.stringify(reply)}\n\nהתשובה של העוזר:\n${JSON.stringify(rebuttal)}`, base, { period: true, model: ANALYSIS_MODEL, effort: ANALYSIS_EFFORT });
       if (result) store.plans = { ...(store.plans || {}), [planTodo.version]: { ...result, version: planTodo.version, matches: planTodo.matches ?? matches.length, discussion: { proposal, reply, rebuttal } } };
       ok('Game plan'); console.log(`Game plan v${planTodo.version} after ${matches.length} matches done`); save();
     } catch (error) { fail('Game plan', error); }
@@ -359,8 +364,10 @@ async function main() {
     const dayTeam = buildTeamMemory(HB, matches, games[0].timestamp);
     const label = `יום המשחקים ${d.key}`;
     const body = dayPayload(d, label, buildMemory(HB, matches, store, games[0].timestamp, rolesOfDay), dayTeam && { memory: teamShown(dayTeam), learned: learnedFindings() }, games, lossContext(HB, matches).byMatch);
+    const missing = missingNow(HB, matches, games, callName);
+    if (missing) body['מי חסר ביום הזה'] = missing;
     try {
-      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { review: true, effort: 'medium', day: true });
+      const result = await ask(DAY_SYSTEM, DaySchema, `נתוני ${label}:\n${JSON.stringify(body)}`, body, { review: true, effort: ANALYSIS_EFFORT, day: true, model: ANALYSIS_MODEL });
       if (result) store.days = { ...(store.days || {}), [d.key]: { ...result, key: d.key, matches: games.length } };
       ok(`Day ${d.key}`); console.log(`Day ${d.key} (${games.length} matches) done`); save();
     } catch (error) { fail(`Day ${d.key}`, error); }

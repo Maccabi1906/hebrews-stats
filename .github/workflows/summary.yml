@@ -1,4 +1,4 @@
-# The coach's summaries, written with SUMMARY_MODEL (scripts/summary-core.mjs, Haiku for now): every new match,
+# The coach's summaries, written with the models set in scripts/summary-core.mjs (SUMMARY_MODEL, ANALYSIS_MODEL): every new match,
 # the day and week standouts, the day summary once a gaming day is over, the player profiles every 15 matches and
 # every finished block of 10 matches. Then the site is republished. update.yml (every 10 minutes) starts this job when
 # something new is in; the daily run at 04:30 UTC is only a fallback.
