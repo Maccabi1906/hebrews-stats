@@ -14,6 +14,7 @@ export const SQUAD_KEY = 'מי משחק, מי חסר ומי לוקח אחריו�
 const REGULAR_GAMES = 10;     /* a regular: at least this many matches */
 const REGULAR_SHARE = 0.25;   /* and this share of the matches since his first one */
 const LONG_RUN = 8;           /* this many matches missed in a row is an absence: less than that is part of one evening */
+const OCCASIONAL_GAMES = 3;   /* a player with fewer matches than a regular still gets a text in the profile and the plan: he is told apart when he is away */
 const RECENT = 15;            /* "now": the latest matches, the length of a profile period */
 const SIDE_MIN = 10;          /* matches on each side before the team with and without a player is judged */
 const PEER_MIN = 5;           /* matches on each side, in the same role, before a teammate is said to rise or drop */
@@ -119,6 +120,16 @@ export function buildAbsences(HB, allMatches, before = Infinity, call = (n) => n
     players[name] = { presence, effect, awayNow, back, inRecent };
   });
 
+  /* A player who is not a regular (few matches) and has not played for a long stretch: only his presence, no with-and-without. */
+  const occasional = names.filter((n) => !regulars.includes(n) && linesOf(n, known).length >= OCCASIONAL_GAMES);
+  occasional.forEach((name) => {
+    const last = known.findLastIndex((m) => lineOf(m, name)), missed = known.length - 1 - last;
+    if (missed < LONG_RUN) return;
+    byName[name] = { 'מצב': 'לא משחק כרגע', 'משחקים בסך הכל': linesOf(name, known).length, 'משחקים ברצף שהוא לא שיחק': missed, 'המשחק האחרון שלו': dateOf(known[last]),
+      'שים לב': '"לאחרונה" ו"המשחקים האחרונים" בנתונים שלו הם מלפני ההיעדרות, לא ממה שקורה עכשיו' };
+    players[name] = { presence: byName[name], effect: null, awayNow: true, back: false, inRecent: linesOf(name, recentMs).length };
+  });
+
   /* Now: who is on the rise, who leads each area, and whether that lead changed hands. */
   const active = names.filter((n) => linesOf(n, recentMs).length >= PEER_MIN);
   const earlierMs = known.slice(0, -RECENT);
@@ -140,7 +151,7 @@ export function buildAbsences(HB, allMatches, before = Infinity, call = (n) => n
   const squad = {
     [`${RECENT} המשחקים האחרונים מול כל מה שלפניהם`]: form,
     [`מי מוביל כל תחום ב-${RECENT} המשחקים האחרונים (בממוצע למשחק, מ-${PEER_MIN} משחקים)`]: leads,
-    'לא משחקים כרגע': regulars.filter((n) => players[n].awayNow).map(call),
+    'לא משחקים כרגע': [...regulars, ...occasional].filter((n) => players[n]?.awayNow).map((n) => ({ 'שחקן': call(n), 'משחקים ברצף שהוא לא שיחק': byName[n]['משחקים ברצף שהוא לא שיחק'], ...(regulars.includes(n) ? {} : { 'שים לב': 'מעט משחקים, לא שחקן קבוע' }) })),
     'חזרו אחרי היעדרות': regulars.filter((n) => players[n].back).map(call),
     'הקבוצה עם כל שחקן קבוע ובלעדיו': Object.fromEntries(regulars.filter((n) => players[n].effect).map((n) => [call(n), players[n].effect])),
   };
@@ -186,6 +197,7 @@ export function withAbsences(body, a) {
 /* The rules, shared by the coach, the assistant coach and the game plan. */
 export const ABSENCES = `נוכחות, היעדרות ומי לוקח אחריות (כלל של בעל הפרויקט). הקבוצה משתנה לפי מי שמשחק, ומאמן יודע את זה. בנתונים יש "${SQUAD_KEY}", ובסיכום משחק או יום "מי חסר". הכל חושב בקוד:
 - קודם בודקים מי באמת משחק עכשיו. שחקן שהמצב שלו "לא משחק כרגע": אומרים לו שהוא חסר בתקופה האחרונה ומה הוא נותן כשהוא משחק, ולא מתארים את "המשחקים האחרונים" שלו כאילו הם קרו עכשיו. אין לו מגמה נוכחית, לא "עלית" ולא "ירדת", והמסר אליו הוא לקראת החזרה. שחקן ש"חזר אחרי היעדרות" נשפט בסבלנות: מעט משחקים מאז שחזר הם לא ירידה.
+- בונים את הקבוצה ואת תוכנית המשחק על מי שמשחק עכשיו. שחקן שלא משחק כרגע, גם אם המספרים שלו מצוינים, הוא אפשרות לכשיחזור: לא שמים אותו בכותרת, לא בהרכב הבסיסי ולא כמחליף של שחקן אחר, ואומרים לו שהוא לא שיחק בתקופה האחרונה.
 - מה קורה לקבוצה כששחקן חסר: משווים "הקבוצה איתו" ל"הקבוצה בלעדיו" והולכים לפי ההערכה שחושבה בקוד. אומרים מה חסר לנו במשחק עצמו (יצירה, שערים, זכיות בכדור, שמירה על הכדור), לפי הנתון שבאמת השתנה, ולא רק שמנצחים פחות. בודקים גם אם בלעדיו שיחקנו עם פחות שחקנים מהיריבה, כי זה חלק מההסבר.
 - לטוב ולרע: אומרים מי עולה כשהוא חסר ומי יורד. שחקן שגדל לתוך החלל מקבל על זה פרגון בשמו. כשההערכה היא "הקבוצה מנצחת יותר בתקופות שבלעדיו", אומרים מה עבד לנו בתקופות האלה ואיך משלבים את זה כשהוא חוזר. לא כותבים לשחקן או עליו שעדיף בלעדיו, ולא מציגים אותו כבעיה.
 - מי פורח ומי מוביל: "פורח" ו"בירידה" רק לפי ההערכה שבנתונים. מי שמוביל תחום עכשיו לוקח אחריות, ואומרים במה. כשההובלה התחלפה כי מי שהוביל לא משחק, אומרים את זה כך, ולא כאילו ניצחו אותו.
