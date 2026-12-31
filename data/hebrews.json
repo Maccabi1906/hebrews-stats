@@ -1,7 +1,7 @@
 {
-  "fetchedAt": "2026-12-31T21:20:16Z",
+  "fetchedAt": "2026-12-31T21:55:48Z",
   "sync": {
-    "checkedAt": "2026-12-31T21:20:16Z",
+    "checkedAt": "2026-12-31T21:55:48Z",
     "failed": []
   },
   "platform": "common-gen5",
@@ -489,7 +489,7 @@
         "matchId": "298346428020469",
         "timestamp": 1798736052,
         "timeAgo": {
-          "number": 4,
+          "number": 5,
           "unit": "hours"
         },
         "clubs": {
@@ -845,7 +845,7 @@
         "matchId": "298148725460311",
         "timestamp": 1798734828,
         "timeAgo": {
-          "number": 4,
+          "number": 5,
           "unit": "hours"
         },
         "clubs": {
@@ -2200,7 +2200,7 @@
         "matchId": "298228241790215",
         "timestamp": 1798731489,
         "timeAgo": {
-          "number": 5,
+          "number": 6,
           "unit": "hours"
         },
         "clubs": {
@@ -3117,7 +3117,7 @@
         "matchId": "298026444510133",
         "timestamp": 1798728879,
         "timeAgo": {
-          "number": 6,
+          "number": 7,
           "unit": "hours"
         },
         "clubs": {
@@ -3555,7 +3555,7 @@
         "matchId": "297938471060020",
         "timestamp": 1798727301,
         "timeAgo": {
-          "number": 6,
+          "number": 7,
           "unit": "hours"
         },
         "clubs": {
@@ -5310,11 +5310,11 @@
         "clubId": "1233654",
         "clubName": "123edc",
         "skillRating": "2257",
-        "wins": "5217",
+        "wins": "5228",
         "ties": "7",
         "losses": "33",
-        "gamesPlayed": "5257",
-        "goals": "23248",
+        "gamesPlayed": "5268",
+        "goals": "23294",
         "goalsAgainst": "198",
         "currentDivision": "1",
         "regionId": 4539733,
@@ -5354,14 +5354,14 @@
         "rank": 4,
         "clubId": "48412",
         "clubName": "XOXOX",
-        "skillRating": "1556",
-        "wins": "2641",
+        "skillRating": "1770",
+        "wins": "2653",
         "ties": "25",
         "losses": "2830",
-        "gamesPlayed": "5496",
-        "goals": "7925",
+        "gamesPlayed": "5508",
+        "goals": "7961",
         "goalsAgainst": "8502",
-        "currentDivision": "3",
+        "currentDivision": "2",
         "regionId": 4281153,
         "crest": "99020203"
       },
@@ -7592,13 +7592,13 @@
         "clubId": "1579649",
         "clubName": "CARTON BLEU",
         "skillRating": "2522",
-        "wins": "111",
+        "wins": "112",
         "ties": "0",
         "losses": "4",
-        "gamesPlayed": "115",
-        "goals": "495",
+        "gamesPlayed": "116",
+        "goals": "498",
         "goalsAgainst": "60",
-        "currentDivision": "1",
+        "currentDivision": "6",
         "regionId": 5457237,
         "crest": "99161110"
       },
@@ -7757,12 +7757,12 @@
         "clubId": "562273",
         "clubName": "Qp4 Reserves",
         "skillRating": "2511",
-        "wins": "236",
+        "wins": "237",
         "ties": "33",
         "losses": "67",
-        "gamesPlayed": "336",
-        "goals": "937",
-        "goalsAgainst": "378",
+        "gamesPlayed": "337",
+        "goals": "941",
+        "goalsAgainst": "379",
         "currentDivision": "3",
         "regionId": 4344147,
         "crest": "99161008"
